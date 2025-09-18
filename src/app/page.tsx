@@ -5,7 +5,7 @@ import Header from '@/components/header';
 import LeftSidebar from '@/components/left-sidebar';
 import RightSidebar from '@/components/right-sidebar';
 import Canvas from '@/components/canvas';
-import type { CanvasComponent, PaletteComponent } from '@/lib/types';
+import type { CanvasComponent, LibraryComponent, ProjectState } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import AiPrompt from '@/components/ai-prompt';
 import { getAiSchematic } from '@/app/actions';
@@ -16,21 +16,27 @@ export default function Home() {
   const [aiSchematic, setAiSchematic] = React.useState<string | null>(null);
   const { toast } = useToast();
 
-  const projectState = React.useMemo(() => ({
+  const projectState: ProjectState = React.useMemo(() => ({
     components,
     aiSchematic,
+    connections: [], // Add connections later
   }), [components, aiSchematic]);
 
   const selectedComponent = React.useMemo(() => {
     return components.find(c => c.instanceId === selectedComponentId) || null;
   }, [components, selectedComponentId]);
 
-  const addComponent = (component: PaletteComponent, position: { x: number, y: number }) => {
+  const addComponent = (libraryComponent: LibraryComponent, position: { x: number, y: number }) => {
     const newComponent: CanvasComponent = {
-      ...component,
-      instanceId: `${component.id}-${Date.now()}`,
+      instanceId: `${libraryComponent.id}-${Date.now()}`,
+      libraryComponentId: `${libraryComponent.category}/${libraryComponent.id}`,
       x: position.x,
       y: position.y,
+      width: libraryComponent.spec.width,
+      height: libraryComponent.spec.height,
+      name: libraryComponent.spec.name,
+      color: libraryComponent.spec.defaultColor,
+      value: libraryComponent.spec.defaultValue,
     };
     setComponents(prev => [...prev, newComponent]);
   };
@@ -39,7 +45,7 @@ export default function Home() {
     setComponents(prev => prev.map(c => c.instanceId === instanceId ? { ...c, ...position } : c));
   };
   
-  const updateComponentProperty = (instanceId: string, props: Partial<Omit<CanvasComponent, 'instanceId' | 'id' | 'svg'>>) => {
+  const updateComponentProperty = (instanceId: string, props: Partial<Omit<CanvasComponent, 'instanceId' | 'libraryComponentId'>>) => {
      setComponents(prev => prev.map(c => c.instanceId === instanceId ? { ...c, ...props } : c));
   }
   
@@ -77,6 +83,7 @@ export default function Home() {
         if (typeof state.aiSchematic === 'string' || state.aiSchematic === null) {
             setAiSchematic(state.aiSchematic);
         }
+        // TODO: Load connections
         setSelectedComponentId(null);
     } else {
         toast({ variant: 'destructive', title: 'Load Failed', description: 'Invalid project file format.' });

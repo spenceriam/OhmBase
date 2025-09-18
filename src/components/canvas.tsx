@@ -1,14 +1,17 @@
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
-import type { CanvasComponent, PaletteComponent } from '@/lib/types';
+import type { CanvasComponent, LibraryComponent } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { componentLibrary } from '@/lib/component-library';
+import { SvgWrapper } from './svg-wrapper';
+
 
 interface CanvasProps {
   components: CanvasComponent[];
   selectedComponentId: string | null;
   aiSchematic: string | null;
-  onAddComponent: (component: PaletteComponent, position: { x: number; y: number }) => void;
+  onAddComponent: (component: LibraryComponent, position: { x: number; y: number }) => void;
   onUpdateComponentPosition: (instanceId: string, position: { x: number; y: number }) => void;
   onSelectComponent: (instanceId: string | null) => void;
 }
@@ -47,9 +50,11 @@ export default function Canvas({
     e.preventDefault();
     const componentData = e.dataTransfer.getData('application/json');
     if (componentData) {
-      const component = JSON.parse(componentData) as PaletteComponent;
+      const { id, category } = JSON.parse(componentData);
+      const spec = componentLibrary[category][id];
+      const libraryComponent: LibraryComponent = { id, spec, category };
       const position = getSVGPoint(e.clientX, e.clientY);
-      onAddComponent(component, position);
+      onAddComponent(libraryComponent, position);
     }
   };
 
@@ -148,7 +153,12 @@ export default function Canvas({
         )}
         
         {components.map((component) => {
-          const SvgIcon = component.svg;
+          const [category, id] = component.libraryComponentId.split('/');
+          const spec = componentLibrary[category as keyof typeof componentLibrary][id];
+          if(!spec) return null;
+
+          const svgString = typeof spec.svg === 'function' ? spec.svg({ color: component.color, value: component.value }) : spec.svg;
+
           return (
             <g
               key={component.instanceId}
@@ -156,16 +166,17 @@ export default function Canvas({
               onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
               className="cursor-pointer"
             >
-              <SvgIcon
-                width={component.width || component.defaultWidth}
-                height={component.height || component.defaultHeight}
+              <SvgWrapper
+                svgString={svgString}
+                width={component.width}
+                height={component.height}
               />
                {selectedComponentId === component.instanceId && (
                 <rect
                   x="-5"
                   y="-5"
-                  width={(component.width || component.defaultWidth) + 10}
-                  height={(component.height || component.defaultHeight) + 10}
+                  width={component.width + 10}
+                  height={component.height + 10}
                   fill="none"
                   stroke="hsl(var(--accent))"
                   strokeWidth="2"

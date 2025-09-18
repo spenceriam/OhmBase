@@ -7,10 +7,12 @@ import { Label } from './ui/label';
 import type { CanvasComponent } from '@/lib/types';
 import { Trash2, Component } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
+import { componentLibrary } from '@/lib/component-library';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 interface RightSidebarProps {
   selectedComponent: CanvasComponent | null;
-  onUpdateComponentProperty: (instanceId: string, props: Partial<Omit<CanvasComponent, 'instanceId' | 'id' | 'svg'>>) => void;
+  onUpdateComponentProperty: (instanceId: string, props: Partial<Omit<CanvasComponent, 'instanceId' | 'libraryComponentId'>>) => void;
   onDeleteComponent: (instanceId: string) => void;
 }
 
@@ -21,13 +23,20 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
   const [width, setWidth] = useState(0);
   const [height, setHeight] = useState(0);
 
+  const spec = React.useMemo(() => {
+    if (!selectedComponent) return null;
+    const [category, id] = selectedComponent.libraryComponentId.split('/');
+    return componentLibrary[category as keyof typeof componentLibrary][id];
+  }, [selectedComponent]);
+
+
   useEffect(() => {
     if (selectedComponent) {
       setName(selectedComponent.name);
       setX(selectedComponent.x);
       setY(selectedComponent.y);
-      setWidth(selectedComponent.width || selectedComponent.defaultWidth);
-      setHeight(selectedComponent.height || selectedComponent.defaultHeight);
+      setWidth(selectedComponent.width);
+      setHeight(selectedComponent.height);
     }
   }, [selectedComponent]);
 
@@ -48,7 +57,7 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
     }
   };
 
-  if (!selectedComponent) {
+  if (!selectedComponent || !spec) {
     return (
       <aside className="col-start-3 row-start-2 border-l border-border bg-card/20 flex flex-col items-center justify-center text-center p-4">
         <Component className="size-12 text-muted-foreground mb-4" />
@@ -106,6 +115,35 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
                 <Input id="comp-height" type="number" value={height} onChange={handleNumericChange(setHeight, 'height')} onBlur={() => handleNumericBlur('height', height)} />
               </div>
             </div>
+
+            {spec.colors && (
+              <div className="space-y-2">
+                <Label>Color</Label>
+                <Select value={selectedComponent.color} onValueChange={(val) => handlePropertyChange('color', val)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select color" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {spec.colors.map(color => <SelectItem key={color} value={color}>{color}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            
+            {spec.values && (
+              <div className="space-y-2">
+                <Label>Value</Label>
+                <Select value={selectedComponent.value} onValueChange={(val) => handlePropertyChange('value', val)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select value" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {spec.values.map(value => <SelectItem key={value} value={value}>{value}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
           </div>
         </div>
       </ScrollArea>
