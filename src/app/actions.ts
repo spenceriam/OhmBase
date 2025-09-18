@@ -8,7 +8,7 @@ export async function getAiSchematic(description: string) {
   
   try {
     const result = await generateSchematic({ description });
-    return { schematic: result.schematic };
+    return { schematic: result };
   } catch (error) {
     console.error('AI schematic generation failed:', error);
     return { error: 'Failed to generate schematic. Please try again.' };

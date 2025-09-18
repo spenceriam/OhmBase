@@ -5,22 +5,23 @@ import Header from '@/components/header';
 import LeftSidebar from '@/components/left-sidebar';
 import RightSidebar from '@/components/right-sidebar';
 import Canvas from '@/components/canvas';
-import type { CanvasComponent, LibraryComponent, ProjectState } from '@/lib/types';
+import type { CanvasComponent, LibraryComponent, ProjectState, Wire } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 import AiPrompt from '@/components/ai-prompt';
 import { getAiSchematic } from '@/app/actions';
+import { componentLibrary } from '@/lib/component-library';
 
 export default function Home() {
   const [components, setComponents] = React.useState<CanvasComponent[]>([]);
+  const [connections, setConnections] = React.useState<Wire[]>([]);
   const [selectedComponentId, setSelectedComponentId] = React.useState<string | null>(null);
-  const [aiSchematic, setAiSchematic] = React.useState<string | null>(null);
   const { toast } = useToast();
 
   const projectState: ProjectState = React.useMemo(() => ({
     components,
-    aiSchematic,
-    connections: [], // Add connections later
-  }), [components, aiSchematic]);
+    connections,
+    aiSchematic: null, // This is deprecated, but kept for project file compatibility
+  }), [components, connections]);
 
   const selectedComponent = React.useMemo(() => {
     return components.find(c => c.instanceId === selectedComponentId) || null;
@@ -58,12 +59,67 @@ export default function Home() {
 
   const handleAiPrompt = async (prompt: string) => {
     const { schematic, error } = await getAiSchematic(prompt);
-    if(error) {
-      toast({ variant: 'destructive', title: 'AI Error', description: error });
+    if(error || !schematic) {
+      toast({ variant: 'destructive', title: 'AI Error', description: error || "An unknown error occurred." });
       return;
     }
-    setAiSchematic(schematic);
-    toast({ title: 'Schematic Generated', description: 'The AI has generated a new schematic.' });
+    
+    // Clear existing components and connections
+    setComponents([]);
+    setConnections([]);
+
+    // Animate new components and connections
+    const newComponents: CanvasComponent[] = [];
+    
+    // Board first
+    const boardData = schematic.components.find(c => c.type.startsWith('boards/'));
+    if (boardData) {
+      const newBoard = {
+        instanceId: boardData.id,
+        libraryComponentId: boardData.type,
+        x: boardData.position.x,
+        y: boardData.position.y,
+        width: componentLibrary[boardData.type.split('/')[0] as keyof typeof componentLibrary][boardData.type.split('/')[1]].width,
+        height: componentLibrary[boardData.type.split('/')[0] as keyof typeof componentLibrary][boardData.type.split('/')[1]].height,
+        name: componentLibrary[boardData.type.split('/')[0]as keyof typeof componentLibrary][boardData.type.split('/')[1]].name,
+        rotation: boardData.rotation,
+        ...boardData.properties
+      };
+      newComponents.push(newBoard);
+      setComponents([newBoard]);
+    }
+
+    // Stagger in other components
+    const otherComponentsData = schematic.components.filter(c => !c.type.startsWith('boards/'));
+    for (let i = 0; i < otherComponentsData.length; i++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      const compData = otherComponentsData[i];
+      const newComp = {
+        instanceId: compData.id,
+        libraryComponentId: compData.type,
+        x: compData.position.x,
+        y: compData.position.y,
+        width: componentLibrary[compData.type.split('/')[0]as keyof typeof componentLibrary][compData.type.split('/')[1]].width,
+        height: componentLibrary[compData.type.split('/')[0]as keyof typeof componentLibrary][compData.type.split('/')[1]].height,
+        name: componentLibrary[compData.type.split('/')[0]as keyof typeof componentLibrary][compData.type.split('/')[1]].name,
+        rotation: compData.rotation,
+        ...compData.properties
+      };
+      newComponents.push(newComp);
+      setComponents(prev => [...prev, newComp]);
+    }
+
+    // Set connections
+    setConnections(schematic.connections.map(c => ({
+      id: c.id,
+      startComponentId: c.from.componentId,
+      startPinId: c.from.pin,
+      endComponentId: c.to.componentId,
+      endPinId: c.to.pin,
+      color: c.color,
+    })));
+
+    toast({ title: '✨ Schematic ready!', description: 'The AI has generated a new schematic.' });
   }
 
   const saveProject = React.useCallback(() => {
@@ -80,10 +136,9 @@ export default function Home() {
         if (Array.isArray(state.components)) {
             setComponents(state.components);
         }
-        if (typeof state.aiSchematic === 'string' || state.aiSchematic === null) {
-            setAiSchematic(state.aiSchematic);
+        if (Array.isArray(state.connections)) {
+            setConnections(state.connections);
         }
-        // TODO: Load connections
         setSelectedComponentId(null);
     } else {
         toast({ variant: 'destructive', title: 'Load Failed', description: 'Invalid project file format.' });
@@ -149,8 +204,8 @@ export default function Home() {
         <div className="col-start-2 row-start-2 flex flex-col relative overflow-hidden">
           <Canvas 
             components={components}
+            connections={connections}
             selectedComponentId={selectedComponentId}
-            aiSchematic={aiSchematic}
             onAddComponent={addComponent}
             onUpdateComponentPosition={updateComponentPosition}
             onSelectComponent={setSelectedComponentId}

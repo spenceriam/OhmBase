@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect } from 'react';
-import type { CanvasComponent, LibraryComponent } from '@/lib/types';
+import type { CanvasComponent, LibraryComponent, Wire } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { componentLibrary } from '@/lib/component-library';
 import { SvgWrapper } from './svg-wrapper';
@@ -9,8 +9,8 @@ import { SvgWrapper } from './svg-wrapper';
 
 interface CanvasProps {
   components: CanvasComponent[];
+  connections: Wire[];
   selectedComponentId: string | null;
-  aiSchematic: string | null;
   onAddComponent: (component: LibraryComponent, position: { x: number; y: number }) => void;
   onUpdateComponentPosition: (instanceId: string, position: { x: number; y: number }) => void;
   onSelectComponent: (instanceId: string | null) => void;
@@ -20,8 +20,8 @@ const GRID_SIZE = 20;
 
 export default function Canvas({
   components,
+  connections,
   selectedComponentId,
-  aiSchematic,
   onAddComponent,
   onUpdateComponentPosition,
   onSelectComponent,
@@ -51,7 +51,7 @@ export default function Canvas({
     const componentData = e.dataTransfer.getData('application/json');
     if (componentData) {
       const { id, category } = JSON.parse(componentData);
-      const spec = componentLibrary[category][id];
+      const spec = componentLibrary[category as keyof typeof componentLibrary][id];
       const libraryComponent: LibraryComponent = { id, spec, category };
       const position = getSVGPoint(e.clientX, e.clientY);
       onAddComponent(libraryComponent, position);
@@ -124,6 +124,22 @@ export default function Canvas({
     }
   };
 
+  const getPinPosition = (componentId: string, pinId: string) => {
+    const component = components.find(c => c.instanceId === componentId);
+    if (!component) return null;
+    
+    const [category, id] = component.libraryComponentId.split('/');
+    const spec = componentLibrary[category as keyof typeof componentLibrary][id];
+    if (!spec || !spec.pinPositions[pinId]) return null;
+
+    const pinPos = spec.pinPositions[pinId];
+    // TODO: Handle rotation
+    return {
+      x: component.x + pinPos.x,
+      y: component.y + pinPos.y
+    };
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -148,11 +164,28 @@ export default function Canvas({
         onMouseMove={handleMouseMove}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
       >
-        {aiSchematic && (
-          <g dangerouslySetInnerHTML={{ __html: aiSchematic }} />
-        )}
+        <g id="connections">
+          {connections.map(wire => {
+            const startPos = getPinPosition(wire.startComponentId, wire.startPinId);
+            const endPos = getPinPosition(wire.endComponentId, wire.endPinId);
+            
+            if (!startPos || !endPos) return null;
+
+            return (
+              <path
+                key={wire.id}
+                d={`M ${startPos.x} ${startPos.y} L ${endPos.x} ${endPos.y}`}
+                stroke={wire.color}
+                strokeWidth="2"
+                fill="none"
+                className="animate-draw"
+                style={{ animationDelay: `${Math.random() * 0.5}s`, strokeDasharray: 500, strokeDashoffset: 500 }}
+              />
+            );
+          })}
+        </g>
         
-        {components.map((component) => {
+        {components.map((component, index) => {
           const [category, id] = component.libraryComponentId.split('/');
           const spec = componentLibrary[category as keyof typeof componentLibrary][id];
           if(!spec) return null;
@@ -164,7 +197,8 @@ export default function Canvas({
               key={component.instanceId}
               transform={`translate(${component.x}, ${component.y})`}
               onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
-              className="cursor-pointer"
+              className="cursor-pointer transition-opacity duration-300"
+              style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
             >
               <SvgWrapper
                 svgString={svgString}
@@ -188,6 +222,21 @@ export default function Canvas({
           );
         })}
       </svg>
+      <style jsx>{`
+        @keyframes fade-in {
+          to {
+            opacity: 1;
+          }
+        }
+        @keyframes draw {
+          to {
+            stroke-dashoffset: 0;
+          }
+        }
+        .animate-draw {
+          animation: draw 0.5s ease-out forwards;
+        }
+      `}</style>
     </div>
   );
 }
