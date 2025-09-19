@@ -23,8 +23,8 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     let i = 0;
     setPrompt('');
     const interval = setInterval(() => {
-      if (i <= text.length) {
-        setPrompt(text.substring(0, i));
+      if (i < text.length) {
+        setPrompt(prev => prev + text.charAt(i));
         i++;
       } else {
         clearInterval(interval);
@@ -34,8 +34,9 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
 
   const handleEnhancePrompt = async () => {
     const originalPrompt = prompt.trim();
+    const input = document.getElementById('prompt-input');
+
     if (!originalPrompt || isEnhancing || isGenerating) {
-      const input = document.getElementById('prompt-input');
       if (input) {
         input.style.animation = 'shake 0.3s';
         setTimeout(() => input.style.animation = '', 300);

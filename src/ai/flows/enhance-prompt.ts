@@ -34,7 +34,6 @@ AVAILABLE COMPONENTS:
 - button: Push button
 - battery_9v: 9V battery
 - potentiometer: 10kΩ potentiometer
-- servo: Servo motor
 
 ENHANCEMENT RULES:
 1. If no Arduino board specified, add "Arduino UNO".
