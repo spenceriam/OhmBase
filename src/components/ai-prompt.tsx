@@ -6,6 +6,7 @@ import { Sparkles, ArrowRight, LoaderCircle, Check } from 'lucide-react';
 import { Textarea } from './ui/textarea';
 import { enhancePrompt as enhancePromptAction } from '@/app/actions';
 import { cn } from '@/lib/utils';
+import { Button } from './ui/button';
 
 interface AiPromptProps {
   onPromptSubmit: (prompt: string) => Promise<void>;
@@ -22,17 +23,17 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
 
   const typeOut = useCallback((text: string) => {
     let i = 0;
-    // Ensure the prompt starts empty for the animation.
     setPrompt('');
   
     const interval = setInterval(() => {
       if (i < text.length) {
-        setPrompt(prev => prev + text.charAt(i));
+        setPrompt(prev => text.substring(0, i + 1));
         i++;
       } else {
         clearInterval(interval);
       }
     }, 20);
+    return () => clearInterval(interval);
   }, []);
 
   const handleEnhancePrompt = async () => {
@@ -53,11 +54,10 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
       const result = await enhancePromptAction(originalPrompt);
       if (result.error || !result.enhancedPrompt) {
         showStatus(result.error || 'Enhancement failed to return a valid prompt.', 'error', 5000);
-        setIsEnhancing(false); // Reset on failure
+        setIsEnhancing(false);
         return;
       }
       
-      // Start typing out the new prompt
       typeOut(result.enhancedPrompt);
       setIsEnhanced(true);
 
@@ -86,14 +86,11 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     setIsEnhanced(false);
   }
 
-  // Effect to auto-resize textarea
   useEffect(() => {
     const textarea = textareaRef.current;
     if (textarea) {
-      textarea.style.height = 'auto'; // Reset height to shrink if needed
-      const scrollHeight = textarea.scrollHeight;
-      // Cap the height to a max of e.g., 300px, then it will scroll
-      textarea.style.height = `${Math.min(scrollHeight, 300)}px`;
+      textarea.style.height = 'auto';
+      textarea.style.height = `${textarea.scrollHeight}px`;
     }
   }, [prompt]);
 
@@ -124,10 +121,12 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
           border-color: hsl(var(--primary));
         }
         .prompt-input {
-          min-height: 52px; /* Set a minimum height */
+          min-height: 52px;
           height: auto;
-          overflow-y: auto; /* Show scrollbar if max-height is reached */
+          overflow-y: hidden; /* Hide scrollbar, rely on auto-sizing */
+          background-color: #F8F9FA; /* Slightly darker white */
         }
+        
         .icon-button {
           padding: 0.5rem;
           border-radius: 0.5rem;
@@ -146,13 +145,15 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
           cursor: not-allowed;
           opacity: 0.6;
         }
+        .enhance-button {
+          gap: 0.5rem;
+        }
         .enhance-button:hover:not(:disabled) .sparkle-icon {
           color: #9333ea;
         }
         .generate-button {
           background: hsl(var(--primary));
           color: hsl(var(--primary-foreground));
-          margin-left: 0.5rem;
         }
         .generate-button:hover:not(:disabled) {
           background-color: hsl(var(--primary) / 0.9);
@@ -214,15 +215,15 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
         }
       `}</style>
       <div className="prompt-container">
-        <div className="prompt-box">
-          <form onSubmit={handleSubmit} className="flex items-start p-1">
+        <div className="prompt-box p-2">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-2">
             <Textarea
               ref={textareaRef}
               id="prompt-input"
               value={prompt}
               onChange={handlePromptChange}
               className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent prompt-input resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-              placeholder="Describe your Arduino circuit..."
+              placeholder="Describe your circuit design here..."
               disabled={isGenerating || isEnhancing}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
@@ -230,40 +231,42 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
                   handleSubmit(e);
                 }
               }}
-              rows={1}
+              rows={2}
             />
-            <div className="flex flex-col gap-2 p-1">
-                <button
+            <div className="flex justify-between items-center">
+              <Button
                 onClick={handleEnhancePrompt}
-                className="icon-button enhance-button group relative"
+                className="enhance-button"
+                variant="ghost"
+                size="sm"
                 type="button"
                 aria-label="Enhance prompt"
                 disabled={isGenerating || isEnhancing}
-                >
-                    {isEnhancing ? (
-                        <LoaderCircle className="animate-spin" />
-                    ) : isEnhanced ? (
-                        <Check className="text-green-500" />
-                    ) : (
-                        <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
-                    )}
-                <div className="tooltip">
-                    Enhance Prompt
-                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1 w-0 h-0 border-4 border-transparent border-t-gray-800"></div>
-                </div>
-                </button>
-                <button
+              >
+                {isEnhancing ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : isEnhanced ? (
+                  <Check className="text-green-500" />
+                ) : (
+                  <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
+                )}
+                Enhance
+              </Button>
+
+              <Button
                 type="submit"
-                className="icon-button generate-button"
+                className="generate-button"
+                size="sm"
                 disabled={isGenerating || isEnhancing || !prompt.trim()}
                 aria-label="Generate schematic"
-                >
+              >
                 {isGenerating ? (
-                    <LoaderCircle className="animate-spin"/>
+                  <LoaderCircle className="animate-spin" />
                 ) : (
-                    <ArrowRight />
+                  <ArrowRight />
                 )}
-                </button>
+                Generate
+              </Button>
             </div>
           </form>
         </div>
@@ -271,3 +274,5 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     </>
   );
 }
+
+    
