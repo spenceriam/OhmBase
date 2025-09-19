@@ -19,21 +19,23 @@ export default function AiPrompt({ onPromptSubmit, showStatus, mode }: AiPromptP
   const [isGenerating, setIsGenerating] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [isEnhanced, setIsEnhanced] = useState(false);
+  const [showNoEnhancementNeeded, setShowNoEnhancementNeeded] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-
 
   const typeOut = useCallback((text: string) => {
     let i = 0;
+    const typingInterval = 15; // ms per character
     setPrompt('');
   
     const interval = setInterval(() => {
       if (i < text.length) {
-        setPrompt(text.substring(0, i + 1));
+        setPrompt(prev => text.substring(0, prev.length + 1));
         i++;
       } else {
         clearInterval(interval);
       }
-    }, 20);
+    }, typingInterval);
+
     return () => clearInterval(interval);
   }, []);
 
@@ -59,8 +61,15 @@ export default function AiPrompt({ onPromptSubmit, showStatus, mode }: AiPromptP
         return;
       }
       
-      typeOut(result.enhancedPrompt);
-      setIsEnhanced(true);
+      const enhancedPrompt = result.enhancedPrompt.trim();
+
+      if (enhancedPrompt.toLowerCase() === originalPrompt.toLowerCase()) {
+        setShowNoEnhancementNeeded(true);
+        setTimeout(() => setShowNoEnhancementNeeded(false), 3000);
+      } else {
+        typeOut(enhancedPrompt);
+        setIsEnhanced(true);
+      }
 
     } catch (error) {
       console.error('Enhancement failed:', error);
@@ -154,6 +163,24 @@ export default function AiPrompt({ onPromptSubmit, showStatus, mode }: AiPromptP
         .animate-spin {
           animation: spin 1s linear infinite;
         }
+
+        @keyframes slideDownAndFadeIn {
+          from { opacity: 0; transform: translateY(-10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUpAndFadeOut {
+          from { opacity: 1; transform: translateY(0); }
+          to { opacity: 0; transform: translateY(-10px); }
+        }
+        
+        .no-enhance-message {
+          animation: slideDownAndFadeIn 0.3s ease-out forwards;
+        }
+
+        .no-enhance-message.hiding {
+          animation: slideUpAndFadeOut 0.3s ease-in forwards;
+        }
       `}</style>
       <div className={cn(
         'prompt-container absolute px-4 z-10 w-full max-w-2xl',
@@ -161,7 +188,7 @@ export default function AiPrompt({ onPromptSubmit, showStatus, mode }: AiPromptP
           ? 'top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2' 
           : 'bottom-8 left-1/2 transform -translate-x-1/2'
       )}>
-        <div className="prompt-box p-2">
+        <div className="prompt-box p-2 relative">
           <form onSubmit={handleSubmit} className="flex flex-col gap-2">
             <Textarea
               ref={textareaRef}
@@ -180,24 +207,32 @@ export default function AiPrompt({ onPromptSubmit, showStatus, mode }: AiPromptP
               rows={1}
             />
             <div className="flex justify-between items-center">
-              <Button
-                onClick={handleEnhancePrompt}
-                className="enhance-button"
-                variant="ghost"
-                size="sm"
-                type="button"
-                aria-label="Enhance prompt"
-                disabled={isGenerating || isEnhancing}
-              >
-                {isEnhancing ? (
-                  <LoaderCircle className="animate-spin" />
-                ) : isEnhanced ? (
-                  <Check className="text-green-500" />
-                ) : (
-                  <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
+              <div className="relative">
+                {showNoEnhancementNeeded && (
+                  <div className="no-enhance-message absolute bottom-full left-0 mb-2 w-max max-w-xs rounded-md bg-[#10B981] px-3 py-1.5 text-xs font-medium text-white shadow-lg">
+                    <Check className="mr-1.5 inline-block size-4" />
+                    Your prompt is great and doesn't require enhancement!
+                  </div>
                 )}
-                Enhance
-              </Button>
+                <Button
+                  onClick={handleEnhancePrompt}
+                  className="enhance-button"
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  aria-label="Enhance prompt"
+                  disabled={isGenerating || isEnhancing}
+                >
+                  {isEnhancing ? (
+                    <LoaderCircle className="animate-spin" />
+                  ) : isEnhanced ? (
+                    <Check className="text-green-500" />
+                  ) : (
+                    <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
+                  )}
+                  Enhance
+                </Button>
+              </div>
 
               <div className="flex items-center gap-2">
                 <Button
