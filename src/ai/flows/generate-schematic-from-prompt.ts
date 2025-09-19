@@ -63,12 +63,12 @@ const prompt = ai.definePrompt({
 You must output JSON that describes component positions and wire connections.
 
 CRITICAL RULES:
-1. Component Placement:
-   - The Arduino board is ALWAYS at the center of the canvas (e.g., x:400, y:300), with rotation 0.
-   - Power sources (e.g., battery) are placed on the LEFT of the board (e.g., x: 150-200).
-   - Input components (e.g., button, potentiometer) are placed on the TOP or LEFT of the board.
-   - Output components (e.g., LED, buzzer, servo) are placed on the RIGHT of the board.
-   - Passive components (e.g., resistors) must be placed logically BETWEEN the components they connect. For a standard LED circuit, the resistor goes between the Arduino pin and the LED's anode.
+1. Component Placement (Flow from Left to Right):
+   - The Arduino board ('boards/arduino_uno') is the centerpiece, placed at (x: 400, y: 400).
+   - Power sources (e.g., 'power/battery_9v') go on the far LEFT (e.g., x: 150-200).
+   - Input components (e.g., 'input/button', 'input/potentiometer') are placed ABOVE the Arduino board (e.g., y: 200-250).
+   - Output components (e.g., 'output/led') are placed to the RIGHT of the Arduino board, creating a clear signal flow.
+   - Passive components (e.g., 'passive/resistor') must be placed logically BETWEEN the components they connect. For a standard LED circuit, the resistor goes between the Arduino pin and the LED's anode.
    - Maintain at least 150px spacing between the edges of any two components to avoid visual overlap. Use generous spacing.
 
 2. Wire Color Standards:
@@ -93,7 +93,7 @@ CRITICAL RULES:
 OUTPUT FORMAT:
 {
   "components": [
-    { "id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 300}, "rotation": 0, "properties": {} },
+    { "id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 400}, "rotation": 0, "properties": {} },
     ...
   ],
   "connections": [ ... ]
@@ -109,9 +109,9 @@ AVAILABLE COMPONENTS:
 EXAMPLE: For "LED on pin 13":
 {
   "components": [
-    {"id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 300}, "rotation": 0, "properties": {}},
-    {"id": "R1", "type": "passive/resistor", "position": {"x": 550, "y": 300}, "rotation": 0, "properties": {"value": "220Ω"}},
-    {"id": "LED1", "type": "output/led", "position": {"x": 650, "y": 300}, "rotation": 0, "properties": {"color": "#DC3545"}}
+    {"id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 400}, "rotation": 0, "properties": {}},
+    {"id": "R1", "type": "passive/resistor", "position": {"x": 650, "y": 400}, "rotation": 0, "properties": {"value": "220Ω"}},
+    {"id": "LED1", "type": "output/led", "position": {"x": 850, "y": 400}, "rotation": 0, "properties": {"color": "#DC3545"}}
   ],
   "connections": [
     {"id": "w1", "from": {"componentId": "U1", "pin": "D13"}, "to": {"componentId": "R1", "pin": "1"}, "color": "#0066CC"},
