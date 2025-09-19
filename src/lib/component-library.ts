@@ -228,36 +228,38 @@ export const componentLibrary: ComponentLibrary = {
   passive: {
     resistor: {
       name: 'Resistor',
-      width: 80,
-      height: 45,
+      width: 70,
+      height: 50,
       pins: {
         main: ['pin1', 'pin2']
       },
       pinPositions: {
-        'pin1': { x: 0, y: 20 },
-        'pin2': { x: 80, y: 20 }
+        'pin1': { x: -35, y: 0 },
+        'pin2': { x: 35, y: 0 }
       },
       values: ['220Ω', '1kΩ', '10kΩ'],
       defaultValue: '220Ω',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="10" width="12" height="4" fill="#D2B48C" stroke="#8B4513"/></svg>`,
       svg: (props: any) => `
-        <g id="${props.id}" data-type="resistor">
-          <line x1="0" y1="20" x2="15" y2="20" stroke="#000000" stroke-width="2"/>
-          <rect x="15" y="10" width="50" height="20" 
-                fill="#8B7355" stroke="#000000" stroke-width="2" rx="3"/>
+        <g id="${props.id}" transform="translate(${props.x}, ${props.y})" data-type="resistor">
+          <rect x="-25" y="-10" width="50" height="20" 
+                fill="#D4A76A" stroke="#8B6F2F" stroke-width="2" rx="2"/>
+          <rect x="-18" y="-10" width="5" height="20" fill="#FF0000"/>
+          <rect x="-10" y="-10" width="5" height="20" fill="#FF0000"/>
+          <rect x="-2" y="-10" width="5" height="20" fill="#8B4513"/>
+          <rect x="10" y="-10" width="5" height="20" fill="#FFD700"/>
           
-          <rect x="20" y="10" width="5" height="20" fill="#FF0000"/>
-          <rect x="28" y="10" width="5" height="20" fill="#FF0000"/>
-          <rect x="36" y="10" width="5" height="20" fill="#A52A2A"/>
-          <rect x="55" y="10" width="5" height="20" fill="#FFD700"/>
+          <line x1="-25" y1="0" x2="-35" y2="0" stroke="#808080" stroke-width="2"/>
+          <circle cx="-35" cy="0" r="3" fill="#FFD700" class="pin-connector" data-pin="pin1"/>
           
-          <line x1="65" y1="20" x2="80" y2="20" stroke="#000000" stroke-width="2"/>
+          <line x1="25" y1="0" x2="35" y2="0" stroke="#808080" stroke-width="2"/>
+          <circle cx="35" cy="0" r="3" fill="#FFD700" class="pin-connector" data-pin="pin2"/>
           
-          <circle cx="0" cy="20" r="3" fill="#FFD700" class="pin-connector" data-pin="pin1"/>
-          <circle cx="80" cy="20" r="3" fill="#FFD700" class="pin-connector" data-pin="pin2"/>
+          <text x="0" y="-15" text-anchor="middle" font-size="10" fill="#000" font-weight="bold">
+            ${props?.value || '220Ω'}
+          </text>
           
-          <text x="40" y="5" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">RESISTOR</text>
-          <text x="40" y="45" text-anchor="middle" font-size="10" fill="#000">${props.value || '220Ω'}</text>
+          <text x="0" y="25" text-anchor="middle" font-size="8" fill="#666">R${props.id.replace(/\D/g, '')}</text>
         </g>
       `
     },
