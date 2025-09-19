@@ -1,9 +1,10 @@
+
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { Sparkles, ArrowRight, LoaderCircle, Check } from 'lucide-react';
 import { Textarea } from './ui/textarea';
-import { enhancePrompt } from '@/app/actions';
+import { enhancePrompt as enhancePromptFlow } from '@/app/actions';
 import { cn } from '@/lib/utils';
 
 interface AiPromptProps {
@@ -23,7 +24,7 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     setPrompt('');
     const interval = setInterval(() => {
       if (i < text.length) {
-        setPrompt(prev => prev + text.charAt(i));
+        setPrompt(prev => text.substring(0, i + 1));
         i++;
       } else {
         clearInterval(interval);
@@ -45,7 +46,7 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     setIsEnhancing(true);
     
     try {
-      const result = await enhancePrompt({ prompt: originalPrompt });
+      const result = await enhancePromptFlow({ prompt: originalPrompt });
       if (result.error || !result.enhancedPrompt) {
         throw new Error(result.error || 'Enhancement failed to return a valid prompt.');
       }
@@ -200,6 +201,12 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
               className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent prompt-input resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               placeholder="Describe your Arduino circuit..."
               disabled={isGenerating || isEnhancing}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+                  e.preventDefault();
+                  handleSubmit(e);
+                }
+              }}
             />
             <div className="flex flex-col gap-2 p-1">
                 <button
