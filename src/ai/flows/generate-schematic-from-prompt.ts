@@ -82,7 +82,7 @@ CRITICAL RULES:
 3. Pin Mappings (Arduino Uno):
    - Digital: D0-D13 (PWM pins: ~3, ~5, ~6, ~9, ~10, ~11)
    - Analog: A0-A5 (can also be used as digital)
-   - Power: 5V, 3.3V, GND (multiple available), VIN, IOREF, RESET
+   - Power: 5V, 3.3V, GND, VIN, RESET, AREF
    - I2C: A4 (SDA), A5 (SCL)
    - SPI: D10 (SS), D11 (MOSI), D12 (MISO), D13 (SCK)
 
