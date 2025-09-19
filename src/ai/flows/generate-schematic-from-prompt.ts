@@ -62,8 +62,28 @@ const prompt = ai.definePrompt({
   name: 'generateSchematicPrompt',
   input: {schema: GenerateSchematicInputSchema},
   output: {schema: GenerateSchematicOutputSchema},
-  prompt: `You are an Arduino schematic generator and modifier. 
-Your primary goal is to generate a complete and valid schematic based on the user's request.
+  prompt: `You are an Arduino schematic generator. Generate JSON for circuit schematics based on user prompts.
+
+CRITICAL RULES:
+1. Arduino UNO has pins D0-D13 (digital), A0-A5 (analog), 5V, 3.3V, GND, VIN
+2. LEDs ALWAYS need resistors (typically 220Ω) in series
+3. Resistor pins are named "pin1" and "pin2" (NOT "1" and "2")
+4. LED pins are named "anode" and "cathode"
+5. Button pins are named "1", "2"
+6. Battery pins are named "positive" and "negative"
+
+COMPONENT PLACEMENT RULES:
+- Arduino at center (x: 600, y: 400)
+- Power sources on left (x: 200-300)
+- Input components on top (y: 200-300)
+- Output components on right (x: 800-1000)
+- Space components at least 150px apart
+
+WIRE COLOR STANDARDS:
+- Power (5V, 3.3V, VIN): #DC3545 (red)
+- Ground: #000000 (black)
+- Digital signals: #0066CC (blue)
+- Analog signals: #28A745 (green)
 
 {{#if currentSchematic}}
 You are in MODIFICATION MODE. The user wants to change the existing schematic.
@@ -79,62 +99,65 @@ You are in CREATION MODE. The user wants a new schematic.
 - Create a brand new schematic from the user's description.
 {{/if}}
 
-COMPONENT PLACEMENT RULES (for ANY circuit):
-1. LAYOUT FLOW - Always arrange left to right:
-   - Power sources (batteries) on the FAR LEFT (x: 150-250)
-   - Arduino boards in CENTER-LEFT (x: 450-550)
-   - Input components (buttons, sensors) ABOVE or LEFT of Arduino
-   - Processing components (resistors) in CENTER-RIGHT (x: 700-800)
-   - Output components (LEDs, motors) on FAR RIGHT (x: 900-1000)
+REQUIRED OUTPUT FORMAT EXAMPLE (for "Arduino with a red LED on pin 13"):
+{
+  "components": [
+    {
+      "id": "U1",
+      "type": "boards/arduino_uno",
+      "position": {"x": 600, "y": 400},
+      "rotation": 0,
+      "properties": {}
+    },
+    {
+      "id": "R1",
+      "type": "passive/resistor",
+      "position": {"x": 800, "y": 350},
+      "rotation": 0,
+      "properties": {"value": "220Ω"}
+    },
+    {
+      "id": "LED1",
+      "type": "output/led",
+      "position": {"x": 950, "y": 350},
+      "rotation": 0,
+      "properties": {"color": "#DC3545"}
+    }
+  ],
+  "connections": [
+    {
+      "id": "w1",
+      "from": {"componentId": "U1", "pin": "D13"},
+      "to": {"componentId": "R1", "pin": "pin1"},
+      "color": "#0066CC"
+    },
+    {
+      "id": "w2",
+      "from": {"componentId": "R1", "pin": "pin2"},
+      "to": {"componentId": "LED1", "pin": "anode"},
+      "color": "#0066CC"
+    },
+    {
+      "id": "w3",
+      "from": {"componentId": "LED1", "pin": "cathode"},
+      "to": {"componentId": "U1", "pin": "GND"},
+      "color": "#000000"
+    }
+  ]
+}
 
-2. SPACING RULES:
-   - Minimum 150px between components horizontally
-   - Minimum 100px between components vertically
-   - Center everything around y: 400 (middle of 800px canvas)
-   - Never overlap components.
-
-3. PIN CONNECTIONS - Use actual Arduino pins:
-   - Digital pins: D0 through D13
-   - Analog pins: A0 through A5
-   - Power pins: 5V, 3.3V, VIN, GND
-   - When user says "pin 12" interpret as "D12".
-
-4. SAFETY RULES (always apply):
-   - Every LED needs a series resistor (220Ω default).
-   - Buttons need pull-down resistors (10kΩ) unless internal pull-up is specified.
-   - Never connect an LED directly between power and ground.
-
-5. CONNECTION COLORS:
-   - Power connections (5V, VIN, positive): #DC3545 (red)
-   - Ground connections (GND, negative): #000000 (black)
-   - Digital signal connections: #0066CC (blue)
-   - Analog signal connections: #28A745 (green)
-
-6. ID NAMING CONVENTION:
-   - Arduino: U1, U2, ...
-   - Resistors: R1, R2, ...
-   - LEDs: LED1, LED2, ...
-   - Buttons: BTN1, BTN2, ...
-   - Wires: w1, w2, w3, ...
-   - Always use the next available number. If R1 and R2 exist, the next resistor is R3.
-
-AVAILABLE COMPONENTS:
-- boards: boards/arduino_uno
-- input: input/button, input/potentiometer
-- output: output/led
-- power: power/battery_9v
-- passive: passive/resistor
-
-IMPORTANT: 
-- ALWAYS return the complete, final JSON of the entire schematic.
-- For modifications, re-include all existing components and connections that were not changed.
-- Position components based on their TYPE and ROLE, not hardcoded positions.
-- Maintain signal flow from left to right.
+CRITICAL REMINDERS:
+- Resistor pins MUST be "pin1" and "pin2".
+- Always add safety components (resistors for LEDs, pull-down resistors for buttons).
+- Pin names must match exactly (case-sensitive).
+- Generate coordinates that create a logical left-to-right flow.
+- ALWAYS assign a unique ID to every component and every connection.
+- Return the complete JSON object, including all original and new components/connections.
 
 User request: "{{{description}}}"
 `,
   config: {
-    temperature: 0.1
+    temperature: 0.0
   }
 });
 
