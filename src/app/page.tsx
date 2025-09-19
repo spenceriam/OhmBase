@@ -121,20 +121,19 @@ export default function Home() {
   
   const applyLayout = (schematic: { components: any[], connections: any[] }) => {
     const positionedComponents: CanvasComponent[] = [];
-    const componentMap: { [key: string]: any } = {};
+    const componentMap: { [key: string]: CanvasComponent } = {};
     
     const CENTER_X = 600;
     const CENTER_Y = 400;
+    const SPACING = 150;
 
     const arduino = schematic.components.find(c => c.type.startsWith('boards/'));
     
     if (arduino) {
       const spec = getSpec(arduino.type);
-      const arduinoComponent = {
-        ...createComponentObject(arduino, spec),
-        x: CENTER_X - (spec?.width ?? 180) / 2,
-        y: CENTER_Y - (spec?.height ?? 260) / 2,
-      };
+      const arduinoComponent = createComponentObject(arduino, spec);
+      arduinoComponent.x = CENTER_X - arduinoComponent.width / 2;
+      arduinoComponent.y = CENTER_Y - arduinoComponent.height / 2;
       positionedComponents.push(arduinoComponent);
       componentMap[arduino.id] = arduinoComponent;
     }
@@ -145,12 +144,12 @@ export default function Home() {
     const passives = others.filter(c => c.type.startsWith('passive/'));
     const power = others.filter(c => c.type.startsWith('power/'));
 
-    // Basic layout logic
+    // Layout Algorithm
     power.forEach((comp, i) => {
         const spec = getSpec(comp.type);
         const newComp = createComponentObject(comp, spec);
-        newComp.x = 150;
-        newComp.y = 200 + i * 150;
+        newComp.x = arduino ? componentMap[arduino.id].x - SPACING - newComp.width : 200;
+        newComp.y = CENTER_Y - newComp.height / 2 + (i * (newComp.height + 50));
         positionedComponents.push(newComp);
         componentMap[comp.id] = newComp;
     });
@@ -158,8 +157,8 @@ export default function Home() {
     inputs.forEach((comp, i) => {
         const spec = getSpec(comp.type);
         const newComp = createComponentObject(comp, spec);
-        newComp.x = 350 + i * 150;
-        newComp.y = 150;
+        newComp.x = CENTER_X - newComp.width / 2 + (i * (newComp.width + 50));
+        newComp.y = arduino ? componentMap[arduino.id].y - SPACING - newComp.height : 150;
         positionedComponents.push(newComp);
         componentMap[comp.id] = newComp;
     });
@@ -167,8 +166,8 @@ export default function Home() {
     outputs.forEach((comp, i) => {
         const spec = getSpec(comp.type);
         const newComp = createComponentObject(comp, spec);
-        newComp.x = 850;
-        newComp.y = 200 + i * 150;
+        newComp.x = arduino ? componentMap[arduino.id].x + componentMap[arduino.id].width + SPACING : 850;
+        newComp.y = CENTER_Y - newComp.height / 2 + (i * (newComp.height + 50));
         positionedComponents.push(newComp);
         componentMap[comp.id] = newComp;
     });
@@ -187,9 +186,9 @@ export default function Home() {
       if (fromComp && toComp) {
         newComp.x = (fromComp.x + toComp.x) / 2;
         newComp.y = (fromComp.y + toComp.y) / 2;
-      } else {
-        newComp.x = CENTER_X + 100;
-        newComp.y = CENTER_Y + 100 * Math.random();
+      } else { // Fallback positioning
+        newComp.x = CENTER_X + 100 + (Math.random() - 0.5) * 200;
+        newComp.y = CENTER_Y + (Math.random() - 0.5) * 200;
       }
       
       positionedComponents.push(newComp);
@@ -550,5 +549,3 @@ export default function Home() {
     </>
   );
 }
-
-    

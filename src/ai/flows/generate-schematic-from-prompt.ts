@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview An AI agent that generates an Arduino schematic diagram from a natural language description.
@@ -63,32 +64,31 @@ You must output JSON that describes component positions and wire connections.
 
 CRITICAL RULES:
 1. Component Placement:
-   - Arduino board ALWAYS at center (x:400, y:300), rotation 0.
-   - Power sources on the LEFT of the board (e.g., x: 150, y: 300).
-   - Input components logically placed, usually on the LEFT or TOP.
-   - Output components logically placed, usually on the RIGHT.
-   - Passive components (resistors) go BETWEEN the components they connect.
-   - Maintain at least 150px spacing between components to avoid visual overlap.
+   - The Arduino board is ALWAYS at the center of the canvas (e.g., x:400, y:300), with rotation 0.
+   - Power sources (e.g., battery) are placed on the LEFT of the board (e.g., x: 150-200).
+   - Input components (e.g., button, potentiometer) are placed on the TOP or LEFT of the board.
+   - Output components (e.g., LED, buzzer, servo) are placed on the RIGHT of the board.
+   - Passive components (e.g., resistors) must be placed logically BETWEEN the components they connect. For a standard LED circuit, the resistor goes between the Arduino pin and the LED's anode.
+   - Maintain at least 150px spacing between the edges of any two components to avoid visual overlap. Use generous spacing.
 
 2. Wire Color Standards:
-   - Power (5V, 3.3V, VIN): #DC3545 (red)
-   - Ground (GND): #000000 (black)
-   - Digital signals: #0066CC (blue)
-   - Analog signals: #28A745 (green)
+   - Power (5V, 3.3V, VIN, positive): #DC3545 (red)
+   - Ground (GND, negative): #000000 (black)
+   - Digital signals (D0-D13): #0066CC (blue)
+   - Analog signals (A0-A5): #28A745 (green)
    - I2C (SDA/SCL): #6F42C1 (purple)
-   - SPI: #FD7E14 (orange)
+   - SPI (SS, MOSI, MISO, SCK): #FD7E14 (orange)
 
 3. Pin Mappings (Arduino Uno):
-   - Digital: D0-D13
+   - Digital: D0-D13 (PWM pins: ~3, ~5, ~6, ~9, ~10, ~11)
    - Analog: A0-A5 (can also be used as digital)
-   - Power: 5V, 3.3V, GND (multiple available), VIN
-   - PWM (analog-like output): D3, D5, D6, D9, D10, D11
+   - Power: 5V, 3.3V, GND (multiple available), VIN, IOREF, RESET
    - I2C: A4 (SDA), A5 (SCL)
    - SPI: D10 (SS), D11 (MOSI), D12 (MISO), D13 (SCK)
 
 4. Safety Components (ALWAYS ADD):
-   - An 'output/led' always needs a 'passive/resistor' with a value of "220Ω" in series connecting it to a digital pin.
-   - An 'input/button' always needs a 'passive/resistor' with a value of "10kΩ" as a pull-down resistor to GND.
+   - An 'output/led' always needs a 'passive/resistor' with a value of "220Ω" in series. The connection should be: Arduino Pin -> Resistor -> LED Anode.
+   - An 'input/button' often needs a 'passive/resistor' with a value of "10kΩ" as a pull-down resistor to GND unless an internal pull-up is specified.
 
 OUTPUT FORMAT:
 {
@@ -100,18 +100,18 @@ OUTPUT FORMAT:
 }
 
 AVAILABLE COMPONENTS:
-- Boards: boards/arduino_uno, boards/arduino_nano, boards/arduino_mega
-- Input: input/button, input/potentiometer, input/dht11, input/ultrasonic, input/ldr
-- Output: output/led, output/buzzer, output/servo, output/lcd_16x2, output/segment_7
-- Power: power/battery_9v, power/usb, power/barrel_jack
-- Passive: passive/resistor, passive/capacitor, passive/wire, passive/breadboard
+- boards: boards/arduino_uno
+- input: input/button, input/potentiometer
+- output: output/led
+- power: power/battery_9v
+- passive: passive/resistor
 
 EXAMPLE: For "LED on pin 13":
 {
   "components": [
     {"id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 300}, "rotation": 0, "properties": {}},
     {"id": "R1", "type": "passive/resistor", "position": {"x": 550, "y": 300}, "rotation": 0, "properties": {"value": "220Ω"}},
-    {"id": "LED1", "type": "output/led", "position": {"x": 650, "y": 300}, "rotation": 0, "properties": {"color": "red"}}
+    {"id": "LED1", "type": "output/led", "position": {"x": 650, "y": 300}, "rotation": 0, "properties": {"color": "#DC3545"}}
   ],
   "connections": [
     {"id": "w1", "from": {"componentId": "U1", "pin": "D13"}, "to": {"componentId": "R1", "pin": "1"}, "color": "#0066CC"},
@@ -123,7 +123,7 @@ EXAMPLE: For "LED on pin 13":
 User request: "{{{description}}}"
 `,
   config: {
-    temperature: 0.3
+    temperature: 0.1
   }
 });
 
