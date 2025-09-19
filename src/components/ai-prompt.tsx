@@ -14,6 +14,46 @@ interface AiPromptProps {
   mode: 'create' | 'modify';
 }
 
+const wasPromptEnhanced = (original: string, enhanced: string): boolean => {
+  const originalLower = original.toLowerCase();
+  const enhancedLower = enhanced.toLowerCase();
+
+  // If they are identical, it's not enhanced.
+  if (originalLower === enhancedLower) {
+    return false;
+  }
+  
+  // If enhanced is shorter, something is wrong, but it's not an enhancement.
+  if (enhanced.length < original.length) {
+    return false;
+  }
+
+  // Check for significant length increase (at least 10% longer)
+  if (enhanced.length > original.length * 1.1) {
+    return true;
+  }
+
+  // Check for addition of new technical terms
+  const technicalTerms = ['arduino', 'resistor', 'ohm', 'ω', 'pull-down', 'pull-up', 'battery'];
+  for (const term of technicalTerms) {
+    if (enhancedLower.includes(term) && !originalLower.includes(term)) {
+      return true;
+    }
+  }
+
+  // Check for addition of pin numbers (e.g., "pin 13", "D2", "A0")
+  const pinRegex = /(pin\s+\d+|d\d+|a\d+)/g;
+  const originalPins = new Set(originalLower.match(pinRegex));
+  const enhancedPins = new Set(enhancedLower.match(pinRegex));
+  if (enhancedPins.size > originalPins.size) {
+    return true;
+  }
+
+  // If none of the above, but it's different, assume enhancement.
+  // This catches minor additions the rules above might miss.
+  return true;
+};
+
 export default function AiPrompt({ onPromptSubmit, showStatus, mode }: AiPromptProps) {
   const [prompt, setPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -63,12 +103,12 @@ export default function AiPrompt({ onPromptSubmit, showStatus, mode }: AiPromptP
       
       const enhancedPrompt = result.enhancedPrompt.trim();
 
-      if (enhancedPrompt.toLowerCase() === originalPrompt.toLowerCase()) {
-        setShowNoEnhancementNeeded(true);
-        setTimeout(() => setShowNoEnhancementNeeded(false), 3000);
-      } else {
+      if (wasPromptEnhanced(originalPrompt, enhancedPrompt)) {
         typeOut(enhancedPrompt);
         setIsEnhanced(true);
+      } else {
+        setShowNoEnhancementNeeded(true);
+        setTimeout(() => setShowNoEnhancementNeeded(false), 3000);
       }
 
     } catch (error) {
