@@ -171,23 +171,23 @@ export default function Home() {
       });
   
       const zones = {
-          power: { x: MARGIN, width: 200 },
-          boards: { x: 350, width: 250 },
-          input: { x: 650, width: 150 },
-          passive: { x: 850, width: 150 },
-          output: { x: 1050, width: 250 }
+          power: { x: 200, width: 200 },
+          boards: { x: 500, width: 250 },
+          input: { x: 800, width: 150 },
+          passive: { x: 800, width: 150 },
+          output: { x: 1100, width: 250 }
       };
   
       const positionedComponents: CanvasComponent[] = [];
   
       groups.power.forEach((comp, i) => {
-          comp.x = zones.power.x + zones.power.width / 2;
+          comp.x = zones.power.x;
           comp.y = CANVAS_HEIGHT / 2 + (i - (groups.power.length -1) / 2) * 120;
           positionedComponents.push(comp);
       });
   
       groups.boards.forEach((comp, i) => {
-          comp.x = zones.boards.x + zones.boards.width / 2;
+          comp.x = zones.boards.x;
           comp.y = CANVAS_HEIGHT / 2 + (i - (groups.boards.length - 1) / 2) * 350;
           positionedComponents.push(comp);
       });
@@ -197,7 +197,7 @@ export default function Home() {
           const col = i % cols;
           const row = Math.floor(i / cols);
           comp.x = zones.input.x + (col * 80);
-          comp.y = 150 + (row * 100);
+          comp.y = 200 + (row * 100);
           positionedComponents.push(comp);
       });
   
