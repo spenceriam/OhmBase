@@ -130,90 +130,11 @@ export default function Home() {
   };
   
   const intelligentLayout = (componentsToLayout: any[]) => {
-    console.log('[DEBUG] Running intelligent layout for:', componentsToLayout);
-    const groups: {
-        power: any[],
-        boards: any[],
-        input: any[],
-        processing: any[],
-        output: any[],
-        other: any[],
-    } = {
-        power: [],
-        boards: [],
-        input: [],
-        processing: [],
-        output: [],
-        other: []
-    };
-
-    componentsToLayout.forEach(comp => {
-        const type = comp.libraryComponentId;
-        if (type.includes('power') || type.includes('battery')) {
-            groups.power.push(comp);
-        } else if (type.includes('arduino')) {
-            groups.boards.push(comp);
-        } else if (type.includes('input') || type.includes('button') || type.includes('potentiometer')) {
-            groups.input.push(comp);
-        } else if (type.includes('passive') || type.includes('resistor')) {
-            groups.processing.push(comp);
-        } else if (type.includes('output') || type.includes('led')) {
-            groups.output.push(comp);
-        } else {
-            groups.other.push(comp);
-        }
+    const positioned = componentsToLayout.map(comp => {
+      const { x, y } = comp.position || { x: 0, y: 0 };
+      return { ...comp, x, y };
     });
-
-    let currentX = 200;
-    const centerY = 400;
-    const verticalSpacing = 150;
-    const horizontalSpacing = 250;
-
-    const positionGroup = (group: any[], x: number) => {
-        const groupHeight = (group.length - 1) * verticalSpacing;
-        const startY = centerY - groupHeight / 2;
-        group.forEach((comp, i) => {
-            comp.x = x;
-            comp.y = startY + (i * verticalSpacing);
-            console.log(`[DEBUG] Positioning ${comp.instanceId} at {x: ${comp.x}, y: ${comp.y}}`);
-        });
-    };
-
-    if (groups.power.length > 0) {
-        positionGroup(groups.power, currentX);
-        currentX += horizontalSpacing;
-    }
-
-    if (groups.boards.length > 0) {
-        positionGroup(groups.boards, currentX);
-
-        if (groups.input.length > 0) {
-            const inputGroupWidth = (groups.input.length - 1) * 120;
-            const startX = currentX - inputGroupWidth / 2;
-            groups.input.forEach((comp, i) => {
-                comp.x = startX + (i * 120);
-                comp.y = centerY - 200;
-                 console.log(`[DEBUG] Positioning ${comp.instanceId} at {x: ${comp.x}, y: ${comp.y}}`);
-            });
-        }
-        currentX += horizontalSpacing + 50;
-    }
-
-    if (groups.processing.length > 0) {
-        positionGroup(groups.processing, currentX);
-        currentX += horizontalSpacing - 50;
-    }
-
-    if (groups.output.length > 0) {
-        positionGroup(groups.output, currentX);
-        currentX += horizontalSpacing;
-    }
-    
-    if (groups.other.length > 0) {
-        positionGroup(groups.other, currentX);
-    }
-
-    return componentsToLayout;
+    return positioned;
   };
   
   const applyLayout = (schematic: { components: any[], connections: any[] }) => {
@@ -245,21 +166,16 @@ export default function Home() {
 
   const getSpec = (type: string): { spec: any; type: string } | null => {
       if (!type) return null;
-      // First, try a direct lookup with category/id
       const [category, id] = type.split('/');
       if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
         return { spec: componentLibrary[category as keyof typeof componentLibrary][id], type };
       }
-
-      // If that fails, search all categories for a matching id.
-      // This handles cases where the AI provides `battery_9v` instead of `power/battery_9v`.
       for (const cat of Object.keys(componentLibrary)) {
         if (componentLibrary[cat as keyof typeof componentLibrary][type]) {
           const fullType = `${cat}/${type}`;
           return { spec: componentLibrary[cat as keyof typeof componentLibrary][type], type: fullType };
         }
       }
-      
       console.warn(`[WARN] getSpec: Component spec not found for type: ${type}`);
       return null;
   }
@@ -267,7 +183,6 @@ export default function Home() {
   const createComponentObject = (compData: any, spec: any, fullType: string): CanvasComponent => {
     if (!compData) {
       console.error("createComponentObject received undefined compData");
-      // Create a fallback object to avoid crashing
       const fallbackId = `comp_${Date.now()}`;
       return {
           instanceId: fallbackId,

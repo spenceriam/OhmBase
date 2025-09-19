@@ -276,11 +276,22 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         
         <g id="components">
             {components.map((component, index) => {
+              if (!component || !component.libraryComponentId) {
+                console.warn('Skipping rendering of invalid component data:', component);
+                return null;
+              }
               const [category, id] = component.libraryComponentId.split('/');
+              if (!category || !id) {
+                console.warn(`Skipping component with invalid libraryComponentId: ${component.libraryComponentId}`);
+                return null;
+              }
               const spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
-              if(!spec) return null;
+              if(!spec) {
+                console.warn(`Component spec not found for ${component.libraryComponentId}.`);
+                return null;
+              }
 
-              const svgString = typeof spec.svg === 'function' ? spec.svg({ color: component.color, value: component.value }) : spec.svg;
+              const svgString = typeof spec.svg === 'function' ? spec.svg({ color: component.color, value: component.value, id: component.instanceId }) : spec.svg;
               
               return (
                 <g
@@ -295,22 +306,11 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                     width={component.width}
                     height={component.height}
                   />
-                  {/* DEBUG: Show component boundary */}
-                  <rect
-                      x="0"
-                      y="0"
-                      width={component.width}
-                      height={component.height}
-                      fill="none"
-                      stroke="rgba(255, 0, 255, 0.5)"
-                      strokeWidth={2 / zoom}
-                      strokeDasharray="2 2"
-                    />
 
                    {selectedComponentId === component.instanceId && (
                     <rect
-                      x="0"
-                      y="0"
+                      x={-component.width/2}
+                      y={-component.height/2}
                       width={component.width}
                       height={component.height}
                       fill="none"
@@ -321,12 +321,16 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                   )}
                 </g>
               );
-            })}
+            }).filter(Boolean)}
         </g>
       </svg>
       <style jsx>{`
         svg {
           background-color: #ffffff;
+          background-image:
+            linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
+          background-size: ${GRID_SIZE}px ${GRID_SIZE}px;
         }
         @keyframes fade-in {
           to {
