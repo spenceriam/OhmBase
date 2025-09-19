@@ -21,6 +21,8 @@ export default function Home() {
   const [selectedComponentId, setSelectedComponentId] = React.useState<string | null>(null);
   const [isLeftSidebarOpen, setIsLeftSidebarOpen] = React.useState(true);
   const { toast } = useToast();
+  const svgRef = React.useRef<SVGSVGElement>(null);
+
 
   const projectState: ProjectState = React.useMemo(() => ({
     components,
@@ -160,18 +162,56 @@ export default function Home() {
     }
   }, [toast]);
 
-  const downloadProject = React.useCallback(() => {
-    const blob = new Blob([JSON.stringify(projectState, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'arduinomatic-project.json';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toast({ title: 'Project Downloaded' });
-  }, [projectState, toast]);
+  const downloadProjectAsPNG = React.useCallback(() => {
+    if (!svgRef.current) {
+      toast({ variant: 'destructive', title: 'Export Failed', description: 'Cannot find the canvas element.' });
+      return;
+    }
+  
+    const svg = svgRef.current;
+    const svgClone = svg.cloneNode(true) as SVGSVGElement;
+  
+    // Add a white background for the export
+    const background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    background.setAttribute('width', '100%');
+    background.setAttribute('height', '100%');
+    background.setAttribute('fill', 'white');
+    svgClone.insertBefore(background, svgClone.firstChild);
+  
+    const svgString = new XMLSerializer().serializeToString(svgClone);
+    const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+    const svgUrl = URL.createObjectURL(svgBlob);
+  
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+  
+      const scale = 2; // For higher resolution
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+  
+      ctx.scale(scale, scale);
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+  
+      canvas.toBlob((blob) => {
+        if (blob) {
+          const link = document.createElement('a');
+          const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+          link.download = `arduinomatic-schematic-${timestamp}.png`;
+          link.href = URL.createObjectURL(blob);
+          link.click();
+          URL.revokeObjectURL(link.href);
+        }
+        URL.revokeObjectURL(svgUrl);
+        toast({ title: 'Exported as PNG!' });
+      }, 'image/png');
+    };
+    img.src = svgUrl;
+  }, []);
 
   const uploadProject = React.useCallback(() => {
     const input = document.createElement('input');
@@ -180,14 +220,17 @@ export default function Home() {
     input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {
+        if (!confirm('Restoring from a file will replace your current schematic. Continue?')) {
+          return;
+        }
         const reader = new FileReader();
         reader.onload = (ev) => {
           try {
             const state = JSON.parse(ev.target?.result as string);
             loadProject(state);
-            toast({ title: 'Project Loaded' });
+            toast({ title: 'Project Restored' });
           } catch (err) {
-            toast({ variant: 'destructive', title: 'Load Failed', description: 'Invalid project file.' });
+            toast({ variant: 'destructive', title: 'Restore Failed', description: 'Invalid JSON backup file.' });
           }
         };
         reader.readAsText(file);
@@ -228,7 +271,7 @@ export default function Home() {
         )}>
         <Header 
           saveProject={saveProject}
-          downloadProject={downloadProject}
+          downloadProject={downloadProjectAsPNG}
           uploadProject={uploadProject}
         >
           <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}>
@@ -239,13 +282,14 @@ export default function Home() {
         <aside className={cn(
           "z-20 fixed md:static top-[60px] left-0 h-[calc(100vh-60px)] w-64 md:w-auto bg-card border-r-borderLight transition-transform duration-300 ease-in-out",
           "md:col-start-1 md:row-start-2 md:flex",
-          isLeftSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+          isLeftSidebarOpen ? 'translate-x-0' : '-translatex-full md:translate-x-0'
         )}>
            <LeftSidebar />
         </aside>
         
         <div className="col-start-1 md:col-start-2 row-start-2 flex flex-col relative overflow-hidden lg:col-span-1">
           <Canvas 
+            ref={svgRef}
             components={components}
             connections={connections}
             selectedComponentId={selectedComponentId}

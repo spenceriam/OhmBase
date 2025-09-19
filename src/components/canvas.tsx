@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useCallback, forwardRef } from 'react';
 import type { CanvasComponent, LibraryComponent, Wire } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { componentLibrary } from '@/lib/component-library';
@@ -19,7 +19,7 @@ interface CanvasProps {
 
 const GRID_SIZE = 20;
 
-export default function Canvas({
+const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   components,
   connections,
   selectedComponentId,
@@ -27,8 +27,9 @@ export default function Canvas({
   onUpdateComponentPosition,
   onSelectComponent,
   onDeleteComponent,
-}: CanvasProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
+}, ref) => {
+  const internalSvgRef = useRef<SVGSVGElement>(null);
+  const svgRef = (ref as React.RefObject<SVGSVGElement>) || internalSvgRef;
   const [viewBox, setViewBox] = useState({ x: 0, y: 0, w: 2000, h: 1600 });
   const [isDraggingComponent, setIsDraggingComponent] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -50,7 +51,7 @@ export default function Canvas({
         };
     }
     return transformed;
-  }, []);
+  }, [svgRef]);
 
   const handleDrop = (e: React.DragEvent<SVGSVGElement>) => {
     e.preventDefault();
@@ -338,4 +339,7 @@ export default function Canvas({
       `}</style>
     </div>
   );
-}
+});
+
+Canvas.displayName = "Canvas";
+export default Canvas;

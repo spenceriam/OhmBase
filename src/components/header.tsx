@@ -34,22 +34,22 @@ export default function Header({ saveProject, downloadProject, uploadProject, ch
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" onClick={downloadProject} aria-label="Download Project">
+              <Button variant="ghost" size="icon" onClick={downloadProject} aria-label="Export as PNG">
                 <Download className="size-5" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Download as .json</p>
+              <p>Export as PNG</p>
             </TooltipContent>
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" onClick={uploadProject} aria-label="Upload Project">
+              <Button variant="ghost" size="icon" onClick={uploadProject} aria-label="Restore from JSON">
                 <Upload className="size-5" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Upload .json file</p>
+              <p>Restore from JSON</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
