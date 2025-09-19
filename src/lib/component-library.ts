@@ -29,77 +29,69 @@ export const componentLibrary: ComponentLibrary = {
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
         const id = props.id || 'arduino_uno';
-        console.log("[ARDUINO] Render called with props:", props);
-        console.log("[ARDUINO] Type of props.x:", typeof props.x, "Type of props.y:", typeof props.y);
-
-        const posX = typeof props.x === 'object' ? props.x.x : props.x;
-        const posY = typeof props.y === 'object' ? props.x.y : props.y;
-    
-        console.log("[ARDUINO] Using posX:", posX, "posY:", posY);
+        const x = props.x || 0;
+        const y = props.y || 0;
         
         let digitalPins = '';
         for (let i = 0; i < 14; i++) {
-          const pinY = 125 - (i * 18);
+          const pinY = 130 - (i * 18);
           digitalPins += `
             <rect x="85" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
             <circle cx="92" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="D${i}"/>
             <text x="80" y="${pinY + 7}" text-anchor="end" font-size="8" fill="white">D${i}</text>
           `;
         }
-
+        
         let analogPins = '';
         for (let i = 0; i < 6; i++) {
-          const pinY = 60 + (i * 18);
+          const pinY = 50 + (i * 20);
           analogPins += `
-            <rect x="-100" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
-            <circle cx="-92" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
-            <text x="-85" y="${pinY + 7}" text-anchor="start" font-size="8" fill="white">A${i}</text>
+            <rect x="-110" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
+            <circle cx="-102" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
+            <text x="-95" y="${pinY + 7}" text-anchor="start" font-size="8" fill="white">A${i}</text>
           `;
         }
         
         return `
-    <g id="${id}" data-type="arduino_uno">
-      <rect x="-100" y="-140" width="200" height="280" 
-            fill="#4B8BBE" stroke="#2C5F7C" stroke-width="2" rx="8"/>
-      
-      <rect x="-100" y="-120" width="35" height="50" 
-            fill="#C0C0C0" stroke="#808080" stroke-width="1"/>
-      
-      <circle cx="-75" cy="-50" r="10" fill="#000000" stroke="#333" stroke-width="1"/>
-      
-      <rect x="-30" y="-60" width="60" height="80" 
-            fill="#2C2C2C" stroke="#1A1A1A" stroke-width="1"/>
-      <text x="0" y="-20" text-anchor="middle" font-size="8" fill="#999">ATmega328</text>
-      
-      <rect x="40" y="-30" width="20" height="10" 
-            fill="#C0C0C0" stroke="#808080" stroke-width="1" rx="2"/>
-      
-      <text x="0" y="50" text-anchor="middle" font-size="16" 
-            font-weight="bold" fill="white">Arduino UNO</text>
-      
-      ${digitalPins}
-      
-      <g fill="white" font-size="8">
-        <rect x="-100" y="-20" width="15" height="8" fill="#2C2C2C"/>
-        <circle cx="-92" cy="-16" r="2" fill="#FFD700" data-pin="VIN"/>
-        <text x="-85" y="-13" text-anchor="start">VIN</text>
-        
-        <rect x="-100" y="0" width="15" height="8" fill="#2C2C2C"/>
-        <circle cx="-92" cy="4" r="2" fill="#FFD700" data-pin="GND"/>
-        <text x="-85" y="7" text-anchor="start">GND</text>
-        
-        <rect x="-100" y="20" width="15" height="8" fill="#2C2C2C"/>
-        <circle cx="-92" cy="24" r="2" fill="#FFD700" data-pin="3.3V"/>
-        <text x="-85" y="27" text-anchor="start">3.3V</text>
-        
-        <rect x="-100" y="40" width="15" height="8" fill="#2C2C2C"/>
-        <circle cx="-92" cy="44" r="2" fill="#FFD700" data-pin="5V"/>
-        <text x="-85" y="47" text-anchor="start">5V</text>
-
-        ${analogPins}
-      </g>
-    </g>
-  `;
+          <g id="${id}" data-type="arduino_uno">
+            <rect x="-110" y="-150" width="220" height="300" 
+                  fill="#2A7F7E" stroke="#1A4A4A" stroke-width="2" rx="8"/>
+            
+            <rect x="-110" y="-130" width="40" height="55" 
+                  fill="#C0C0C0" stroke="#808080" stroke-width="2"/>
+            <text x="-90" y="-103" font-size="8" fill="#505050">USB</text>
+            
+            <rect x="-110" y="-60" width="30" height="35" 
+                  fill="#000000" stroke="#303030" stroke-width="2" rx="4"/>
+            
+            <text x="0" y="-110" text-anchor="middle" font-size="22" 
+                  font-weight="bold" fill="white">ARDUINO</text>
+            <text x="0" y="-85" text-anchor="middle" font-size="18" 
+                  fill="white">UNO</text>
+            
+            ${digitalPins}
+            
+            ${analogPins}
+            
+            <rect x="-110" y="-20" width="20" height="10" fill="#2C2C2C"/>
+            <circle cx="-100" cy="-15" r="3" fill="#FFD700" class="pin-connector" data-pin="5V"/>
+            <text x="-85" y="-12" text-anchor="start" font-size="10" fill="white">5V</text>
+            
+            <rect x="-110" y="0" width="20" height="10" fill="#2C2C2C"/>
+            <circle cx="-100" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="3.3V"/>
+            <text x="-85" y="8" text-anchor="start" font-size="9" fill="white">3.3V</text>
+            
+            <rect x="-110" y="20" width="20" height="10" fill="#2C2C2C"/>
+            <circle cx="-100" cy="25" r="3" fill="#FFD700" class="pin-connector" data-pin="GND"/>
+            <text x="-85" y="28" text-anchor="start" font-size="10" fill="white">GND</text>
+            
+            <rect x="-110" y="40" width="20" height="10" fill="#2C2C2C"/>
+            <circle cx="-100" cy="45" r="3" fill="#FFD700" class="pin-connector" data-pin="VIN"/>
+            <text x="-85" y="48" text-anchor="start" font-size="10" fill="white">VIN</text>
+            
+            <text x="0" y="165" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">Arduino UNO</text>
+          </g>
+        `;
       }
     },
   },

@@ -322,10 +322,29 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 console.warn('Skipping rendering of invalid component data:', component);
                 return null;
               }
+
               if (component.libraryComponentId.includes('arduino_uno')) {
-                console.log("[DEBUG] Rendering Arduino at:", component.x, component.y);
-                console.log("[DEBUG] Arduino ID:", component.instanceId);
+                  console.log("[BYPASS] Inserted Arduino directly at", component.x, component.y);
+                  const arduinoSVG = `
+                    <g id="${component.instanceId}" transform="translate(${component.x}, ${component.y})">
+                      <rect x="-100" y="-140" width="200" height="280" 
+                            fill="#2A7F7E" stroke="#1A4A4A" stroke-width="2" rx="8"/>
+                      <text x="0" y="0" text-anchor="middle" font-size="20" fill="white">ARDUINO UNO</text>
+                      <circle cx="90" cy="-120" r="3" fill="#FFD700" data-pin="D13"/>
+                      <text x="80" y="-117" text-anchor="end" font-size="10" fill="white">D13</text>
+                      <circle cx="90" cy="-100" r="3" fill="#FFD700" data-pin="D12"/>
+                      <text x="80" y="-97" text-anchor="end" font-size="10" fill="white">D12</text>
+                      <circle cx="-90" cy="20" r="3" fill="#FFD700" data-pin="GND"/>
+                      <text x="-80" y="23" text-anchor="start" font-size="10" fill="white">GND</text>
+                      <circle cx="-90" cy="0" r="3" fill="#FFD700" data-pin="5V"/>
+                      <text x="-80" y="3" text-anchor="start" font-size="10" fill="white">5V</text>
+                    </g>
+                  `;
+                  return (
+                    <g key={component.instanceId} onMouseDown={(e) => handleMouseDownOnComponent(e, component)} dangerouslySetInnerHTML={{ __html: arduinoSVG }} />
+                  );
               }
+
               const [category, id] = component.libraryComponentId.split('/');
               if (!category || !id) {
                 console.warn(`Skipping component with invalid libraryComponentId: ${component.libraryComponentId}`);
