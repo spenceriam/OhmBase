@@ -24,7 +24,7 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     setPrompt('');
     const interval = setInterval(() => {
       if (i < text.length) {
-        setPrompt(prev => prev + text.charAt(i));
+        setPrompt(prev => text.substring(0, i + 1));
         i++;
       } else {
         clearInterval(interval);
