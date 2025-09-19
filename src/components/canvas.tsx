@@ -221,6 +221,13 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   }, [components]);
 
   const calculateManhattanPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}) => {
+    if (Math.abs(startPos.x - endPos.x) < GRID_SIZE) {
+      return `M ${startPos.x} ${startPos.y} L ${startPos.x} ${endPos.y} L ${endPos.x} ${endPos.y}`;
+    }
+    if (Math.abs(startPos.y - endPos.y) < GRID_SIZE) {
+      return `M ${startPos.x} ${startPos.y} L ${endPos.x} ${startPos.y} L ${endPos.x} ${endPos.y}`;
+    }
+    
     const midX = startPos.x + (endPos.x - startPos.x) / 2;
     return `M ${startPos.x} ${startPos.y} L ${midX} ${startPos.y} L ${midX} ${endPos.y} L ${endPos.x} ${endPos.y}`;
   };
