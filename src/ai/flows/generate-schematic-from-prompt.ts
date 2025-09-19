@@ -64,20 +64,28 @@ const prompt = ai.definePrompt({
   output: {schema: GenerateSchematicOutputSchema},
   prompt: `You are an Arduino schematic generator. Generate JSON for circuit schematics based on user prompts.
 
-CRITICAL RULES:
-1. Arduino UNO has pins D0-D13 (digital), A0-A5 (analog), 5V, 3.3V, GND, VIN
-2. LEDs ALWAYS need resistors (typically 220Ω) in series.
-3. Resistor pins are named "pin1" and "pin2". DO NOT USE "1" or "2".
-4. LED pins are named "anode" and "cathode".
-5. Button pins are named "1", "2".
-6. Battery pins are named "positive" and "negative".
+IMPORTANT COMPONENT TYPES (use exactly these type names):
+- arduino_uno: Arduino UNO board
+- led: Light-emitting diode
+- resistor: Resistor component
+- button: 2-pin pushbutton
+- battery_9v: 9V battery (use this exact type name)
+- potentiometer: Potentiometer
+
+PIN NAMES BY COMPONENT (CRITICAL: USE EXACTLY):
+- arduino_uno: D0-D13, A0-A5, 5V, 3.3V, GND, VIN
+- led: "anode", "cathode"
+- resistor: "pin1", "pin2"
+- battery_9v: "positive", "negative"
+- button: "1", "2"
+- potentiometer: "VCC", "WIPER", "GND"
 
 COMPONENT PLACEMENT RULES:
 - Arduino at center (x: 600, y: 400)
 - Power sources on left (x: 200-300)
 - Input components on top (y: 200-300)
 - Output components on right (x: 800-1000)
-- Space components at least 150px apart
+- Space components at least 150px apart.
 
 WIRE COLOR STANDARDS:
 - Power (5V, 3.3V, VIN): #DC3545 (red)
@@ -99,26 +107,33 @@ You are in CREATION MODE. The user wants a new schematic.
 - Create a brand new schematic from the user's description.
 {{/if}}
 
-REQUIRED OUTPUT FORMAT EXAMPLE (for "Arduino with a red LED on pin 13"):
+EXAMPLE for "Arduino powered by 9V battery with LED on pin 13":
 {
   "components": [
     {
       "id": "U1",
-      "type": "boards/arduino_uno",
+      "type": "arduino_uno",
       "position": {"x": 600, "y": 400},
       "rotation": 0,
       "properties": {}
     },
     {
+      "id": "BAT1",
+      "type": "battery_9v",
+      "position": {"x": 300, "y": 400},
+      "rotation": 0,
+      "properties": {}
+    },
+    {
       "id": "R1",
-      "type": "passive/resistor",
+      "type": "resistor",
       "position": {"x": 800, "y": 350},
       "rotation": 0,
       "properties": {"value": "220Ω"}
     },
     {
       "id": "LED1",
-      "type": "output/led",
+      "type": "led",
       "position": {"x": 950, "y": 350},
       "rotation": 0,
       "properties": {"color": "#DC3545"}
@@ -126,19 +141,31 @@ REQUIRED OUTPUT FORMAT EXAMPLE (for "Arduino with a red LED on pin 13"):
   ],
   "connections": [
     {
-      "id": "w1",
+      "id": "w-bat-vin",
+      "from": {"componentId": "BAT1", "pin": "positive"},
+      "to": {"componentId": "U1", "pin": "VIN"},
+      "color": "#DC3545"
+    },
+    {
+      "id": "w-bat-gnd",
+      "from": {"componentId": "BAT1", "pin": "negative"},
+      "to": {"componentId": "U1", "pin": "GND"},
+      "color": "#000000"
+    },
+    {
+      "id": "w-d13-r1",
       "from": {"componentId": "U1", "pin": "D13"},
       "to": {"componentId": "R1", "pin": "pin1"},
       "color": "#0066CC"
     },
     {
-      "id": "w2",
+      "id": "w-r1-led1",
       "from": {"componentId": "R1", "pin": "pin2"},
       "to": {"componentId": "LED1", "pin": "anode"},
       "color": "#0066CC"
     },
     {
-      "id": "w3",
+      "id": "w-led1-gnd",
       "from": {"componentId": "LED1", "pin": "cathode"},
       "to": {"componentId": "U1", "pin": "GND"},
       "color": "#000000"
@@ -147,11 +174,12 @@ REQUIRED OUTPUT FORMAT EXAMPLE (for "Arduino with a red LED on pin 13"):
 }
 
 CRITICAL REMINDERS:
-- Resistor pins MUST be "pin1" and "pin2". This is non-negotiable.
-- Always add safety components (resistors for LEDs, pull-down resistors for buttons).
-- Pin names must match exactly (case-sensitive).
-- Generate coordinates that create a logical left-to-right flow.
 - ALWAYS assign a unique ID to every component and every connection.
+- Resistor pins MUST be "pin1" and "pin2". This is non-negotiable.
+- Battery pins MUST be "positive" and "negative".
+- Use the exact component type names listed above (e.g., "battery_9v").
+- Always add safety components (resistors for LEDs, pull-down resistors for buttons).
+- Pin names must match the listed names exactly (case-sensitive).
 - Return the complete JSON object, including all original and new components/connections.
 
 User request: "{{{description}}}"
