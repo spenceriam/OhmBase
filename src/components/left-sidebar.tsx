@@ -20,7 +20,7 @@ const DraggableComponent = ({ component, category }: { component: LibraryCompone
       className="flex items-center gap-4 p-2 rounded-md border border-transparent hover:border-primary hover:bg-secondary cursor-grab transition-all duration-200 ease-custom-bezier"
       title={`Drag to add ${component.spec.name}`}
     >
-      <div className="flex-shrink-0 w-12 h-12 flex items-center justify-center bg-card rounded-md p-1">
+      <div className="flex-shrink-0 w-12 h-12 flex items-center justify-center bg-background rounded-md p-1 border">
         <SvgWrapper 
           svgString={typeof component.spec.svg === 'function' ? component.spec.svg({}) : component.spec.svg} 
           width={component.spec.width}
@@ -37,7 +37,7 @@ export default function LeftSidebar() {
   const categories = Object.keys(componentLibrary) as ComponentCategory[];
 
   return (
-    <aside className="col-start-1 row-start-2 border-r border-border p-2 flex flex-col gap-4 bg-card/20">
+    <aside className="col-start-1 row-start-2 border-r border-border p-2 flex flex-col gap-4">
       <h2 className="font-headline text-lg font-bold px-2 pt-2">Components</h2>
       <ScrollArea className="flex-grow">
         <Accordion type="multiple" defaultValue={categories} className="w-full">

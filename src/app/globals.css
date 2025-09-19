@@ -68,6 +68,12 @@
 }
 
 @layer utilities {
+  .canvas-grid {
+    background-color: hsl(var(--background));
+    background-image:
+      radial-gradient(hsla(var(--primary) / 0.1) 0.5px, transparent 0.5px);
+    background-size: 20px 20px;
+  }
   .canvas-grid-dark {
     background-color: #0A0A0A;
     background-image:

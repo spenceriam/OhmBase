@@ -35,7 +35,7 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           placeholder="Describe your Arduino circuit (e.g., 'LED with button on Arduino Uno')"
-          className="pl-10 pr-28 h-12 rounded-full bg-[rgba(255,255,255,0.03)] backdrop-blur-lg border border-primary/30 shadow-lg focus:shadow-primary/30 focus:shadow-[0_0_30px_rgba(14,165,233,0.3)] transition-all"
+          className="pl-10 pr-28 h-12 rounded-full bg-background/60 backdrop-blur-lg border border-primary/30 shadow-lg focus:shadow-primary/30 focus:shadow-[0_0_30px_rgba(14,165,233,0.3)] transition-all"
           disabled={isLoading}
         />
         <Button

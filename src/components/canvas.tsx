@@ -240,7 +240,7 @@ export default function Canvas({
   const zoom = viewBox.w / 2000;
 
   return (
-    <div className="flex-1 w-full h-full canvas-grid-dark touch-none" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
+    <div className="flex-1 w-full h-full canvas-grid touch-none" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
       <svg
         ref={svgRef}
         className="w-full h-full"
@@ -257,7 +257,7 @@ export default function Canvas({
       >
         <defs>
              <pattern id="grid" width={GRID_SIZE} height={GRID_SIZE} patternUnits="userSpaceOnUse">
-                <circle cx="0.5" cy="0.5" r="0.5" fill="rgba(14, 165, 233, 0.05)"/>
+                <circle cx="0.5" cy="0.5" r="0.5" fill="rgba(14, 165, 233, 0.1)"/>
             </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#grid)" />

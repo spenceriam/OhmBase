@@ -66,7 +66,7 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
   }
 
   return (
-    <aside className="bg-background/80 backdrop-blur-xl border-l border-primary/20 h-full">
+    <aside className="bg-background/80 backdrop-blur-xl border-l border-border h-full">
       {selectedComponent && spec ? (
         <ScrollArea className="h-full">
           <div className="flex flex-col gap-6 p-4">
