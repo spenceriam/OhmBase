@@ -111,7 +111,20 @@ export default function Home() {
     showStatus('Thinking...', 'working', 5000);
     const hasComponents = components.length > 0;
     
-    const currentSchematic = hasComponents ? { components, connections } : undefined;
+    const currentSchematic = hasComponents ? {
+        components: components.map(({ instanceId, libraryComponentId, rotation, color, value }) => ({
+            id: instanceId,
+            type: libraryComponentId,
+            rotation,
+            properties: { color, value }
+        })),
+        connections: connections.map(({ id, startComponentId, startPinId, endComponentId, endPinId, color }) => ({
+            id,
+            from: { componentId: startComponentId, pin: startPinId },
+            to: { componentId: endComponentId, pin: endPinId },
+            color
+        }))
+    } : undefined;
 
     const { schematic, error } = await getAiSchematic(prompt, currentSchematic);
 
@@ -145,6 +158,10 @@ export default function Home() {
       };
   
       componentsToLayout.forEach(comp => {
+          if (!comp.libraryComponentId) {
+              groups.other.push(comp);
+              return;
+          }
           const category = comp.libraryComponentId.split('/')[0] as keyof typeof componentLibrary;
           if (groups[category]) {
               groups[category].push(comp);
@@ -165,7 +182,7 @@ export default function Home() {
   
       groups.power.forEach((comp, i) => {
           comp.x = zones.power.x + zones.power.width / 2;
-          comp.y = CANVAS_HEIGHT / 2 + (i - (groups.power.length - 1) / 2) * 120;
+          comp.y = CANVAS_HEIGHT / 2 + (i - (groups.power.length -1) / 2) * 120;
           positionedComponents.push(comp);
       });
   
