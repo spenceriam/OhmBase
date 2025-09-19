@@ -28,69 +28,70 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
+        const x = props.x || 0;
+        const y = props.y || 0;
         const id = props.id || 'arduino_uno';
-        const { x, y } = props;
         
         let digitalPins = '';
         for (let i = 0; i < 14; i++) {
-          const pinY = 130 - (i * 18);
-          digitalPins += `
-            <rect x="85" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
-            <circle cx="92" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="D${i}"/>
-            <text x="80" y="${pinY + 7}" text-anchor="end" font-size="8" fill="white">D${i}</text>
-          `;
+          const pinY = 120 - (i * 20);
+          digitalPins += 
+            '<rect x="85" y="' + pinY + '" width="15" height="8" fill="#1A1A1A"/>' +
+            '<circle cx="92" cy="' + (pinY + 4) + '" r="2" fill="#FFD700" data-pin="D' + i + '"/>' +
+            '<text x="80" y="' + (pinY + 7) + '" text-anchor="end" font-size="8" fill="white">D' + i + '</text>';
         }
         
         let analogPins = '';
         for (let i = 0; i < 6; i++) {
-          const pinY = 50 + (i * 20);
-          analogPins += `
-            <rect x="-100" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
-            <circle cx="-92" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
-            <text x="-85" y="${pinY + 7}" text-anchor="start" font-size="8" fill="white">A${i}</text>
-          `;
+          const pinY = 64 - (i * 18);
+           analogPins += 
+            '<rect x="-100" y="' + pinY + '" width="15" height="8" fill="#1A1A1A"/>' +
+            '<circle cx="-92" cy="' + (pinY + 4) + '" r="2" fill="#FFD700" data-pin="A' + i + '"/>' +
+            '<text x="-85" y="' + (pinY + 7) + '" text-anchor="start" font-size="8" fill="white">A' + i + '</text>';
         }
-        
-        return `
-          <g id="${id}" data-type="arduino_uno">
-            <rect x="-110" y="-150" width="220" height="300" 
-                  fill="#2A7F7E" stroke="#1A4A4A" stroke-width="2" rx="8"/>
-            
-            <rect x="-110" y="-130" width="40" height="55" 
-                  fill="#C0C0C0" stroke="#808080" stroke-width="2"/>
-            <text x="-90" y="-103" font-size="8" fill="#505050">USB</text>
-            
-            <rect x="-110" y="-60" width="30" height="35" 
-                  fill="#000000" stroke="#303030" stroke-width="2" rx="4"/>
-            
-            <text x="0" y="-110" text-anchor="middle" font-size="22" 
-                  font-weight="bold" fill="white">ARDUINO</text>
-            <text x="0" y="-85" text-anchor="middle" font-size="18" 
-                  fill="white">UNO</text>
-            
-            ${digitalPins}
-            
-            ${analogPins}
-            
-            <rect x="-110" y="-20" width="20" height="10" fill="#2C2C2C"/>
-            <circle cx="-100" cy="-15" r="3" fill="#FFD700" class="pin-connector" data-pin="5V"/>
-            <text x="-85" y="-12" text-anchor="start" font-size="10" fill="white">5V</text>
-            
-            <rect x="-110" y="0" width="20" height="10" fill="#2C2C2C"/>
-            <circle cx="-100" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="3.3V"/>
-            <text x="-85" y="8" text-anchor="start" font-size="9" fill="white">3.3V</text>
-            
-            <rect x="-110" y="20" width="20" height="10" fill="#2C2C2C"/>
-            <circle cx="-100" cy="25" r="3" fill="#FFD700" class="pin-connector" data-pin="GND"/>
-            <text x="-85" y="28" text-anchor="start" font-size="10" fill="white">GND</text>
-            
-            <rect x="-110" y="40" width="20" height="10" fill="#2C2C2C"/>
-            <circle cx="-100" cy="45" r="3" fill="#FFD700" class="pin-connector" data-pin="VIN"/>
-            <text x="-85" y="48" text-anchor="start" font-size="10" fill="white">VIN</text>
-            
-            <text x="0" y="165" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">Arduino UNO</text>
-          </g>
-        `;
+
+        return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
+          // Main board
+          '<rect x="-100" y="-140" width="200" height="280" fill="#2A7F7E" stroke="#1A4A4A" stroke-width="2" rx="8"/>' +
+          
+          // USB port
+          '<rect x="-100" y="-120" width="35" height="50" fill="#C0C0C0" stroke="#808080"/>' +
+          '<text x="-82" y="-95" font-size="8" fill="#505050">USB</text>' +
+          
+          // Power jack
+          '<circle cx="-70" cy="-50" r="10" fill="#000000"/>' +
+          
+          // Title
+          '<text x="0" y="-90" text-anchor="middle" font-size="18" fill="white" font-weight="bold">ARDUINO</text>' +
+          '<text x="0" y="-70" text-anchor="middle" font-size="14" fill="white">UNO</text>' +
+          
+          // Digital pins
+          digitalPins +
+
+          // Analog Pins
+          analogPins +
+          
+          // Power pins on left side
+          '<rect x="-100" y="-20" width="15" height="8" fill="#1A1A1A"/>' +
+          '<circle cx="-92" cy="-16" r="2" fill="#FFD700" data-pin="VIN"/>' +
+          '<text x="-85" y="-13" text-anchor="start" font-size="8" fill="white">VIN</text>' +
+          
+          '<rect x="-100" y="0" width="15" height="8" fill="#1A1A1A"/>' +
+          '<circle cx="-92" cy="4" r="2" fill="#FFD700" data-pin="GND"/>' +
+          '<text x="-85" y="7" text-anchor="start" font-size="8" fill="white">GND</text>' +
+
+          '<rect x="-100" y="20" width="15" height="8" fill="#1A1A1A"/>' +
+          '<circle cx="-92" cy="24" r="2" fill="#FFD700" data-pin="GND"/>' +
+          '<text x="-85" y="27" text-anchor="start" font-size="8" fill="white">GND</text>' +
+          
+          '<rect x="-100" y="44" width="15" height="8" fill="#1A1A1A"/>' +
+          '<circle cx="-92" cy="48" r="2" fill="#FFD700" data-pin="5V"/>' +
+          '<text x="-85" y="51" text-anchor="start" font-size="8" fill="white">5V</text>' +
+          
+          '<rect x="-100" y="118" width="15" height="8" fill="#1A1A1A"/>' +
+          '<circle cx="-92" cy="122" r="2" fill="#FFD700" data-pin="3.3V"/>' +
+          '<text x="-85" y="125" text-anchor="start" font-size="8" fill="white">3.3V</text>' +
+        '</g>';
       }
     },
   },
@@ -159,14 +160,14 @@ export const componentLibrary: ComponentLibrary = {
       defaultColor: '#DC3545',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FF0000" opacity="0.8"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
       svg: (props: any = {}) => {
-        const { id, x, y } = props;
+        const color = props.color || '#DC3545';
         return `
-          <g transform="translate(${x}, ${y})" id="${id}">
-            <circle cx="0" cy="0" r="12" fill="red" opacity="0.8"/>
+        <g transform="translate(${props.x || 0}, ${props.y || 0})" id="${props.id}">
+            <circle cx="0" cy="0" r="12" fill="${color}" opacity="0.8"/>
             <circle cx="0" cy="-12" r="3" fill="#FFD700" data-pin="anode"/>
             <circle cx="0" cy="12" r="3" fill="#FFD700" data-pin="cathode"/>
             <text x="20" y="0" font-size="10">LED</text>
-          </g>
+        </g>
         `;
       }
     },
@@ -185,9 +186,8 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="10" height="8" fill="#4A5568"/><rect x="16" y="10" width="2" height="4" fill="#2D3748"/></svg>`,
       svg: (props: any = {}) => {
-        const { id, x, y } = props;
         return `
-          <g transform="translate(${x}, ${y})" id="${id}">
+          <g transform="translate(${props.x || 0}, ${props.y || 0})" id="${props.id}">
             <rect x="-30" y="-45" width="60" height="90" fill="#4A4A4A" stroke="#000" stroke-width="2"/>
             <text x="0" y="0" text-anchor="middle" fill="white" font-size="14">9V</text>
             <circle cx="-5" cy="-45" r="3" fill="#FFD700" data-pin="positive"/>
@@ -213,13 +213,13 @@ export const componentLibrary: ComponentLibrary = {
       defaultValue: '220Ω',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M 4,12 L 6,12 L 7,16 L 9,8 L 11,16 L 13,8 L 15,16 L 17,12 L 20,12" fill="none" stroke="#8B4513" stroke-width="2"/></svg>`,
       svg: (props: any = {}) => {
-        const { id, x, y } = props;
+        const value = props.value || '220Ω';
         return `
-          <g transform="translate(${x}, ${y})" id="${id}">
+          <g transform="translate(${props.x || 0}, ${props.y || 0})" id="${props.id}">
             <line x1="-30" y1="0" x2="30" y2="0" stroke="#8B4513" stroke-width="2"/>
             <path d="M -20,0 L -15,-5 L -10,5 L -5,-5 L 0,5 L 5,-5 L 10,5 L 15,-5 L 20,0" 
                   fill="none" stroke="#8B4513" stroke-width="2"/>
-            <text x="0" y="-10" text-anchor="middle" font-size="10">220Ω</text>
+            <text x="0" y="-10" text-anchor="middle" font-size="10">${value}</text>
             <circle cx="-30" cy="0" r="3" fill="#FFD700" data-pin="pin1"/>
             <circle cx="30" cy="0" r="3" fill="#FFD700" data-pin="pin2"/>
           </g>
@@ -228,3 +228,5 @@ export const componentLibrary: ComponentLibrary = {
     },
   },
 };
+
+    
