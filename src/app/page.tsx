@@ -4,7 +4,6 @@
 import React from 'react';
 import Header from '@/components/header';
 import LeftSidebar from '@/components/left-sidebar';
-import RightSidebar from '@/components/right-sidebar';
 import Canvas from '@/components/canvas';
 import type { CanvasComponent, LibraryComponent, ProjectState, Wire } from '@/lib/types';
 import AiPrompt from '@/components/ai-prompt';
@@ -40,10 +39,6 @@ export default function Home() {
     connections,
   }), [components, connections]);
 
-  const selectedComponent = React.useMemo(() => {
-    return components.find(c => c.instanceId === selectedComponentId) || null;
-  }, [components, selectedComponentId]);
-  
   const showStatus = React.useCallback((message: string, type: StatusType = 'info', duration: number = 3000) => {
     if (statusTimeoutRef.current) {
       clearTimeout(statusTimeoutRef.current);
@@ -73,10 +68,6 @@ export default function Home() {
   const updateComponentPosition = (instanceId: string, position: { x: number, y: number }) => {
     setComponents(prev => prev.map(c => c.instanceId === instanceId ? { ...c, ...position } : c));
   };
-  
-  const updateComponentProperty = (instanceId: string, props: Partial<Omit<CanvasComponent, 'instanceId' | 'libraryComponentId'>>) => {
-     setComponents(prev => prev.map(c => c.instanceId === instanceId ? { ...c, ...props } : c));
-  }
 
   const updateConnection = (wireId: string, props: Partial<Wire>) => {
     setConnections(prev => prev.map(c => c.id === wireId ? { ...c, ...props } : c));
@@ -103,16 +94,13 @@ export default function Home() {
     setConnections([]);
     setSelectedComponentId(null);
 
-    // AI gives positions, but we apply a layout algorithm client-side for consistency
     const { components: positionedComponents, connections: positionedConnections } = applyLayout(schematic);
     
-    // Animate component rendering
     for (let i = 0; i < positionedComponents.length; i++) {
         await new Promise(resolve => setTimeout(resolve, 50));
         setComponents(prev => [...prev, positionedComponents[i]]);
     }
     
-    // Wait for components to render, then set connections
     await new Promise(resolve => setTimeout(resolve, 50));
     setConnections(positionedConnections);
 
@@ -144,7 +132,6 @@ export default function Home() {
     const passives = others.filter(c => c.type.startsWith('passive/'));
     const power = others.filter(c => c.type.startsWith('power/'));
 
-    // Layout Algorithm
     power.forEach((comp, i) => {
         const spec = getSpec(comp.type);
         const newComp = createComponentObject(comp, spec);
@@ -172,7 +159,6 @@ export default function Home() {
         componentMap[comp.id] = newComp;
     });
 
-    // Position passives between the components they connect
     passives.forEach(comp => {
       const spec = getSpec(comp.type);
       const newComp = createComponentObject(comp, spec);
@@ -186,7 +172,7 @@ export default function Home() {
       if (fromComp && toComp) {
         newComp.x = (fromComp.x + toComp.x) / 2;
         newComp.y = (fromComp.y + toComp.y) / 2;
-      } else { // Fallback positioning
+      } else { 
         newComp.x = CENTER_X + 100 + (Math.random() - 0.5) * 200;
         newComp.y = CENTER_Y + (Math.random() - 0.5) * 200;
       }
@@ -266,7 +252,6 @@ export default function Home() {
     const svg = svgRef.current;
     const svgClone = svg.cloneNode(true) as SVGSVGElement;
   
-    // Add a white background to the cloned SVG for export
     const background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     background.setAttribute('width', '100%');
     background.setAttribute('height', '100%');
@@ -283,16 +268,13 @@ export default function Home() {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
   
-      // Use a scale factor for higher resolution output
       const scale = 2;
       canvas.width = img.width * scale;
       canvas.height = img.height * scale;
   
-      // Draw a white background on the canvas
       ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       
-      // Scale the context and draw the image
       ctx.scale(scale, scale);
       ctx.drawImage(img, 0, 0);
   
@@ -329,7 +311,7 @@ export default function Home() {
         }
     };
     reader.readAsText(file);
-    event.target.value = ''; // Reset input for next use
+    event.target.value = ''; 
   }, [restoreProject, components.length, showStatus]);
 
   const handleWireContextMenu = (e: React.MouseEvent, wireId: string) => {
@@ -420,8 +402,7 @@ export default function Home() {
       <main className="h-screen w-screen overflow-hidden bg-background font-body text-foreground">
         <div className={cn(
             "h-full w-full grid grid-rows-[60px_1fr] transition-all duration-300 ease-in-out",
-            "md:grid-cols-[250px_1fr]",
-            "lg:grid-cols-[250px_1fr_300px]"
+            "md:grid-cols-[250px_1fr]"
           )}>
           <Header 
             openProjectModal={() => setIsProjectModalOpen(true)}
@@ -440,7 +421,7 @@ export default function Home() {
              <LeftSidebar />
           </aside>
           
-          <div className="col-start-1 md:col-start-2 row-start-2 flex flex-col relative overflow-hidden lg:col-span-1">
+          <div className="col-start-1 md:col-start-2 row-start-2 flex flex-col relative overflow-hidden">
             <div className="absolute top-4 left-4 z-30">
               <div 
                 className={cn(
@@ -470,20 +451,6 @@ export default function Home() {
             <AiPrompt onPromptSubmit={handleAiPrompt} showStatus={showStatus} />
           </div>
 
-          <div className={cn(
-            "fixed lg:static top-[60px] right-0 h-[calc(100vh-60px)] w-full max-w-sm lg:max-w-none z-20",
-            "lg:col-start-3 lg:row-start-2 transition-transform duration-300 ease-custom-bezier",
-             selectedComponent ? 'translate-x-0' : 'translate-x-full'
-          )}>
-            <RightSidebar 
-              selectedComponent={selectedComponent}
-              onUpdateComponentProperty={updateComponentProperty}
-              onDeleteComponent={(id) => {
-                deleteComponent(id);
-                setSelectedComponentId(null);
-              }}
-            />
-          </div>
         </div>
 
         <WireContextMenu
