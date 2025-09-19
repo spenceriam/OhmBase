@@ -13,6 +13,7 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import './mobile.css';
 import { WireContextMenu, type WireColorMenuState } from '@/components/wire-context-menu';
+import ComponentErrorBoundary from '@/components/error-boundary';
 
 type StatusType = 'success' | 'export' | 'import' | 'info' | 'working' | 'error';
 
@@ -411,18 +412,19 @@ export default function Home() {
                 </div>
               </div>
             </div>
-
-            <Canvas 
-              ref={svgRef}
-              components={components}
-              connections={connections}
-              selectedComponentId={selectedComponentId}
-              onAddComponent={addComponent}
-              onUpdateComponentPosition={updateComponentPosition}
-              onSelectComponent={setSelectedComponentId}
-              onDeleteComponent={deleteComponent}
-              onWireContextMenu={handleWireContextMenu}
-            />
+            <ComponentErrorBoundary>
+              <Canvas 
+                ref={svgRef}
+                components={components}
+                connections={connections}
+                selectedComponentId={selectedComponentId}
+                onAddComponent={addComponent}
+                onUpdateComponentPosition={updateComponentPosition}
+                onSelectComponent={setSelectedComponentId}
+                onDeleteComponent={deleteComponent}
+                onWireContextMenu={handleWireContextMenu}
+              />
+            </ComponentErrorBoundary>
 
             <AiPrompt 
               onPromptSubmit={handleAiPrompt} 
