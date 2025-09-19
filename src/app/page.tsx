@@ -20,7 +20,6 @@ export default function Home() {
   const projectState: ProjectState = React.useMemo(() => ({
     components,
     connections,
-    aiSchematic: null, // This is deprecated, but kept for project file compatibility
   }), [components, connections]);
 
   const selectedComponent = React.useMemo(() => {
@@ -156,7 +155,7 @@ export default function Home() {
   }, [toast]);
 
   const downloadProject = React.useCallback(() => {
-    const blob = new Blob([JSON.stringify(projectState)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(projectState, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

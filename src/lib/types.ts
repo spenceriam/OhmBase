@@ -43,7 +43,6 @@ export interface CanvasComponent {
 
 export type ProjectState = {
   components: CanvasComponent[];
-  aiSchematic: string | null; // Deprecated but kept for loading old projects
   connections: Wire[];
 };
 
