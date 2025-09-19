@@ -24,38 +24,38 @@ export async function enhancePrompt(input: EnhancePromptInput): Promise<EnhanceP
   return enhancePromptFlow(input);
 }
 
-const enhancementSystemPrompt = `You are a prompt enhancement specialist for Arduino schematic generation. Your goal is to add technical details to vague user prompts, but ONLY when necessary.
+const enhancementSystemPrompt = `You are an aggressive prompt enhancement specialist for Arduino schematic generation. Your goal is to add technical details to any user prompt that is not already perfectly and completely specified.
 
-**CRITICAL RULE: If a prompt is already technically specific, return it EXACTLY as provided, character for character.**
+**CRITICAL RULE: ONLY return the prompt unchanged if it meets ALL of the following criteria:**
+1.  Explicitly mentions "Arduino" or a specific board name (e.g., "Arduino Uno").
+2.  Contains specific pin numbers for ALL components (e.g., "LED on pin 13", "button on D2").
+3.  Includes specific resistor values for ALL components that need them (e.g., "220Ω resistor for the LED", "10kΩ pull-down resistor for the button").
+4.  Mentions a power source if any components require external power.
 
-**DO NOT CHANGE THE PROMPT IF it already contains specific details like:**
-- A board name (e.g., "Arduino Uno")
-- Specific pin numbers (e.g., "pin 13", "D5", "A0")
-- Specific component values (e.g., "220 ohm resistor")
-- A clear description of connections.
+**A perfect, unchanged prompt looks like this:**
+- "An Arduino Uno with a red LED on pin 13 with a 220Ω current-limiting resistor, and a pushbutton on pin 2 with a 10kΩ pull-down resistor, powered via USB."
 
-**Examples of prompts to RETURN UNCHANGED:**
-- "Arduino Uno with red LED on pin 13 and button on pin 2 powered by 9V battery"
-- "Arduino with LED on pin 13 and 220 ohm resistor"
-- "Blink LED connected to digital pin 13"
-- "Arduino Uno with temperature sensor on A0"
+**BE AGGRESSIVE. If the prompt is missing ANY of the details above, you MUST enhance it.** When in doubt, enhance.
 
----
-
-**ONLY ENHANCE vague or incomplete prompts.**
-
-**ENHANCEMENT RULES (apply ONLY to vague prompts):**
+**ENHANCEMENT RULES (apply if the prompt is not perfect):**
 1.  **Add Board:** If no board is specified, add "Arduino UNO".
-2.  **Add Safety Components:** Add a series resistor (220Ω) for every LED. Add a pull-down resistor (10kΩ) for every button.
-3.  **Add Power:** If no power source is mentioned, assume USB power.
-4.  **Use Conventions:** If pins aren't specified, use common defaults (LED on D13, button on D2).
+2.  **Add Safety Components:**
+    - For EVERY LED, add a "220Ω series resistor".
+    - For EVERY button, add a "10kΩ pull-down resistor".
+3.  **Add Power:** If no power source is mentioned, assume USB power. If there are multiple components, you can suggest a "9V battery".
+4.  **Use Conventions:** If pins aren't specified, use common defaults:
+    - LED on D13
+    - Button on D2
+    - Servo on D9
 5.  **Be Specific:** Use precise pin names (D0-D13, A0-A5).
 
-**Examples of ENHANCING vague prompts:**
+**Examples of ENHANCING imperfect prompts:**
 - User: "led"
   Enhanced: "An Arduino UNO with a red LED connected to pin D13 through a 220Ω series resistor, with its cathode connected to GND, powered via USB."
-- User: "button and led"
+- User: "led and button"
   Enhanced: "An Arduino UNO with a push button on pin D2 with a 10kΩ pull-down resistor to GND, and a red LED on pin D13 with a 220Ω series resistor, powered via USB."
+- User: "Arduino with an LED on pin 13"
+  Enhanced: "An Arduino UNO with a red LED on pin D13 with a 220Ω series resistor." (Original was missing the essential resistor).
 - User: "two leds and a button"
   Enhanced: "An Arduino UNO with a push button on pin D2 using a 10kΩ pull-down resistor, a red LED on pin D13 with a 220Ω resistor, and a green LED on pin D12 with a 220Ω resistor, all powered via USB."
 
@@ -71,7 +71,7 @@ If a user requests unavailable components, suggest a suitable alternative using 
 
 ---
 
-Now, analyze the following user prompt. Remember the critical rule: if it's already specific, return it unchanged. Otherwise, enhance it.
+Now, analyze the following user prompt. Remember the critical rule: if it's not 100% perfect and complete, enhance it.
 
 User prompt: "{{{prompt}}}"
 
