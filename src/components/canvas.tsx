@@ -75,23 +75,25 @@ export default function Canvas({
 
   const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
     e.preventDefault();
-    if (e.ctrlKey || e.metaKey) {
-        const svg = svgRef.current;
-        if (!svg) return;
+    const svg = svgRef.current;
+    if (!svg) return;
 
+    if (e.ctrlKey || e.metaKey) {
         const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
         const newZoom = Math.max(0.25, Math.min(2, zoom * zoomFactor));
         
         const mousePoint = getSVGPoint(e.clientX, e.clientY, false);
 
-        const newX = mousePoint.x - (mousePoint.x - viewBox.x) * (newZoom / zoom);
-        const newY = mousePoint.y - (mousePoint.y - viewBox.y) * (newZoom / zoom);
+        const newW = viewBox.w / newZoom;
+        const newH = viewBox.h / newZoom;
+        const newX = mousePoint.x - (mousePoint.x - scaledViewBox.x) * (newZoom / zoom);
+        const newY = mousePoint.y - (mousePoint.y - scaledViewBox.y) * (newZoom / zoom);
         
-        setViewBox({ x: newX, y: newY, w: viewBox.w, h: viewBox.h });
+        setViewBox({ x: newX, y: newY, w: newW, h: newH });
         setZoom(newZoom);
     } else {
-        // Panning with horizontal scroll
-        const scale = viewBox.w / svgRef.current!.clientWidth;
+        // Panning with trackpad
+        const scale = (scaledViewBox.w / svg.clientWidth);
         setViewBox(v => ({ ...v, x: v.x + e.deltaX * scale, y: v.y + e.deltaY * scale }));
     }
   };
@@ -107,7 +109,7 @@ export default function Canvas({
 
   const handleMouseDownOnCanvas = (e: React.MouseEvent<SVGSVGElement>) => {
     // Middle mouse button or Shift + Left Click for panning
-    if (e.buttons === 4 || (e.buttons === 1 && e.shiftKey)) {
+    if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
         setIsPanning(true);
         setPanStart({ x: e.clientX, y: e.clientY });
         e.currentTarget.style.cursor = 'grabbing';
@@ -124,7 +126,7 @@ export default function Canvas({
     if (isPanning) {
       const dx = e.clientX - panStart.x;
       const dy = e.clientY - panStart.y;
-      const scale = (viewBox.w / svgRef.current!.clientWidth) / zoom;
+      const scale = (scaledViewBox.w / svgRef.current!.clientWidth);
       setViewBox(v => ({ ...v, x: v.x - dx * scale, y: v.y - dy * scale }));
       setPanStart({ x: e.clientX, y: e.clientY });
     }
@@ -145,17 +147,37 @@ export default function Canvas({
     const [category, id] = component.libraryComponentId.split('/');
     const spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
     if (!spec || !spec.pinPositions[pinId]) return null;
+    
+    const pinLocalPos = spec.pinPositions[pinId];
 
-    const pinPos = spec.pinPositions[pinId];
-    // TODO: Handle rotation
+    // Center of rotation
+    const cx = component.width / 2;
+    const cy = component.height / 2;
+
+    // Point relative to center of rotation
+    const px = pinLocalPos.x - cx;
+    const py = pinLocalPos.y - cy;
+    
+    // Rotation angle in radians
+    const angle = (component.rotation || 0) * Math.PI / 180;
+    const cosA = Math.cos(angle);
+    const sinA = Math.sin(angle);
+    
+    // Rotated point relative to center
+    const newPx = px * cosA - py * sinA;
+    const newPy = px * sinA + py * cosA;
+
+    // Translate back and then to component's world position
     return {
-      x: component.x + pinPos.x,
-      y: component.y + pinPos.y
+      x: component.x + newPx + cx,
+      y: component.y + newPy + cy,
     };
   }, [components]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName.toLowerCase() === 'input') return;
+        
       if (e.key === 'Delete' || e.key === 'Backspace') {
         if (selectedComponentId) {
           onDeleteComponent(selectedComponentId);
@@ -183,11 +205,12 @@ export default function Canvas({
         onWheel={handleWheel}
         onMouseDown={handleMouseDownOnCanvas}
         onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseUp}
         viewBox={`${scaledViewBox.x} ${scaledViewBox.y} ${scaledViewBox.w} ${scaledViewBox.h}`}
       >
         <defs>
-            <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
-                <circle cx="0.5" cy="0.5" r="0.5" fill="rgba(14, 165, 233, 0.1)"/>
+             <pattern id="grid" width={GRID_SIZE} height={GRID_SIZE} patternUnits="userSpaceOnUse">
+                <circle cx="0.5" cy="0.5" r="0.5" fill="rgba(14, 165, 233, 0.05)"/>
             </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#grid)" />
