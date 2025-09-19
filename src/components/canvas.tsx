@@ -322,6 +322,10 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 console.warn('Skipping rendering of invalid component data:', component);
                 return null;
               }
+              if (component.libraryComponentId.includes('arduino_uno')) {
+                console.log("[DEBUG] Rendering Arduino at:", component.x, component.y);
+                console.log("[DEBUG] Arduino ID:", component.instanceId);
+              }
               const [category, id] = component.libraryComponentId.split('/');
               if (!category || !id) {
                 console.warn(`Skipping component with invalid libraryComponentId: ${component.libraryComponentId}`);

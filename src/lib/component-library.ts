@@ -29,6 +29,13 @@ export const componentLibrary: ComponentLibrary = {
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
         const id = props.id || 'arduino_uno';
+        console.log("[ARDUINO] Render called with props:", props);
+        console.log("[ARDUINO] Type of props.x:", typeof props.x, "Type of props.y:", typeof props.y);
+
+        const posX = typeof props.x === 'object' ? props.x.x : props.x;
+        const posY = typeof props.y === 'object' ? props.x.y : props.y;
+    
+        console.log("[ARDUINO] Using posX:", posX, "posY:", posY);
         
         let digitalPins = '';
         for (let i = 0; i < 14; i++) {
