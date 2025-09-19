@@ -76,7 +76,10 @@ Return ONLY the enhanced prompt text, no explanations or preamble.`;
 const prompt = ai.definePrompt({
   name: 'enhancePrompt',
   input: {schema: EnhancePromptInputSchema},
-  output: {schema: EnhancePromptOutputSchema},
+  output: {
+    schema: EnhancePromptOutputSchema,
+    format: 'text',
+  },
   prompt: enhancementSystemPrompt,
   config: {
       temperature: 0.3,
