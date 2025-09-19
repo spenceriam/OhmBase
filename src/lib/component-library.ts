@@ -29,6 +29,7 @@ export const componentLibrary: ComponentLibrary = {
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
         const id = props.id || 'arduino_uno';
+        const { x, y } = props;
         
         let digitalPins = '';
         for (let i = 0; i < 14; i++) {
@@ -46,7 +47,7 @@ export const componentLibrary: ComponentLibrary = {
           analogPins += `
             <rect x="-100" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
             <circle cx="-92" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
-            <text x="-95" y="${pinY + 7}" text-anchor="start" font-size="8" fill="white">A${i}</text>
+            <text x="-85" y="${pinY + 7}" text-anchor="start" font-size="8" fill="white">A${i}</text>
           `;
         }
         
@@ -158,35 +159,13 @@ export const componentLibrary: ComponentLibrary = {
       defaultColor: '#DC3545',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FF0000" opacity="0.8"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
       svg: (props: any = {}) => {
-        const color = props.color || 'red';
-        const colorMap: Record<string, string> = {
-          red: '#FF0000',
-          green: '#00FF00',
-          blue: '#0000FF',
-          yellow: '#FFFF00',
-          white: '#FFFFFF'
-        };
-        const ledColor = colorMap[color.toLowerCase()] || color;
-        const id = props.id || 'led';
-        
+        const { id, x, y } = props;
         return `
-          <g id="${id}" data-type="led">
-            <circle cx="0" cy="0" r="15" fill="${ledColor}" fill-opacity="0.3" 
-                    stroke="${ledColor}" stroke-width="2"/>
-            <circle cx="0" cy="0" r="8" fill="${ledColor}"/>
-            
-            <path d="M -8,-8 L 8,-8 L 0,8 Z" fill="none" 
-                  stroke="white" stroke-width="1" opacity="0.8"/>
-            <line x1="-8" y1="8" x2="8" y2="8" 
-                  stroke="white" stroke-width="2" opacity="0.8"/>
-            
-            <line x1="0" y1="-15" x2="0" y2="-25" stroke="#404040" stroke-width="2"/>
-            <circle cx="0" cy="-25" r="2" fill="#FFD700" data-pin="anode" class="pin-connector"/>
-            
-            <line x1="0" y1="15" x2="0" y2="25" stroke="#404040" stroke-width="2"/>
-            <circle cx="0" cy="25" r="2" fill="#FFD700" data-pin="cathode" class="pin-connector"/>
-            
-            <text x="20" y="5" font-size="12" fill="#333">LED</text>
+          <g transform="translate(${x}, ${y})" id="${id}">
+            <circle cx="0" cy="0" r="12" fill="red" opacity="0.8"/>
+            <circle cx="0" cy="-12" r="3" fill="#FFD700" data-pin="anode"/>
+            <circle cx="0" cy="12" r="3" fill="#FFD700" data-pin="cathode"/>
+            <text x="20" y="0" font-size="10">LED</text>
           </g>
         `;
       }
@@ -206,26 +185,13 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="10" height="8" fill="#4A5568"/><rect x="16" y="10" width="2" height="4" fill="#2D3748"/></svg>`,
       svg: (props: any = {}) => {
-        const id = props.id || 'battery_9v';
+        const { id, x, y } = props;
         return `
-          <g id="${id}" data-type="battery_9v">
-            <rect x="-30" y="-45" width="60" height="90" 
-                  fill="#4A5568" stroke="#2D3748" stroke-width="2" rx="5"/>
-            
-            <rect x="-10" y="-50" width="8" height="5" fill="#FF0000"/>
-            <circle cx="-6" cy="-47" r="2" fill="#FFD700" data-pin="positive" class="pin-connector"/>
-            <text x="-6" y="-55" text-anchor="middle" font-size="14" 
-                  fill="#FF0000" font-weight="bold">+</text>
-            
-            <rect x="2" y="-50" width="8" height="5" fill="#000000"/>
-            <circle cx="6" cy="-47" r="2" fill="#FFD700" data-pin="negative" class="pin-connector"/>
-            <text x="6" y="-55" text-anchor="middle" font-size="14" 
-                  fill="#000000" font-weight="bold">-</text>
-            
-            <text x="0" y="5" text-anchor="middle" font-size="14" 
-                  fill="white" font-weight="bold">9V</text>
-            <text x="0" y="25" text-anchor="middle" font-size="10" 
-                  fill="white">Battery</text>
+          <g transform="translate(${x}, ${y})" id="${id}">
+            <rect x="-30" y="-45" width="60" height="90" fill="#4A4A4A" stroke="#000" stroke-width="2"/>
+            <text x="0" y="0" text-anchor="middle" fill="white" font-size="14">9V</text>
+            <circle cx="-5" cy="-45" r="3" fill="#FFD700" data-pin="positive"/>
+            <circle cx="5" cy="-45" r="3" fill="#FFD700" data-pin="negative"/>
           </g>
         `;
       }
@@ -247,17 +213,15 @@ export const componentLibrary: ComponentLibrary = {
       defaultValue: '220Ω',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M 4,12 L 6,12 L 7,16 L 9,8 L 11,16 L 13,8 L 15,16 L 17,12 L 20,12" fill="none" stroke="#8B4513" stroke-width="2"/></svg>`,
       svg: (props: any = {}) => {
-        const value = props.value || '220Ω';
-        const id = props.id || 'resistor';
+        const { id, x, y } = props;
         return `
-          <g id="${id}" data-type="resistor">
-            <path d="M -30,0 L -25,0 L -22,8 L -18,-8 L -14,8 L -10,-8 L -6,8 L -2,-8 L 2,8 L 6,-8 L 10,8 L 14,-8 L 18,8 L 22,-8 L 25,0 L 30,0"
-                  fill="none" stroke="#333333" stroke-width="2"/>
-            
-            <circle cx="-30" cy="0" r="2" fill="#FFD700" data-pin="pin1" class="pin-connector"/>
-            <circle cx="30" cy="0" r="2" fill="#FFD700" data-pin="pin2" class="pin-connector"/>
-            
-            <text x="0" y="-12" text-anchor="middle" font-size="10" fill="#333">${value}</text>
+          <g transform="translate(${x}, ${y})" id="${id}">
+            <line x1="-30" y1="0" x2="30" y2="0" stroke="#8B4513" stroke-width="2"/>
+            <path d="M -20,0 L -15,-5 L -10,5 L -5,-5 L 0,5 L 5,-5 L 10,5 L 15,-5 L 20,0" 
+                  fill="none" stroke="#8B4513" stroke-width="2"/>
+            <text x="0" y="-10" text-anchor="middle" font-size="10">220Ω</text>
+            <circle cx="-30" cy="0" r="3" fill="#FFD700" data-pin="pin1"/>
+            <circle cx="30" cy="0" r="3" fill="#FFD700" data-pin="pin2"/>
           </g>
         `;
       }
