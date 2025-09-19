@@ -38,6 +38,7 @@ export default function Home() {
       name: libraryComponent.spec.name,
       color: libraryComponent.spec.defaultColor,
       value: libraryComponent.spec.defaultValue,
+      rotation: 0
     };
     setComponents(prev => [...prev, newComponent]);
   };
@@ -52,6 +53,7 @@ export default function Home() {
   
   const deleteComponent = (instanceId: string) => {
     setComponents(prev => prev.filter(c => c.instanceId !== instanceId));
+    setConnections(prev => prev.filter(c => c.startComponentId !== instanceId && c.endComponentId !== instanceId));
     if(selectedComponentId === instanceId) {
       setSelectedComponentId(null);
     }
@@ -67,6 +69,7 @@ export default function Home() {
     // Clear existing components and connections
     setComponents([]);
     setConnections([]);
+    setSelectedComponentId(null);
 
     // Animate new components and connections
     const newComponents: CanvasComponent[] = [];
@@ -74,16 +77,19 @@ export default function Home() {
     // Board first
     const boardData = schematic.components.find(c => c.type.startsWith('boards/'));
     if (boardData) {
-      const newBoard = {
+      const [category, id] = boardData.type.split('/');
+      const spec = componentLibrary[category as keyof typeof componentLibrary][id];
+      const newBoard: CanvasComponent = {
         instanceId: boardData.id,
         libraryComponentId: boardData.type,
         x: boardData.position.x,
         y: boardData.position.y,
-        width: componentLibrary[boardData.type.split('/')[0] as keyof typeof componentLibrary][boardData.type.split('/')[1]].width,
-        height: componentLibrary[boardData.type.split('/')[0] as keyof typeof componentLibrary][boardData.type.split('/')[1]].height,
-        name: componentLibrary[boardData.type.split('/')[0]as keyof typeof componentLibrary][boardData.type.split('/')[1]].name,
-        rotation: boardData.rotation,
-        ...boardData.properties
+        width: spec.width,
+        height: spec.height,
+        name: spec.name,
+        rotation: boardData.rotation || 0,
+        color: boardData.properties?.color,
+        value: boardData.properties?.value,
       };
       newComponents.push(newBoard);
       setComponents([newBoard]);
@@ -94,22 +100,26 @@ export default function Home() {
     for (let i = 0; i < otherComponentsData.length; i++) {
       await new Promise(resolve => setTimeout(resolve, 100));
       const compData = otherComponentsData[i];
-      const newComp = {
+      const [category, id] = compData.type.split('/');
+      const spec = componentLibrary[category as keyof typeof componentLibrary][id];
+      const newComp: CanvasComponent = {
         instanceId: compData.id,
         libraryComponentId: compData.type,
         x: compData.position.x,
         y: compData.position.y,
-        width: componentLibrary[compData.type.split('/')[0]as keyof typeof componentLibrary][compData.type.split('/')[1]].width,
-        height: componentLibrary[compData.type.split('/')[0]as keyof typeof componentLibrary][compData.type.split('/')[1]].height,
-        name: componentLibrary[compData.type.split('/')[0]as keyof typeof componentLibrary][compData.type.split('/')[1]].name,
-        rotation: compData.rotation,
-        ...compData.properties
+        width: spec.width,
+        height: spec.height,
+        name: spec.name,
+        rotation: compData.rotation || 0,
+        color: compData.properties?.color,
+        value: compData.properties?.value,
       };
       newComponents.push(newComp);
       setComponents(prev => [...prev, newComp]);
     }
 
     // Set connections
+    await new Promise(resolve => setTimeout(resolve, otherComponentsData.length * 100));
     setConnections(schematic.connections.map(c => ({
       id: c.id,
       startComponentId: c.from.componentId,
@@ -209,6 +219,7 @@ export default function Home() {
             onAddComponent={addComponent}
             onUpdateComponentPosition={updateComponentPosition}
             onSelectComponent={setSelectedComponentId}
+            onDeleteComponent={deleteComponent}
           />
           <AiPrompt onPromptSubmit={handleAiPrompt} />
         </div>

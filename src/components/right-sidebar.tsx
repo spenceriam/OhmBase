@@ -5,7 +5,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import type { CanvasComponent } from '@/lib/types';
-import { Trash2, Component } from 'lucide-react';
+import { Trash2, Component, RotateCw } from 'lucide-react';
 import { ScrollArea } from './ui/scroll-area';
 import { componentLibrary } from '@/lib/component-library';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -20,13 +20,12 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
   const [name, setName] = useState('');
   const [x, setX] = useState(0);
   const [y, setY] = useState(0);
-  const [width, setWidth] = useState(0);
-  const [height, setHeight] = useState(0);
+  const [rotation, setRotation] = useState(0);
 
   const spec = React.useMemo(() => {
     if (!selectedComponent) return null;
     const [category, id] = selectedComponent.libraryComponentId.split('/');
-    return componentLibrary[category as keyof typeof componentLibrary][id];
+    return componentLibrary[category as keyof typeof componentLibrary]?.[id];
   }, [selectedComponent]);
 
 
@@ -35,8 +34,7 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
       setName(selectedComponent.name);
       setX(selectedComponent.x);
       setY(selectedComponent.y);
-      setWidth(selectedComponent.width);
-      setHeight(selectedComponent.height);
+      setRotation(selectedComponent.rotation || 0);
     }
   }, [selectedComponent]);
 
@@ -48,7 +46,8 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
   
   const handleNumericChange = (setter: React.Dispatch<React.SetStateAction<number>>, property: keyof CanvasComponent) => (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setter(value === '' ? 0 : parseInt(value, 10));
+    const parsedValue = value === '' ? 0 : parseInt(value, 10);
+    setter(isNaN(parsedValue) ? 0 : parsedValue);
   };
   
   const handleNumericBlur = (property: keyof CanvasComponent, value: number) => {
@@ -56,6 +55,15 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
         handlePropertyChange(property, value);
     }
   };
+  
+  const handleRotate = () => {
+    if (selectedComponent) {
+        const currentRotation = selectedComponent.rotation || 0;
+        const newRotation = (currentRotation + 90) % 360;
+        setRotation(newRotation);
+        handlePropertyChange('rotation', newRotation);
+    }
+  }
 
   if (!selectedComponent || !spec) {
     return (
@@ -73,14 +81,19 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
             <h2 className="font-headline text-lg font-bold">Properties</h2>
-            <Button
-              variant="destructive"
-              size="icon"
-              onClick={() => onDeleteComponent(selectedComponent.instanceId)}
-              aria-label="Delete component"
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            <div className='flex items-center gap-2'>
+                <Button variant="outline" size="icon" onClick={handleRotate} aria-label="Rotate component">
+                    <RotateCw className="size-4" />
+                </Button>
+                <Button
+                  variant="destructive"
+                  size="icon"
+                  onClick={() => onDeleteComponent(selectedComponent.instanceId)}
+                  aria-label="Delete component"
+                >
+                  <Trash2 className="size-4" />
+                </Button>
+            </div>
           </div>
 
           <div className="space-y-4">
@@ -105,15 +118,9 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="comp-width">Width</Label>
-                <Input id="comp-width" type="number" value={width} onChange={handleNumericChange(setWidth, 'width')} onBlur={() => handleNumericBlur('width', width)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="comp-height">Height</Label>
-                <Input id="comp-height" type="number" value={height} onChange={handleNumericChange(setHeight, 'height')} onBlur={() => handleNumericBlur('height', height)} />
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="comp-rotation">Rotation</Label>
+              <Input id="comp-rotation" type="number" step={90} value={rotation} onChange={handleNumericChange(setRotation, 'rotation')} onBlur={() => handleNumericBlur('rotation', rotation)} />
             </div>
 
             {spec.colors && (

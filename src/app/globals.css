@@ -31,7 +31,7 @@
     --radius: 0.5rem;
   }
   .dark {
-    --background: 0 0% 0%;
+    --background: 0 0% 3.9%;
     --foreground: 0 0% 98%;
     --card: 240 4% 10%;
     --card-foreground: 0 0% 98%;
@@ -68,11 +68,10 @@
 }
 
 @layer utilities {
-  .canvas-grid {
-    background-color: hsl(var(--background));
+  .canvas-grid-dark {
+    background-color: #0A0A0A;
     background-image:
-      linear-gradient(hsl(var(--primary) / 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(var(--primary) / 0.03) 1px, transparent 1px);
+      radial-gradient(rgba(14, 165, 233, 0.1) 0.5px, transparent 0.5px);
     background-size: 20px 20px;
   }
 }
