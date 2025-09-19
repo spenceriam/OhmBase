@@ -1,7 +1,7 @@
 
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Sparkles, ArrowRight, LoaderCircle, Check } from 'lucide-react';
 import { Textarea } from './ui/textarea';
 import { enhancePrompt as enhancePromptAction } from '@/app/actions';
@@ -17,14 +17,17 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
   const [isGenerating, setIsGenerating] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
   const [isEnhanced, setIsEnhanced] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
 
   const typeOut = useCallback((text: string) => {
     let i = 0;
+    // Ensure the prompt starts empty for the animation.
     setPrompt('');
+  
     const interval = setInterval(() => {
       if (i < text.length) {
-        setPrompt(prev => text.substring(0, i + 1));
+        setPrompt(prev => prev + text.charAt(i));
         i++;
       } else {
         clearInterval(interval);
@@ -34,12 +37,12 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
 
   const handleEnhancePrompt = async () => {
     const originalPrompt = prompt.trim();
-    const input = document.getElementById('prompt-input');
+    const input = textareaRef.current;
 
     if (!originalPrompt || isEnhancing || isGenerating) {
       if (input) {
         input.style.animation = 'shake 0.3s';
-        setTimeout(() => input.style.animation = '', 300);
+        setTimeout(() => { if(input) input.style.animation = '' }, 300);
       }
       return;
     }
@@ -50,10 +53,14 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
       const result = await enhancePromptAction(originalPrompt);
       if (result.error || !result.enhancedPrompt) {
         showStatus(result.error || 'Enhancement failed to return a valid prompt.', 'error', 5000);
-      } else {
-        typeOut(result.enhancedPrompt);
-        setIsEnhanced(true);
+        setIsEnhancing(false); // Reset on failure
+        return;
       }
+      
+      // Start typing out the new prompt
+      typeOut(result.enhancedPrompt);
+      setIsEnhanced(true);
+
     } catch (error) {
       console.error('Enhancement failed:', error);
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
@@ -78,6 +85,17 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     setPrompt(e.target.value);
     setIsEnhanced(false);
   }
+
+  // Effect to auto-resize textarea
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (textarea) {
+      textarea.style.height = 'auto'; // Reset height to shrink if needed
+      const scrollHeight = textarea.scrollHeight;
+      // Cap the height to a max of e.g., 300px, then it will scroll
+      textarea.style.height = `${Math.min(scrollHeight, 300)}px`;
+    }
+  }, [prompt]);
 
   return (
     <>
@@ -106,7 +124,9 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
           border-color: hsl(var(--primary));
         }
         .prompt-input {
-            height: 156px;
+          min-height: 52px; /* Set a minimum height */
+          height: auto;
+          overflow-y: auto; /* Show scrollbar if max-height is reached */
         }
         .icon-button {
           padding: 0.5rem;
@@ -197,6 +217,7 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
         <div className="prompt-box">
           <form onSubmit={handleSubmit} className="flex items-start p-1">
             <Textarea
+              ref={textareaRef}
               id="prompt-input"
               value={prompt}
               onChange={handlePromptChange}
@@ -209,6 +230,7 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
                   handleSubmit(e);
                 }
               }}
+              rows={1}
             />
             <div className="flex flex-col gap-2 p-1">
                 <button
