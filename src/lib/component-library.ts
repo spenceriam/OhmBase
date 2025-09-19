@@ -165,18 +165,21 @@ export const componentLibrary: ComponentLibrary = {
       colors: ['#DC3545', '#28A745', '#0066CC', '#FD7E14', '#FFFFFF'],
       defaultColor: '#DC3545',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FF0000" opacity="0.8"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
-      svg: (props: any) => `
+      svg: (props: any) => {
+        const color = props?.color || '#DC3545';
+        const id = props?.id?.replace(/\D/g, '') || '1';
+        return `
         <g data-type="led">
           <path d="M -15,-15 L 15,-15 L 0,15 Z"
-                fill="${props?.color || 'red'}" fill-opacity="0.7"
+                fill="${color}" fill-opacity="0.7"
                 stroke="#000000" stroke-width="2"/>
           <line x1="-15" y1="15" x2="15" y2="15"
                 stroke="#000000" stroke-width="3"/>
-          <g stroke="${props?.color || 'red'}" stroke-width="1.5" fill="none">
+          <g stroke="${color}" stroke-width="1.5" fill="none">
             <path d="M 18,-10 L 28,-20 M 23,-20 L 28,-20 L 28,-15"/>
             <path d="M 18,0 L 28,-10 M 23,-10 L 28,-10 L 28,-5"/>
           </g>
-          <circle cx="0" cy="0" r="25" fill="${props?.color || 'red'}" opacity="0.15"/>
+          <circle cx="0" cy="0" r="25" fill="${color}" opacity="0.15"/>
           <line x1="0" y1="-15" x2="0" y2="-30" stroke="#808080" stroke-width="2"/>
           <circle cx="0" cy="-30" r="3" fill="#FFD700" class="pin-connector" data-pin="anode"/>
           <text x="8" y="-28" font-size="8" fill="#000">+</text>
@@ -184,11 +187,12 @@ export const componentLibrary: ComponentLibrary = {
           <circle cx="0" cy="30" r="3" fill="#FFD700" class="pin-connector" data-pin="cathode"/>
           <text x="8" y="32" font-size="8" fill="#000">-</text>
           <text x="0" y="-40" text-anchor="middle" font-size="10" fill="#000" font-weight="bold">
-            ${props?.color?.toUpperCase() || 'RED'} LED
+            ${color.toUpperCase()} LED
           </text>
-          <text x="0" y="45" text-anchor="middle" font-size="8" fill="#666">LED${props.id.replace(/\D/g, '')}</text>
+          <text x="0" y="45" text-anchor="middle" font-size="8" fill="#666">LED${id}</text>
         </g>
-      `
+      `;
+      }
     },
   },
   power: {
@@ -235,7 +239,10 @@ export const componentLibrary: ComponentLibrary = {
       values: ['220Ω', '1kΩ', '10kΩ'],
       defaultValue: '220Ω',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="10" width="12" height="4" fill="#D2B48C" stroke="#8B4513"/></svg>`,
-      svg: (props: any) => `
+      svg: (props: any) => {
+        const value = props?.value || '220Ω';
+        const id = props?.id?.replace(/\D/g, '') || '1';
+        return `
         <g data-type="resistor">
           <rect x="-25" y="-10" width="50" height="20" 
                 fill="#D4A76A" stroke="#8B6F2F" stroke-width="2" rx="2"/>
@@ -251,12 +258,13 @@ export const componentLibrary: ComponentLibrary = {
           <circle cx="35" cy="0" r="3" fill="#FFD700" class="pin-connector" data-pin="pin2"/>
           
           <text x="0" y="-15" text-anchor="middle" font-size="10" fill="#000" font-weight="bold">
-            ${props?.value || '220Ω'}
+            ${value}
           </text>
           
-          <text x="0" y="25" text-anchor="middle" font-size="8" fill="#666">R${props.id.replace(/\D/g, '')}</text>
+          <text x="0" y="25" text-anchor="middle" font-size="8" fill="#666">R${id}</text>
         </g>
-      `
+      `;
+      }
     },
   },
 };
