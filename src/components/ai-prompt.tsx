@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Sparkles, ArrowRight, LoaderCircle } from 'lucide-react';
+import { Sparkles, ArrowRight, LoaderCircle, Check } from 'lucide-react';
 import { Textarea } from './ui/textarea';
 import { enhancePrompt } from '@/app/actions';
 import { cn } from '@/lib/utils';
@@ -15,6 +15,8 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
   const [prompt, setPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
+  const [isEnhanced, setIsEnhanced] = useState(false);
+
 
   const typeOut = useCallback((text: string) => {
     let i = 0;
@@ -43,11 +45,12 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     setIsEnhancing(true);
     
     try {
-      const result = await enhancePrompt(originalPrompt);
+      const result = await enhancePrompt({ prompt: originalPrompt });
       if (result.error || !result.enhancedPrompt) {
         throw new Error(result.error || 'Enhancement failed to return a valid prompt.');
       }
       typeOut(result.enhancedPrompt);
+      setIsEnhanced(true);
     } catch (error) {
       console.error('Enhancement failed:', error);
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
@@ -65,14 +68,13 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     await onPromptSubmit(prompt);
     setIsGenerating(false);
     setPrompt('');
+    setIsEnhanced(false);
   };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-       e.preventDefault();
-       handleSubmit(e as any);
-    }
-  };
+  
+  const handlePromptChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    setPrompt(e.target.value);
+    setIsEnhanced(false);
+  }
 
   return (
     <>
@@ -194,8 +196,7 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
             <Textarea
               id="prompt-input"
               value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={handleKeyDown}
+              onChange={handlePromptChange}
               className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent prompt-input resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
               placeholder="Describe your Arduino circuit..."
               disabled={isGenerating || isEnhancing}
@@ -210,6 +211,8 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
                 >
                     {isEnhancing ? (
                         <LoaderCircle className="animate-spin" />
+                    ) : isEnhanced ? (
+                        <Check className="text-green-500" />
                     ) : (
                         <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
                     )}
