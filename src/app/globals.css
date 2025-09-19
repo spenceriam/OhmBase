@@ -71,7 +71,7 @@
   .canvas-grid {
     background-color: hsl(var(--background));
     background-image:
-      radial-gradient(hsla(var(--primary) / 0.1) 0.5px, transparent 0.5px);
+      radial-gradient(hsla(var(--primary) / 0.1) 1px, transparent 1px);
     background-size: 20px 20px;
   }
   .canvas-grid-dark {

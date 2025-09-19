@@ -49,9 +49,9 @@ export const componentLibrary: ComponentLibrary = {
         '1': {x: 10, y: 20},
         '2': {x: 30, y: 20}
       },
-      svg: `<rect width="40" height="40" fill="#444" rx="4"/>
-            <circle cx="20" cy="20" r="12" fill="#888"/>
-            <circle cx="20" cy="20" r="8" fill="#EEE"/>`
+      svg: `<rect x="2" y="2" width="36" height="36" fill="#fff" stroke="#333" stroke-width="2" rx="4"/>
+            <circle cx="20" cy="20" r="12" fill="#E0E0E0" stroke="#333" stroke-width="1.5"/>
+            <circle cx="20" cy="20" r="8" fill="#D32F2F"/>`
     },
     potentiometer: {
       name: 'Potentiometer',
@@ -65,9 +65,9 @@ export const componentLibrary: ComponentLibrary = {
         'WIPER': {x: 25, y: 45},
         'GND': {x: 40, y: 45}
       },
-      svg: `<circle cx="25" cy="25" r="20" fill="#333" stroke="#666"/>
-            <circle cx="25" cy="25" r="15" fill="#555"/>
-            <line x1="25" y1="25" x2="25" y2="10" stroke="white" stroke-width="2"/>`
+      svg: `<circle cx="25" cy="25" r="20" fill="#fff" stroke="#333" stroke-width="2"/>
+            <circle cx="25" cy="25" r="15" fill="#F5F5F5" stroke="#666" stroke-width="1"/>
+            <line x1="25" y1="25" x2="25" y2="10" stroke="#333" stroke-width="2.5" stroke-linecap="round"/>`
     },
   },
   output: {
@@ -79,13 +79,17 @@ export const componentLibrary: ComponentLibrary = {
         main: ['anode', 'cathode']
       },
       pinPositions: {
-        'anode': {x: 15, y: 35},
-        'cathode': {x: 15, y: 5}
+        'anode': {x: 20, y: 38},
+        'cathode': {x: 10, y: 38}
       },
-      colors: ['red', 'green', 'blue', 'yellow', 'white'],
-      defaultColor: 'red',
-      svg: (props: {color?: string}) => `<ellipse cx="15" cy="20" rx="12" ry="15" fill="${props.color || 'red'}" opacity="0.8"/>
-                       <rect x="10" y="30" width="10" height="8" fill="#888"/>`,
+      colors: ['#FF1744', '#76FF03', '#2979FF', '#FFC400', '#FFFFFF'],
+      defaultColor: '#FF1744', // red
+      svg: (props: {color?: string}) => `
+        <rect x="1" y="1" width="28" height="38" fill="none"/>
+        <path d="M10 38 L10 28 M20 38 L20 28" stroke="#666" stroke-width="2"/>
+        <ellipse cx="15" cy="15" rx="13" ry="13" fill="${props.color || '#FF1744'}" stroke="#333" stroke-width="1.5" />
+        <path d="M8 12 l 4 -4 M12 12 l 4 -4" stroke="white" stroke-width="1.5" stroke-linecap="round" opacity="0.5" />
+      `,
       requiresResistor: true,
       defaultResistor: '220Ω'
     },
@@ -102,28 +106,38 @@ export const componentLibrary: ComponentLibrary = {
         'positive': {x: 15, y: 10},
         'negative': {x: 25, y: 10}
       },
-      svg: `<rect width="40" height="60" fill="#444" rx="2"/>
-            <rect x="15" y="5" width="4" height="10" fill="#C00"/>
-            <rect x="21" y="5" width="4" height="10" fill="#333"/>`
+      svg: `<rect width="40" height="60" fill="#fff" stroke="#333" stroke-width="2" rx="2"/>
+            <text x="20" y="40" font-size="10" fill="#333" text-anchor="middle" font-weight="bold">9V</text>
+            <rect x="12" y="2" width="6" height="8" fill="#9E9E9E" stroke="#333" stroke-width="1.5"/>
+            <rect x="22" y="2" width="6" height="8" fill="#333" stroke="#000" stroke-width="1.5"/>
+            <path d="M15 2 L15 0 M25 2 L25 0" stroke-width="1" stroke="#333"/>
+            `
     },
   },
   passive: {
     resistor: {
       name: 'Resistor',
-      width: 60,
-      height: 20,
+      width: 80,
+      height: 24,
       pins: {
         main: ['1', '2']
       },
       pinPositions: {
-        '1': {x: 5, y: 10},
-        '2': {x: 55, y: 10}
+        '1': {x: 4, y: 12},
+        '2': {x: 76, y: 12}
       },
       values: ['220Ω', '1kΩ', '10kΩ'],
       defaultValue: '220Ω',
-      svg: (props: {value?: string}) => `<line x1="0" y1="10" x2="60" y2="10" stroke="#888" stroke-width="2"/>
-                      <rect x="10" y="5" width="40" height="10" fill="#8B4513" rx="2"/>
-                      <text x="30" y="12" fill="white" font-size="8" text-anchor="middle">${props.value || '220Ω'}</text>`
+      svg: (props: {value?: string}) => `
+        <line x1="0" y1="12" x2="15" y2="12" stroke="#333" stroke-width="2"/>
+        <line x1="65" y1="12" x2="80" y2="12" stroke="#333" stroke-width="2"/>
+        <rect x="15" y="4" width="50" height="16" fill="#B2EBF2" rx="4" stroke="#333" stroke-width="1.5"/>
+        <line x1="25" y1="4" x2="25" y2="20" stroke="#FF5722" stroke-width="2"/>
+        <line x1="35" y1="4" x2="35" y2="20" stroke="#FFC107" stroke-width="2"/>
+        <line x1="45" y1="4" x2="45" y2="20" stroke="#4CAF50" stroke-width="2"/>
+        <line x1="55" y1="4" x2="55" y2="20" stroke="#795548" stroke-width="2"/>
+        <text x="40" y="16" fill="#333" font-size="10" text-anchor="middle">${props.value || '220Ω'}</text>
+      `
     },
   },
 };

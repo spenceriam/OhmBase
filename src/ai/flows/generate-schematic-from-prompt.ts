@@ -25,7 +25,7 @@ const ComponentSchema = z.object({
   rotation: z.number().describe('Rotation in degrees: 0, 90, 180, or 270.'),
   properties: z.object({
     value: z.string().optional().describe('The value of the component, like resistance.'),
-    color: z.string().optional().describe('The color of the component, like for an LED.'),
+    color: z.string().optional().describe('The hex color code for the component, like for an LED.'),
     label: z.string().optional().describe('A user-defined label for the component.'),
   }).optional(),
 });
@@ -62,7 +62,7 @@ const prompt = ai.definePrompt({
 RULES:
 1. The component 'type' should be a path like 'category/component_id'. For example, an Arduino Uno is 'boards/arduino_uno' and an LED is 'output/led'.
 2. Always place the main Arduino board first at position {x: 400, y: 300}.
-3. Arrange other components logically around the board with at least 100px spacing to avoid overlap.
+3. Arrange other components logically around the board with at least 150px spacing to avoid overlap. Do not let components or wires overlap.
 4. Add safety components automatically:
    - A 'passive/resistor' with value '220Ω' for each 'output/led'.
    - A 'passive/resistor' with value '10kΩ' for each 'input/button' as a pull-down resistor unless specified otherwise.
@@ -71,13 +71,14 @@ RULES:
    - First Button: pin D2
    - Servo: pin D9
    - I2C devices (like lcd_16x2): A4 (SDA), A5 (SCL)
-6. Color code wires based on their function:
-   - Power (5V, 3.3V, VIN): #FF0000 (red)
+6. Color code wires based on their function for a light background:
+   - Power (5V, 3.3V, VIN): #D32F2F (dark red)
    - Ground (GND): #000000 (black)
-   - Digital signals: #FFEB3B (yellow)
-   - Analog signals: #4CAF50 (green)
-   - I2C/SPI signals: #2196F3 (blue)
+   - Digital signals: #F57C00 (orange)
+   - Analog signals: #388E3C (dark green)
+   - I2C/SPI signals: #1976D2 (dark blue)
 7. Ensure all 'id' fields for components and connections are unique strings.
+8. For LED colors, use one of the provided hex codes: #FF1744 (red), #76FF03 (green), #2979FF (blue), #FFC400 (yellow), #FFFFFF (white).
 
 AVAILABLE COMPONENTS:
 - Boards: boards/arduino_uno, boards/arduino_nano, boards/arduino_mega
@@ -95,7 +96,7 @@ Gives: Arduino Uno, one button, one 10kΩ resistor, and one buzzer. The button i
 User request: "{{{description}}}"
 `,
   config: {
-    temperature: 0.3
+    temperature: 0.2
   }
 });
 
