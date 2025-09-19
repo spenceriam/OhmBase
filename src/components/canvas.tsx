@@ -31,7 +31,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 }, ref) => {
   const internalSvgRef = useRef<SVGSVGElement>(null);
   const svgRef = (ref as React.RefObject<SVGSVGElement>) || internalSvgRef;
-  const [viewBox, setViewBox] = useState({ x: -200, y: -200, w: 1200, h: 1000 });
+  const [viewBox, setViewBox] = useState({ x: 0, y: 0, w: 1400, h: 800 });
   const [isDraggingComponent, setIsDraggingComponent] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
@@ -204,8 +204,19 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         return null;
     }
     
+    let spec;
     const [category, id] = component.libraryComponentId.split('/');
-    const spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
+    if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
+      spec = componentLibrary[category as keyof typeof componentLibrary][id];
+    } else {
+      for (const cat of Object.keys(componentLibrary)) {
+        if (componentLibrary[cat as keyof typeof componentLibrary][component.libraryComponentId]) {
+          spec = componentLibrary[cat as keyof typeof componentLibrary][component.libraryComponentId];
+          break;
+        }
+      }
+    }
+    
     if (!spec || !spec.pinPositions[pinId]) {
         console.error(`[DEBUG] getPinPosition: Pin ${pinId} not found on component spec ${component.libraryComponentId}.`);
         return null;
@@ -221,24 +232,17 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   }, [components]);
 
   const calculateManhattanPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}) => {
-    if (Math.abs(startPos.x - endPos.x) < GRID_SIZE) {
-      return `M ${startPos.x} ${startPos.y} L ${startPos.x} ${endPos.y} L ${endPos.x} ${endPos.y}`;
-    }
-    if (Math.abs(startPos.y - endPos.y) < GRID_SIZE) {
-      return `M ${startPos.x} ${startPos.y} L ${endPos.x} ${startPos.y} L ${endPos.x} ${endPos.y}`;
-    }
-    
-    const midX = startPos.x + (endPos.x - startPos.x) / 2;
+    const midX = startPos.x + (endPos.x - startPos.x) * 0.6;
     return `M ${startPos.x} ${startPos.y} L ${midX} ${startPos.y} L ${midX} ${endPos.y} L ${endPos.x} ${endPos.y}`;
   };
 
-  const zoom = viewBox.w / 1200;
+  const zoom = viewBox.w / 1400;
 
   return (
-    <div className="flex-1 w-full h-full bg-white touch-none" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
+    <div className="flex-1 w-full h-full bg-white touch-none p-4" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
       <svg
         ref={svgRef}
-        className="w-full h-full"
+        className="w-full h-full border border-gray-200 rounded-md shadow-sm"
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onWheel={handleWheel}
@@ -251,6 +255,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         preserveAspectRatio="xMidYMid meet"
       >
+        <rect x={viewBox.x} y={viewBox.y} width={viewBox.w} height={viewBox.h} fill="white"/>
         <g id="connections">
           {connections.map((wire, i) => {
             const startPos = getPinPosition(wire.startComponentId, wire.startPinId);
@@ -269,7 +274,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 fill="none"
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                className="animate-draw cursor-pointer"
+                className="animate-draw wire"
                 onContextMenu={(e) => onWireContextMenu(e, wire.id)}
                 style={{ 
                     animationDelay: `${i * 0.05}s`, 
@@ -292,7 +297,17 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 console.warn(`Skipping component with invalid libraryComponentId: ${component.libraryComponentId}`);
                 return null;
               }
-              const spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
+              let spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
+
+              if (!spec) {
+                for (const cat of Object.keys(componentLibrary)) {
+                  if (componentLibrary[cat as keyof typeof componentLibrary][component.libraryComponentId]) {
+                    spec = componentLibrary[cat as keyof typeof componentLibrary][component.libraryComponentId];
+                    break;
+                  }
+                }
+              }
+              
               if(!spec) {
                 console.warn(`Component spec not found for ${component.libraryComponentId}.`);
                 return null;
@@ -305,7 +320,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                   key={component.instanceId}
                   transform={`translate(${component.x}, ${component.y})`}
                   onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
-                  className="cursor-pointer transition-opacity duration-300"
+                  className="component"
                   style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
                 >
                   <SvgWrapper
@@ -313,13 +328,22 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                     width={component.width}
                     height={component.height}
                   />
-
+                  {Array.from(Object.keys(spec.pinPositions)).map(pinId => (
+                      <circle
+                          key={pinId}
+                          className="pin-connector"
+                          cx={spec.pinPositions[pinId].x}
+                          cy={spec.pinPositions[pinId].y}
+                          r={4 / zoom}
+                          fill="transparent"
+                      />
+                  ))}
                    {selectedComponentId === component.instanceId && (
                     <rect
-                      x={-component.width/2}
-                      y={-component.height/2}
-                      width={component.width}
-                      height={component.height}
+                      x={-component.width/2 - (5/zoom)}
+                      y={-component.height/2 - (5/zoom)}
+                      width={component.width + (10/zoom)}
+                      height={component.height + (10/zoom)}
                       fill="none"
                       stroke="hsl(var(--primary))"
                       strokeWidth={2 / zoom}
@@ -332,9 +356,6 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         </g>
       </svg>
       <style jsx>{`
-        svg {
-          background-color: #ffffff;
-        }
         @keyframes fade-in {
           to {
             opacity: 1;
@@ -348,6 +369,16 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         .animate-draw {
           animation: draw 0.5s ease-out forwards;
         }
+        .wire {
+          pointer-events: auto;
+          cursor: pointer;
+        }
+        .component {
+          cursor: move;
+        }
+        .pin-connector {
+          cursor: crosshair;
+        }
       `}</style>
     </div>
   );
@@ -355,3 +386,5 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 
 Canvas.displayName = "Canvas";
 export default Canvas;
+
+    
