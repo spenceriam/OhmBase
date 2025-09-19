@@ -6,13 +6,15 @@ import { Sparkles, ArrowRight, LoaderCircle, Check } from 'lucide-react';
 import { Textarea } from './ui/textarea';
 import { enhancePrompt as enhancePromptAction } from '@/app/actions';
 import { Button } from './ui/button';
+import { cn } from '@/lib/utils';
 
 interface AiPromptProps {
   onPromptSubmit: (prompt: string) => Promise<void>;
   showStatus: (message: string, type: 'success' | 'error' | 'info' | 'working' | 'export' | 'import', duration?: number) => void;
+  mode: 'create' | 'modify';
 }
 
-export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) {
+export default function AiPrompt({ onPromptSubmit, showStatus, mode }: AiPromptProps) {
   const [prompt, setPrompt] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isEnhancing, setIsEnhancing] = useState(false);
@@ -92,10 +94,24 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
       textarea.style.height = `${textarea.scrollHeight}px`;
     }
   }, [prompt]);
+  
+  useEffect(() => {
+    if (mode === 'modify') {
+      const hintShown = localStorage.getItem('ohmbase_modify_hint_shown');
+      if (!hintShown) {
+        showStatus('Prompt box moved down. You can now modify your schematic.', 'info', 5000);
+        localStorage.setItem('ohmbase_modify_hint_shown', 'true');
+      }
+    }
+  }, [mode, showStatus]);
+
 
   return (
     <>
       <style jsx>{`
+        .prompt-container {
+          transition: all 500ms cubic-bezier(0.4, 0, 0.2, 1);
+        }
         .prompt-box {
           background: white;
           border-radius: 0.75rem;
@@ -112,8 +128,8 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
         .prompt-input {
           min-height: 52px;
           height: auto;
-          overflow-y: hidden; /* Hide scrollbar, rely on auto-sizing */
-          background-color: #F8F9FA; /* Slightly darker white */
+          overflow-y: hidden;
+          background-color: #F8F9FA;
         }
         
         .enhance-button {
@@ -139,62 +155,69 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
           animation: spin 1s linear infinite;
         }
       `}</style>
-      <div className="prompt-box p-2">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-          <Textarea
-            ref={textareaRef}
-            id="prompt-input"
-            value={prompt}
-            onChange={handlePromptChange}
-            className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent prompt-input resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-            placeholder="Describe your circuit design here..."
-            disabled={isGenerating || isEnhancing}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
-                e.preventDefault();
-                handleSubmit(e);
-              }
-            }}
-            rows={1}
-          />
-          <div className="flex justify-between items-center">
-            <Button
-              onClick={handleEnhancePrompt}
-              className="enhance-button"
-              variant="ghost"
-              size="sm"
-              type="button"
-              aria-label="Enhance prompt"
+      <div className={cn(
+        'prompt-container absolute px-4 z-10 w-full max-w-2xl',
+        mode === 'create' 
+          ? 'top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2' 
+          : 'bottom-8 left-1/2 transform -translate-x-1/2'
+      )}>
+        <div className="prompt-box p-2">
+          <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+            <Textarea
+              ref={textareaRef}
+              id="prompt-input"
+              value={prompt}
+              onChange={handlePromptChange}
+              className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent prompt-input resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              placeholder={mode === 'create' ? "Describe your circuit design here..." : "What would you like to change or add?"}
               disabled={isGenerating || isEnhancing}
-            >
-              {isEnhancing ? (
-                <LoaderCircle className="animate-spin" />
-              ) : isEnhanced ? (
-                <Check className="text-green-500" />
-              ) : (
-                <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
-              )}
-              Enhance
-            </Button>
-
-            <div className="flex items-center gap-2">
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.altKey && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
+                  e.preventDefault();
+                  handleSubmit(e);
+                }
+              }}
+              rows={1}
+            />
+            <div className="flex justify-between items-center">
               <Button
-                type="submit"
-                className="generate-button"
+                onClick={handleEnhancePrompt}
+                className="enhance-button"
+                variant="ghost"
                 size="sm"
-                disabled={isGenerating || isEnhancing || !prompt.trim()}
-                aria-label="Generate schematic"
+                type="button"
+                aria-label="Enhance prompt"
+                disabled={isGenerating || isEnhancing}
               >
-                {isGenerating ? (
+                {isEnhancing ? (
                   <LoaderCircle className="animate-spin" />
+                ) : isEnhanced ? (
+                  <Check className="text-green-500" />
                 ) : (
-                  <ArrowRight />
+                  <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
                 )}
-                Generate
+                Enhance
               </Button>
+
+              <div className="flex items-center gap-2">
+                <Button
+                  type="submit"
+                  className="generate-button"
+                  size="sm"
+                  disabled={isGenerating || isEnhancing || !prompt.trim()}
+                  aria-label="Generate schematic"
+                >
+                  {isGenerating ? (
+                    <LoaderCircle className="animate-spin" />
+                  ) : (
+                    <ArrowRight />
+                  )}
+                  {mode === 'create' ? 'Generate' : 'Update'}
+                </Button>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
     </>
   );

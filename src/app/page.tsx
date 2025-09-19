@@ -7,7 +7,7 @@ import LeftSidebar from '@/components/left-sidebar';
 import Canvas from '@/components/canvas';
 import type { CanvasComponent, LibraryComponent, ProjectState, Wire } from '@/lib/types';
 import AiPrompt from '@/components/ai-prompt';
-import { getAiSchematic } from '@/app/actions';
+import { getAiSchematic, modifyAiSchematic } from '@/app/actions';
 import { componentLibrary } from '@/lib/component-library';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -99,30 +99,90 @@ export default function Home() {
     }
   };
 
+  const applyModifications = (modifications: any) => {
+    modifications.operations.forEach((op: any) => {
+      switch (op.type) {
+        case 'add': {
+          const spec = getSpec(op.component.type);
+          if (spec) {
+            const newComp = createComponentObject(op.component, spec);
+            setComponents(prev => [...prev, newComp]);
+          }
+          break;
+        }
+        case 'remove': {
+          setComponents(prev => prev.filter(c => c.instanceId !== op.componentId));
+          setConnections(prev => prev.filter(c => c.startComponentId !== op.componentId && c.endComponentId !== op.componentId));
+          break;
+        }
+        case 'update': {
+          setComponents(prev => prev.map(c => c.instanceId === op.componentId ? { ...c, ...op.properties } : c));
+          break;
+        }
+        case 'connect': {
+          setConnections(prev => [...prev, {
+            id: op.connection.id,
+            startComponentId: op.connection.from.componentId,
+            startPinId: op.connection.from.pin,
+            endComponentId: op.connection.to.componentId,
+            endPinId: op.connection.to.pin,
+            color: op.connection.color,
+          }]);
+          break;
+        }
+        case 'disconnect': {
+          setConnections(prev => prev.filter(c => c.id !== op.connectionId));
+          break;
+        }
+      }
+    });
+  };
+
   const handleAiPrompt = async (prompt: string) => {
-    showStatus('Generating schematic...', 'working', 5000);
-    const { schematic, error } = await getAiSchematic(prompt);
+    showStatus('Thinking...', 'working', 5000);
+    const hasComponents = components.length > 0;
 
-    if (error || !schematic) {
-        showStatus(error || 'An unknown error occurred.', 'error', 5000);
+    if (hasComponents) {
+      // Modify mode
+      const input = {
+        prompt,
+        components: components.map(c => ({
+          id: c.instanceId,
+          type: c.libraryComponentId,
+          position: { x: c.x, y: c.y },
+          rotation: c.rotation || 0,
+          properties: { value: c.value, color: c.color }
+        })),
+        connections: connections.map(c => ({
+          id: c.id,
+          from: { componentId: c.startComponentId, pin: c.startPinId },
+          to: { componentId: c.endComponentId, pin: c.endPinId },
+          color: c.color
+        })),
+      };
+      const { modifications, error } = await modifyAiSchematic(input);
+      if (error || !modifications) {
+        showStatus(error || 'An unknown error occurred during modification.', 'error', 5000);
         return;
+      }
+      applyModifications(modifications);
+      showStatus('Schematic updated!', 'success');
+
+    } else {
+      // Create mode
+      const { schematic, error } = await getAiSchematic(prompt);
+      if (error || !schematic) {
+          showStatus(error || 'An unknown error occurred.', 'error', 5000);
+          return;
+      }
+      setComponents([]);
+      setConnections([]);
+      setSelectedComponentId(null);
+      const { components: positionedComponents, connections: positionedConnections } = applyLayout(schematic);
+      setComponents(positionedComponents);
+      setConnections(positionedConnections);
+      showStatus('Schematic generated!', 'success');
     }
-
-    setComponents([]);
-    setConnections([]);
-    setSelectedComponentId(null);
-
-    const { components: positionedComponents, connections: positionedConnections } = applyLayout(schematic);
-    
-    for (let i = 0; i < positionedComponents.length; i++) {
-        await new Promise(resolve => setTimeout(resolve, 50));
-        setComponents(prev => [...prev, positionedComponents[i]]);
-    }
-    
-    await new Promise(resolve => setTimeout(resolve, 50));
-    setConnections(positionedConnections);
-
-    showStatus('Schematic generated!', 'success');
   };
   
   const applyLayout = (schematic: { components: any[], connections: any[] }) => {
@@ -283,6 +343,8 @@ export default function Home() {
     setWireColorMenu({ visible: false, x: 0, y: 0, wireId: null });
   };
 
+  const promptMode = components.length > 0 ? 'modify' : 'create';
+
   const statusIcons: Record<StatusType, string> = {
     success: '✓',
     export: '↓',
@@ -382,9 +444,11 @@ export default function Home() {
               onWireContextMenu={handleWireContextMenu}
             />
 
-            <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 w-full max-w-2xl px-4 z-10">
-              <AiPrompt onPromptSubmit={handleAiPrompt} showStatus={showStatus} />
-            </div>
+            <AiPrompt 
+              onPromptSubmit={handleAiPrompt} 
+              showStatus={showStatus}
+              mode={promptMode} 
+            />
 
           </main>
         </div>
