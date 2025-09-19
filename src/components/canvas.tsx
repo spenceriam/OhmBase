@@ -327,10 +327,6 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
       <style jsx>{`
         svg {
           background-color: #ffffff;
-          background-image:
-            linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px);
-          background-size: ${GRID_SIZE}px ${GRID_SIZE}px;
         }
         @keyframes fade-in {
           to {
