@@ -2,7 +2,6 @@
 'use client';
 
 import React from 'react';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { componentLibrary } from '@/lib/component-library';
 import type { LibraryComponent, ComponentCategory } from '@/lib/types';
 import { ScrollArea } from './ui/scroll-area';
@@ -38,25 +37,28 @@ export default function LeftSidebar() {
   const categories = Object.keys(componentLibrary) as ComponentCategory[];
 
   return (
-    <aside className="w-64 col-start-1 row-start-2 border-r border-border p-4 flex flex-col gap-4 bg-card">
-      <h2 className="font-headline text-lg font-bold px-2 pt-2 text-foreground">Components</h2>
-      <ScrollArea className="flex-grow">
-        <Accordion type="multiple" defaultValue={categories} className="w-full">
-          {categories.map((category) => (
-            <AccordionItem value={category} key={category}>
-              <AccordionTrigger className="text-sm font-semibold hover:no-underline capitalize text-foreground">
-                {category}
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="flex flex-col gap-2 pr-2">
-                  {Object.entries(componentLibrary[category]).map(([id, spec]) => (
-                    <DraggableComponent key={id} component={{ id, spec, category }} category={category} />
-                  ))}
+    <aside className="w-64 border-r overflow-y-auto bg-background">
+      <ScrollArea className="h-full">
+        <div className="p-4">
+        <h2 className="text-sm font-semibold text-gray-700 mb-4 px-2">Components</h2>
+          <div className="space-y-2">
+            {categories.map((category) => (
+              <details open key={category} className="group">
+                <summary className="cursor-pointer font-semibold text-foreground hover:no-underline capitalize list-none flex items-center justify-between p-2 rounded-md hover:bg-gray-200/50">
+                  {category}
+                   <svg className="w-4 h-4 transition-transform duration-200 group-open:rotate-90" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+                  </svg>
+                </summary>
+                <div className="space-y-2 ml-2 mt-2">
+                    {Object.entries(componentLibrary[category]).map(([id, spec]) => (
+                      <DraggableComponent key={id} component={{ id, spec, category }} category={category} />
+                    ))}
                 </div>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+              </details>
+            ))}
+          </div>
+        </div>
       </ScrollArea>
     </aside>
   );

@@ -14,12 +14,13 @@ interface HeaderProps {
 
 export default function Header({ openProjectModal, downloadProjectAsPNG, children }: HeaderProps) {
   return (
-    <header className="col-span-full row-start-1 flex items-center justify-between px-4 border-b z-30 bg-background">
+    <header className="h-14 flex items-center justify-between px-4 border-b z-30 bg-background">
       <div className="flex items-center gap-3">
         {children}
         <Bot className="text-primary size-7" />
         <h1 className="text-xl font-bold font-headline text-textPrimary">Arduinomatic</h1>
       </div>
+      <div className="flex-1" />
       <div className="flex items-center gap-2">
         <TooltipProvider>
           <Tooltip>
@@ -47,5 +48,3 @@ export default function Header({ openProjectModal, downloadProjectAsPNG, childre
     </header>
   );
 }
-
-    

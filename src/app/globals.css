@@ -4,9 +4,9 @@
 
 @layer base {
   :root {
-    --background: 47 58% 89%;
+    --background: 47 58% 89%; /* #f0ecd5 */
     --foreground: 210 10% 15%;
-    --card: 47 58% 89%;
+    --card: 47 58% 89%; /* #f0ecd5 */
     --card-foreground: 210 10% 15%;
     --popover: 210 17% 98%;
     --popover-foreground: 210 10% 15%;
@@ -20,7 +20,7 @@
     --accent-foreground: 210 10% 15%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 83%;
+    --border: 0 0% 83%; /* #d4d4d4 */
     --input: 210 14% 89%;
     --ring: 210 8% 31%;
     --chart-1: 12 76% 61%;

@@ -3,7 +3,6 @@
 
 import React, { useRef, useState, useEffect, useCallback, forwardRef } from 'react';
 import type { CanvasComponent, LibraryComponent, Wire } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import { componentLibrary } from '@/lib/component-library';
 import { SvgWrapper } from './svg-wrapper';
 
@@ -208,25 +207,10 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     
     const pinLocalPos = spec.pinPositions[pinId];
 
-    const cx = component.width / 2;
-    const cy = component.height / 2;
-    const px = pinLocalPos.x;
-    const py = pinLocalPos.y;
-    
-    const angle = (component.rotation || 0) * Math.PI / 180;
-    const cosA = Math.cos(angle);
-    const sinA = Math.sin(angle);
-    
-    // Adjust local pin position based on component's dimensions for rotation
-    const adjustedPx = px - cx;
-    const adjustedPy = py - cy;
-    
-    const rotatedPx = adjustedPx * cosA - adjustedPy * sinA;
-    const rotatedPy = adjustedPx * sinA + adjustedPy * cosA;
-
+    // The component's x/y is the top-left corner. We need to add the local pin position.
     return {
-      x: component.x + rotatedPx + cx,
-      y: component.y + rotatedPy + cy,
+      x: component.x + pinLocalPos.x,
+      y: component.y + pinLocalPos.y,
     };
   }, [components]);
 
@@ -295,7 +279,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
               return (
                 <g
                   key={component.instanceId}
-                  transform={`translate(${component.x}, ${component.y}) rotate(${component.rotation || 0} ${component.width/2} ${component.height/2})`}
+                  transform={`translate(${component.x}, ${component.y})`}
                   onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
                   className="cursor-pointer transition-opacity duration-300"
                   style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
@@ -307,10 +291,10 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                   />
                    {selectedComponentId === component.instanceId && (
                     <rect
-                      x="-5"
-                      y="-5"
-                      width={component.width + 10}
-                      height={component.height + 10}
+                      x="0"
+                      y="0"
+                      width={component.width}
+                      height={component.height}
                       fill="none"
                       stroke="hsl(var(--primary))"
                       strokeWidth={2 / zoom}
@@ -325,7 +309,6 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
       </svg>
       <style jsx>{`
         svg {
-          border: 1px solid #e5e7eb;
           background-color: #ffffff;
         }
         @keyframes fade-in {

@@ -9,8 +9,7 @@ import type { CanvasComponent, LibraryComponent, ProjectState, Wire } from '@/li
 import AiPrompt from '@/components/ai-prompt';
 import { getAiSchematic } from '@/app/actions';
 import { componentLibrary } from '@/lib/component-library';
-import { Button } from '@/components/ui/button';
-import { Menu, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import './mobile.css';
 import { WireContextMenu, type WireColorMenuState } from '@/components/wire-context-menu';
@@ -27,7 +26,6 @@ export default function Home() {
   const [components, setComponents] = React.useState<CanvasComponent[]>([]);
   const [connections, setConnections] = React.useState<Wire[]>([]);
   const [selectedComponentId, setSelectedComponentId] = React.useState<string | null>(null);
-  const [isLeftSidebarOpen, setIsLeftSidebarOpen] = React.useState(true);
   const [isProjectModalOpen, setIsProjectModalOpen] = React.useState(false);
   const [status, setStatus] = React.useState<StatusState>({ message: '', type: 'info', visible: false });
   const [wireColorMenu, setWireColorMenu] = React.useState<WireColorMenuState>({ visible: false, x: 0, y: 0, wireId: null });
@@ -325,20 +323,6 @@ export default function Home() {
     }
     setWireColorMenu({ visible: false, x: 0, y: 0, wireId: null });
   };
-  
-  React.useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 768) {
-        setIsLeftSidebarOpen(true);
-      } else {
-        setIsLeftSidebarOpen(false);
-      }
-    };
-    window.addEventListener('resize', handleResize);
-    handleResize();
-    
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   const statusIcons: Record<StatusType, string> = {
     success: '✓',
@@ -399,29 +383,16 @@ export default function Home() {
           transition: all 0.2s ease;
         }
       `}</style>
-      <main className="h-screen w-screen overflow-hidden bg-background font-body text-foreground">
-        <div className={cn(
-            "h-full w-full grid grid-rows-[60px_1fr] transition-all duration-300 ease-in-out",
-            "md:grid-cols-[250px_1fr]"
-          )}>
-          <Header 
-            openProjectModal={() => setIsProjectModalOpen(true)}
-            downloadProjectAsPNG={downloadProjectAsPNG}
-          >
-            <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}>
-              {isLeftSidebarOpen ? <X /> : <Menu />}
-            </Button>
-          </Header>
-
-          <aside className={cn(
-            "z-20 fixed md:static top-[60px] left-0 h-[calc(100vh-60px)] w-64 md:w-auto bg-card border-r-borderLight transition-transform duration-300 ease-in-out",
-            "md:col-start-1 md:row-start-2 md:flex",
-            isLeftSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-          )}>
-             <LeftSidebar />
-          </aside>
+      <div className="h-screen w-screen overflow-hidden bg-background font-body text-foreground flex flex-col">
+        <Header 
+          openProjectModal={() => setIsProjectModalOpen(true)}
+          downloadProjectAsPNG={downloadProjectAsPNG}
+        />
+        
+        <div className="flex-1 flex overflow-hidden">
+          <LeftSidebar />
           
-          <div className="col-start-1 md:col-start-2 row-start-2 flex flex-col relative overflow-hidden">
+          <main className="flex-1 flex flex-col bg-white relative">
             <div className="absolute top-4 left-4 z-30">
               <div 
                 className={cn(
@@ -448,9 +419,12 @@ export default function Home() {
               onDeleteComponent={deleteComponent}
               onWireContextMenu={handleWireContextMenu}
             />
-            <AiPrompt onPromptSubmit={handleAiPrompt} showStatus={showStatus} />
-          </div>
 
+            <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 w-full max-w-2xl px-4 z-10">
+              <AiPrompt onPromptSubmit={handleAiPrompt} showStatus={showStatus} />
+            </div>
+
+          </main>
         </div>
 
         <WireContextMenu
@@ -512,7 +486,7 @@ export default function Home() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </>
   );
 }
