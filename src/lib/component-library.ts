@@ -23,14 +23,13 @@ export const componentLibrary: ComponentLibrary = {
       pinPositions: {
         'D0': { x: 100, y: 129 },'D1': { x: 100, y: 111 },'D2': { x: 100, y: 93 },'D3': { x: 100, y: 75 },'D4': { x: 100, y: 57 },'D5': { x: 100, y: 39 },'D6': { x: 100, y: 21 },'D7': { x: 100, y: 3 },
         'D8': { x: 100, y: -15 },'D9': { x: 100, y: -33 },'D10': { x: 100, y: -51 },'D11': { x: 100, y: -69 },'D12': { x: 100, y: -87 },'D13': { x: 100, y: -105 },
-        'A0': { x: -100, y: 64 }, 'A1': { x: -100, y: 82 }, 'A2': { x: -100, y: 100 }, 'A3': { x: -100, y: 118 }, 'A4': { x: -100, y: 136 },
-        'VIN': { x: -100, y: -16 }, 'GND': { x: -100, y: 4 }, '5V': { x: -100, y: 44 }, '3.3V': { x: -100, y: 24 }
+        'GND': { x: 100, y: -123},
+        'A0': { x: -100, y: 64 }, 'A1': { x: -100, y: 82 }, 'A2': { x: -100, y: 100 }, 'A3': { x: -100, y: 118 }, 'A4': { x: -100, y: 136 }, 'A5': { x: -100, y: 154},
+        'VIN': { x: -100, y: -16 }, 'GND': { x: -100, y: 4 }, 'GND_2': { x: -100, y: 24}, '5V': { x: -100, y: 44 }, '3.3V': { x: -100, y: -36 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
-        const x = props.x || 0;
-        const y = props.y || 0;
-        const id = props.id || 'arduino_uno';
+        const { x = 0, y = 0, id = 'arduino_uno' } = props;
         
         let digitalPins = '';
         const digitalPinYPositions = [120, 102, 84, 66, 48, 30, 12, -6, -24, -42, -60, -78, -96, -114];
@@ -42,10 +41,11 @@ export const componentLibrary: ComponentLibrary = {
             '<circle cx="92" cy="' + (pinY + 4) + '" r="2" fill="#FFD700" data-pin="D' + pinNum + '"/>' +
             '<text x="80" y="' + (pinY + 7) + '" text-anchor="end" font-size="8" fill="white">D' + pinNum + '</text>';
         }
-        
+
         let analogPins = '';
+        const analogPinYPositions = [64, 82, 100, 118, 136, 154];
         for (let i = 0; i < 6; i++) {
-          const pinY = 64 + (i * 18);
+          const pinY = analogPinYPositions[i];
            analogPins += 
             '<rect x="-100" y="' + pinY + '" width="15" height="8" fill="#1A1A1A"/>' +
             '<circle cx="-92" cy="' + (pinY + 4) + '" r="2" fill="#FFD700" data-pin="A' + i + '"/>' +
@@ -69,6 +69,9 @@ export const componentLibrary: ComponentLibrary = {
           
           // Digital pins
           digitalPins +
+           '<rect x="85" y="-132" width="15" height="8" fill="#1A1A1A"/>' +
+           '<circle cx="92" cy="-128" r="2" fill="#FFD700" data-pin="GND"/>' +
+           '<text x="80" y="-125" text-anchor="end" font-size="8" fill="white">GND</text>' +
 
           // Analog Pins
           analogPins +
@@ -84,15 +87,15 @@ export const componentLibrary: ComponentLibrary = {
 
           '<rect x="-100" y="20" width="15" height="8" fill="#1A1A1A"/>' +
           '<circle cx="-92" cy="24" r="2" fill="#FFD700" data-pin="GND"/>' +
-          '<text x="-85" y="27" text-anchor="start" font-size="8" fill="white">GND</text>' +
+          '<text x="-85" y="27" text-anchor="start" font-size="8" fill="white">GND_2</text>' +
           
           '<rect x="-100" y="40" width="15" height="8" fill="#1A1A1A"/>' +
           '<circle cx="-92" cy="44" r="2" fill="#FFD700" data-pin="5V"/>' +
           '<text x="-85" y="47" text-anchor="start" font-size="8" fill="white">5V</text>' +
           
-          '<rect x="-100" y="118" width="15" height="8" fill="#1A1A1A"/>' +
-          '<circle cx="-92" cy="122" r="2" fill="#FFD700" data-pin="3.3V"/>' +
-          '<text x="-85" y="125" text-anchor="start" font-size="8" fill="white">3.3V</text>' +
+          '<rect x="-100" y="-40" width="15" height="8" fill="#1A1A1A"/>' +
+          '<circle cx="-92" cy="-36" r="2" fill="#FFD700" data-pin="3.3V"/>' +
+          '<text x="-85" y="-33" text-anchor="start" font-size="8" fill="white">3.3V</text>' +
         '</g>';
       }
     },
@@ -229,27 +232,48 @@ export const componentLibrary: ComponentLibrary = {
         main: ['pin1', 'pin2']
       },
       pinPositions: {
-        'pin1': { x: -30, y: 0 },
-        'pin2': { x: 30, y: 0 }
+        'pin1': { x: -35, y: 0 },
+        'pin2': { x: 35, y: 0 }
       },
       values: ['220Ω', '1kΩ', '10kΩ'],
       defaultValue: '220Ω',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M 4,12 L 6,12 L 7,16 L 9,8 L 11,16 L 13,8 L 15,16 L 17,12 L 20,12" fill="none" stroke="#8B4513" stroke-width="2"/></svg>`,
       svg: (props: any = {}) => {
-        const value = props.value || '220Ω';
+        const ohms = props.value || '220Ω';
         const x = props.x || 0;
         const y = props.y || 0;
         const id = props.id || 'resistor';
+        
         return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
-          '<line x1="-30" y1="0" x2="30" y2="0" stroke="#8B4513" stroke-width="2"/>' +
-          '<path d="M -20,0 L -15,-5 L -10,5 L -5,-5 L 0,5 L 5,-5 L 10,5 L 15,-5 L 20,0" fill="none" stroke="#8B4513" stroke-width="2"/>' +
-          '<text x="0" y="-10" text-anchor="middle" font-size="10">' + value + '</text>' +
-          '<circle cx="-30" cy="0" r="3" fill="#FFD700" data-pin="pin1"/>' +
-          '<circle cx="30" cy="0" r="3" fill="#FFD700" data-pin="pin2"/>' +
+          // Wire leads
+          '<line x1="-35" y1="0" x2="-20" y2="0" stroke="#666" stroke-width="2"/>' +
+          '<line x1="20" y1="0" x2="35" y2="0" stroke="#666" stroke-width="2"/>' +
+          
+          // Resistor body (rectangle style)
+          '<rect x="-20" y="-8" width="40" height="16" fill="#D4A76A" stroke="#8B4513" stroke-width="1.5" rx="2"/>' +
+          
+          // Color bands for 220Ω (Red-Red-Brown-Gold)
+          '<rect x="-15" y="-8" width="4" height="16" fill="#FF0000"/>' +  // Red
+          '<rect x="-9" y="-8" width="4" height="16" fill="#FF0000"/>' +   // Red  
+          '<rect x="-3" y="-8" width="4" height="16" fill="#964B00"/>' +   // Brown
+          '<rect x="11" y="-8" width="4" height="16" fill="#FFD700"/>' +   // Gold (tolerance)
+          
+          // Connection points
+          '<circle cx="-35" cy="0" r="2" fill="#FFD700" data-pin="pin1"/>' +
+          '<circle cx="35" cy="0" r="2" fill="#FFD700" data-pin="pin2"/>' +
+          
+          // Value label
+          '<text x="0" y="-12" text-anchor="middle" font-size="10" fill="#000" font-weight="bold">' + ohms + '</text>' +
+          
+          // Component label
+          '<text x="0" y="20" text-anchor="middle" font-size="8" fill="#666">' + id + '</text>' +
+          
         '</g>';
       }
     },
   },
 };
+
+    
 
     
