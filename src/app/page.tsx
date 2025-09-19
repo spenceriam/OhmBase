@@ -6,7 +6,6 @@ import LeftSidebar from '@/components/left-sidebar';
 import RightSidebar from '@/components/right-sidebar';
 import Canvas from '@/components/canvas';
 import type { CanvasComponent, LibraryComponent, ProjectState, Wire } from '@/lib/types';
-import { useToast } from '@/hooks/use-toast';
 import AiPrompt from '@/components/ai-prompt';
 import { getAiSchematic } from '@/app/actions';
 import { componentLibrary } from '@/lib/component-library';
@@ -15,13 +14,22 @@ import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import './mobile.css';
 
+type StatusType = 'success' | 'export' | 'import' | 'info' | 'working' | 'error';
+
+interface StatusState {
+  message: string;
+  type: StatusType;
+  visible: boolean;
+}
+
 export default function Home() {
   const [components, setComponents] = React.useState<CanvasComponent[]>([]);
   const [connections, setConnections] = React.useState<Wire[]>([]);
   const [selectedComponentId, setSelectedComponentId] = React.useState<string | null>(null);
   const [isLeftSidebarOpen, setIsLeftSidebarOpen] = React.useState(true);
-  const { toast } = useToast();
+  const [status, setStatus] = React.useState<StatusState>({ message: '', type: 'info', visible: false });
   const svgRef = React.useRef<SVGSVGElement>(null);
+  const statusTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
 
   const projectState: ProjectState = React.useMemo(() => ({
@@ -32,6 +40,16 @@ export default function Home() {
   const selectedComponent = React.useMemo(() => {
     return components.find(c => c.instanceId === selectedComponentId) || null;
   }, [components, selectedComponentId]);
+  
+  const showStatus = React.useCallback((message: string, type: StatusType = 'info', duration: number = 3000) => {
+    if (statusTimeoutRef.current) {
+      clearTimeout(statusTimeoutRef.current);
+    }
+    setStatus({ message, type, visible: true });
+    statusTimeoutRef.current = setTimeout(() => {
+      setStatus(s => ({ ...s, visible: false }));
+    }, duration);
+  }, []);
 
   const addComponent = (libraryComponent: LibraryComponent, position: { x: number, y: number }) => {
     const newComponent: CanvasComponent = {
@@ -66,21 +84,19 @@ export default function Home() {
   };
 
   const handleAiPrompt = async (prompt: string) => {
+    showStatus('Generating schematic...', 'working');
     const { schematic, error } = await getAiSchematic(prompt);
     if(error || !schematic) {
-      toast({ variant: 'destructive', title: 'AI Error', description: error || "An unknown error occurred." });
+      showStatus(error || 'An unknown error occurred.', 'error');
       return;
     }
     
-    // Clear existing components and connections
     setComponents([]);
     setConnections([]);
     setSelectedComponentId(null);
 
-    // Animate new components and connections
     const newComponents: CanvasComponent[] = [];
     
-    // Board first
     const boardData = schematic.components.find(c => c.type.startsWith('boards/'));
     if (boardData) {
       const [category, id] = boardData.type.split('/');
@@ -101,7 +117,6 @@ export default function Home() {
       setComponents([newBoard]);
     }
 
-    // Stagger in other components
     const otherComponentsData = schematic.components.filter(c => !c.type.startsWith('boards/'));
     for (let i = 0; i < otherComponentsData.length; i++) {
       await new Promise(resolve => setTimeout(resolve, 100));
@@ -124,7 +139,6 @@ export default function Home() {
       setComponents(prev => [...prev, newComp]);
     }
 
-    // Set connections
     await new Promise(resolve => setTimeout(resolve, otherComponentsData.length * 100));
     setConnections(schematic.connections.map(c => ({
       id: c.id,
@@ -135,18 +149,18 @@ export default function Home() {
       color: c.color,
     })));
 
-    toast({ title: '✨ Schematic ready!', description: 'The AI has generated a new schematic.' });
-    if (!isLeftSidebarOpen) setIsLeftSidebarOpen(false); // Close sidebar on mobile after generation
+    showStatus('Schematic generated!', 'success');
+    if (!isLeftSidebarOpen) setIsLeftSidebarOpen(false);
   }
 
   const saveProject = React.useCallback(() => {
     try {
       localStorage.setItem('arduinomatic_project', JSON.stringify(projectState));
-      toast({ title: 'Project Saved', description: 'Your project has been saved to local storage.' });
+      showStatus('Project Saved', 'success');
     } catch (e) {
-      toast({ variant: 'destructive', title: 'Save Failed', description: 'Could not save project.' });
+      showStatus('Could not save project.', 'error');
     }
-  }, [projectState, toast]);
+  }, [projectState, showStatus]);
 
   const loadProject = React.useCallback((state: any) => {
     if (state && typeof state === 'object') {
@@ -158,20 +172,19 @@ export default function Home() {
         }
         setSelectedComponentId(null);
     } else {
-        toast({ variant: 'destructive', title: 'Load Failed', description: 'Invalid project file format.' });
+        showStatus('Invalid project file format.', 'error');
     }
-  }, [toast]);
+  }, [showStatus]);
 
   const downloadProjectAsPNG = React.useCallback(() => {
     if (!svgRef.current) {
-      toast({ variant: 'destructive', title: 'Export Failed', description: 'Cannot find the canvas element.' });
+      showStatus('Cannot find the canvas element.', 'error');
       return;
     }
   
     const svg = svgRef.current;
     const svgClone = svg.cloneNode(true) as SVGSVGElement;
   
-    // Add a white background for the export
     const background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     background.setAttribute('width', '100%');
     background.setAttribute('height', '100%');
@@ -188,7 +201,7 @@ export default function Home() {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
   
-      const scale = 2; // For higher resolution
+      const scale = 2;
       canvas.width = img.width * scale;
       canvas.height = img.height * scale;
   
@@ -207,11 +220,11 @@ export default function Home() {
           URL.revokeObjectURL(link.href);
         }
         URL.revokeObjectURL(svgUrl);
-        toast({ title: 'Exported as PNG!' });
+        showStatus('Output generated', 'export');
       }, 'image/png');
     };
     img.src = svgUrl;
-  }, []);
+  }, [showStatus]);
 
   const uploadProject = React.useCallback(() => {
     const input = document.createElement('input');
@@ -228,16 +241,16 @@ export default function Home() {
           try {
             const state = JSON.parse(ev.target?.result as string);
             loadProject(state);
-            toast({ title: 'Project Restored' });
+            showStatus('Project imported and restored', 'import');
           } catch (err) {
-            toast({ variant: 'destructive', title: 'Restore Failed', description: 'Invalid JSON backup file.' });
+            showStatus('Invalid JSON backup file.', 'error');
           }
         };
         reader.readAsText(file);
       }
     };
     input.click();
-  }, [loadProject, toast]);
+  }, [loadProject, showStatus]);
   
   React.useEffect(() => {
     const handleResize = () => {
@@ -248,7 +261,7 @@ export default function Home() {
       }
     };
     window.addEventListener('resize', handleResize);
-    handleResize(); // Initial check
+    handleResize();
     
     try {
       const savedProject = localStorage.getItem('arduinomatic_project');
@@ -262,60 +275,113 @@ export default function Home() {
     return () => window.removeEventListener('resize', handleResize);
   }, [loadProject]);
 
+  const statusIcons: Record<StatusType, string> = {
+    success: '✓',
+    export: '↓',
+    import: '↑',
+    info: 'ℹ',
+    working: '⚡',
+    error: '✕'
+  };
+
   return (
-    <main className="h-screen w-screen overflow-hidden bg-background font-body text-foreground">
-      <div className={cn(
-          "h-full w-full grid grid-rows-[60px_1fr] transition-all duration-300 ease-in-out",
-          "md:grid-cols-[250px_1fr]",
-          "lg:grid-cols-[250px_1fr_300px]"
-        )}>
-        <Header 
-          saveProject={saveProject}
-          downloadProject={downloadProjectAsPNG}
-          uploadProject={uploadProject}
-        >
-          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}>
-            {isLeftSidebarOpen ? <X /> : <Menu />}
-          </Button>
-        </Header>
+    <>
+      <style jsx>{`
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(-10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
 
-        <aside className={cn(
-          "z-20 fixed md:static top-[60px] left-0 h-[calc(100vh-60px)] w-64 md:w-auto bg-card border-r-borderLight transition-transform duration-300 ease-in-out",
-          "md:col-start-1 md:row-start-2 md:flex",
-          isLeftSidebarOpen ? 'translate-x-0' : '-translatex-full md:translate-x-0'
-        )}>
-           <LeftSidebar />
-        </aside>
+        @keyframes fadeOut {
+          from { opacity: 1; transform: translateY(0); }
+          to { opacity: 0; transform: translateY(-10px); }
+        }
+
+        .status-message {
+          animation-duration: 0.2s;
+          animation-timing-function: ease-out;
+        }
+
+        .status-message.visible {
+          animation-name: fadeIn;
+        }
         
-        <div className="col-start-1 md:col-start-2 row-start-2 flex flex-col relative overflow-hidden lg:col-span-1">
-          <Canvas 
-            ref={svgRef}
-            components={components}
-            connections={connections}
-            selectedComponentId={selectedComponentId}
-            onAddComponent={addComponent}
-            onUpdateComponentPosition={updateComponentPosition}
-            onSelectComponent={setSelectedComponentId}
-            onDeleteComponent={deleteComponent}
-          />
-          <AiPrompt onPromptSubmit={handleAiPrompt} />
-        </div>
-
+        .status-message.hidden-anim {
+          animation-name: fadeOut;
+        }
+      `}</style>
+      <main className="h-screen w-screen overflow-hidden bg-background font-body text-foreground">
         <div className={cn(
-          "fixed lg:static top-[60px] right-0 h-[calc(100vh-60px)] w-full max-w-sm lg:max-w-none z-20",
-          "lg:col-start-3 lg:row-start-2 transition-transform duration-300 ease-custom-bezier",
-           selectedComponent ? 'translate-x-0' : 'translate-x-full'
-        )}>
-          <RightSidebar 
-            selectedComponent={selectedComponent}
-            onUpdateComponentProperty={updateComponentProperty}
-            onDeleteComponent={(id) => {
-              deleteComponent(id);
-              setSelectedComponentId(null);
-            }}
-          />
+            "h-full w-full grid grid-rows-[60px_1fr] transition-all duration-300 ease-in-out",
+            "md:grid-cols-[250px_1fr]",
+            "lg:grid-cols-[250px_1fr_300px]"
+          )}>
+          <Header 
+            saveProject={saveProject}
+            downloadProject={downloadProjectAsPNG}
+            uploadProject={uploadProject}
+          >
+            <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}>
+              {isLeftSidebarOpen ? <X /> : <Menu />}
+            </Button>
+          </Header>
+
+          <aside className={cn(
+            "z-20 fixed md:static top-[60px] left-0 h-[calc(100vh-60px)] w-64 md:w-auto bg-card border-r-borderLight transition-transform duration-300 ease-in-out",
+            "md:col-start-1 md:row-start-2 md:flex",
+            isLeftSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+          )}>
+             <LeftSidebar />
+          </aside>
+          
+          <div className="col-start-1 md:col-start-2 row-start-2 flex flex-col relative overflow-hidden lg:col-span-1">
+            <div className="absolute top-4 left-4 z-30">
+              <div 
+                className={cn(
+                  'status-message',
+                  status.visible ? 'visible' : 'hidden-anim'
+                )}
+                onAnimationEnd={() => !status.visible && document.getElementById('status-message')?.classList.add('hidden')}
+                id="status-message"
+              >
+                 {status.visible && (
+                    <div className="bg-white border border-gray-200 rounded-lg shadow-sm px-3 py-2 flex items-center gap-2">
+                        <span className="status-icon">{statusIcons[status.type]}</span>
+                        <span className="status-text text-sm text-gray-700">{status.message}</span>
+                    </div>
+                )}
+              </div>
+            </div>
+
+            <Canvas 
+              ref={svgRef}
+              components={components}
+              connections={connections}
+              selectedComponentId={selectedComponentId}
+              onAddComponent={addComponent}
+              onUpdateComponentPosition={updateComponentPosition}
+              onSelectComponent={setSelectedComponentId}
+              onDeleteComponent={deleteComponent}
+            />
+            <AiPrompt onPromptSubmit={handleAiPrompt} />
+          </div>
+
+          <div className={cn(
+            "fixed lg:static top-[60px] right-0 h-[calc(100vh-60px)] w-full max-w-sm lg:max-w-none z-20",
+            "lg:col-start-3 lg:row-start-2 transition-transform duration-300 ease-custom-bezier",
+             selectedComponent ? 'translate-x-0' : 'translate-x-full'
+          )}>
+            <RightSidebar 
+              selectedComponent={selectedComponent}
+              onUpdateComponentProperty={updateComponentProperty}
+              onDeleteComponent={(id) => {
+                deleteComponent(id);
+                setSelectedComponentId(null);
+              }}
+            />
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }
