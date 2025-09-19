@@ -2,8 +2,8 @@ import type {Metadata} from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Arduinomatic',
-  description: 'Generate Arduino schematics with AI.',
+  title: 'OhmBase',
+  description: 'Visually design and generate Arduino schematics with AI.',
 };
 
 export default function RootLayout({

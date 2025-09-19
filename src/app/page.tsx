@@ -217,7 +217,7 @@ export default function Home() {
       const blob = new Blob([projectJson], { type: 'application/json' });
       const link = document.createElement('a');
       const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-      link.download = `arduinomatic-backup-${timestamp}.json`;
+      link.download = `ohmbase-backup-${timestamp}.json`;
       link.href = URL.createObjectURL(blob);
       link.click();
       URL.revokeObjectURL(link.href);
@@ -280,7 +280,7 @@ export default function Home() {
         if (blob) {
           const link = document.createElement('a');
           const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-          link.download = `arduinomatic-schematic-${timestamp}.png`;
+          link.download = `ohmbase-schematic-${timestamp}.png`;
           link.href = URL.createObjectURL(blob);
           link.click();
           URL.revokeObjectURL(link.href);

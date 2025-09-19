@@ -18,7 +18,7 @@ export default function Header({ openProjectModal, downloadProjectAsPNG, childre
       <div className="flex items-center gap-3">
         {children}
         <Bot className="text-primary size-7" />
-        <h1 className="text-xl font-bold font-headline text-textPrimary">Arduinomatic</h1>
+        <h1 className="text-xl font-bold font-headline text-textPrimary">OhmBase</h1>
       </div>
       <div className="flex-1" />
       <div className="flex items-center gap-2">
