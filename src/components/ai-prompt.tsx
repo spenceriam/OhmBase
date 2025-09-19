@@ -1,48 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Check, Sparkles, ArrowRight } from 'lucide-react';
 
 interface AiPromptProps {
   onPromptSubmit: (prompt: string) => Promise<void>;
 }
 
-const SparkleIcon = (props: React.SVGProps<SVGSVGElement>) => (
-    <svg
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    {...props}
-  >
-    <path d="M12 3L9.5 8.5L4 11L9.5 13.5L12 19L14.5 13.5L20 11L14.5 8.5L12 3Z"/>
-    <path d="M5 3v4"/>
-    <path d="M19 17v4"/>
-  </svg>
-);
-
-const ArrowRightIcon = (props: React.SVGProps<SVGSVGElement>) => (
-  <svg
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    {...props}
-  >
-    <line x1="5" y1="12" x2="19" y2="12"></line>
-    <polyline points="12 5 19 12 12 19"></polyline>
-  </svg>
-);
-
 export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
   const [prompt, setPrompt] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [enhancedPrompt, setEnhancedPrompt] = useState<string | null>(null);
+  const [isEnhanced, setIsEnhanced] = useState(false);
 
   const handleEnhancePrompt = () => {
     if (!prompt.trim() || isLoading) {
@@ -72,31 +40,26 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
     }
 
     setPrompt(enhanced);
-    setEnhancedPrompt(enhanced);
-    
-    setTimeout(() => {
-      handleSubmit(new Event('submit'), enhanced);
-    }, 800);
+    setIsEnhanced(true);
   };
   
-  const handleSubmit = async (e: React.FormEvent | Event, submissionPrompt?: string) => {
+  const handleSubmit = async (e: React.FormEvent | Event) => {
     e.preventDefault();
-    const finalPrompt = submissionPrompt || prompt;
-    if (!finalPrompt.trim() || isLoading) return;
+    if (!prompt.trim() || isLoading) return;
 
     setIsLoading(true);
-    await onPromptSubmit(finalPrompt);
+    await onPromptSubmit(prompt);
     setIsLoading(false);
     setPrompt('');
-    setEnhancedPrompt(null);
+    setIsEnhanced(false);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
       handleSubmit(e);
     }
-    if (e.key !== 'Tab') {
-      setEnhancedPrompt(null);
+    if (isEnhanced) {
+        setIsEnhanced(false);
     }
   };
 
@@ -207,7 +170,6 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
       <div className="prompt-container">
         <div className="prompt-box">
           <form onSubmit={handleSubmit} className="flex items-center p-1">
-            
             <input
               id="prompt-input"
               type="text"
@@ -225,7 +187,11 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
               aria-label="Enhance prompt"
               disabled={isLoading}
             >
-              <SparkleIcon className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
+                {isEnhanced ? (
+                    <Check className="text-green-600" />
+                ) : (
+                    <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
+                )}
               <div className="tooltip">
                 Enhance Prompt
                 <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1 w-0 h-0 border-4 border-transparent border-t-gray-800"></div>
@@ -240,17 +206,11 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
               {isLoading ? (
                 <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary-foreground"></div>
               ) : (
-                <ArrowRightIcon />
+                <ArrowRight />
               )}
             </button>
           </form>
         </div>
-        {enhancedPrompt && (
-          <div className="mt-2 p-3 bg-purple-50 border border-purple-200 rounded-lg text-sm text-purple-900">
-            <span className="font-medium">Enhanced:</span>
-            <span className="ml-2">{enhancedPrompt}</span>
-          </div>
-        )}
       </div>
     </>
   );
