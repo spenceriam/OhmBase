@@ -4,7 +4,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Sparkles, ArrowRight, LoaderCircle, Check } from 'lucide-react';
 import { Textarea } from './ui/textarea';
-import { enhancePrompt as enhancePromptFlow } from '@/app/actions';
+import { enhancePrompt as enhancePromptAction } from '@/app/actions';
 import { cn } from '@/lib/utils';
 
 interface AiPromptProps {
@@ -23,8 +23,8 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     let i = 0;
     setPrompt('');
     const interval = setInterval(() => {
-      if (i < text.length) {
-        setPrompt(prev => text.substring(0, i + 1));
+      if (i <= text.length) {
+        setPrompt(text.substring(0, i));
         i++;
       } else {
         clearInterval(interval);
@@ -46,12 +46,13 @@ export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) 
     setIsEnhancing(true);
     
     try {
-      const result = await enhancePromptFlow({ prompt: originalPrompt });
+      const result = await enhancePromptAction(originalPrompt);
       if (result.error || !result.enhancedPrompt) {
-        throw new Error(result.error || 'Enhancement failed to return a valid prompt.');
+        showStatus(result.error || 'Enhancement failed to return a valid prompt.', 'error', 5000);
+      } else {
+        typeOut(result.enhancedPrompt);
+        setIsEnhanced(true);
       }
-      typeOut(result.enhancedPrompt);
-      setIsEnhanced(true);
     } catch (error) {
       console.error('Enhancement failed:', error);
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
