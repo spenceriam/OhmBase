@@ -64,12 +64,12 @@ You must output JSON that describes component positions and wire connections.
 
 CRITICAL RULES:
 1. Component Placement (Flow from Left to Right):
-   - The Arduino board ('boards/arduino_uno') is the centerpiece, placed at (x: 400, y: 400).
-   - Power sources (e.g., 'power/battery_9v') go on the far LEFT (e.g., x: 150-200).
-   - Input components (e.g., 'input/button', 'input/potentiometer') are placed ABOVE the Arduino board (e.g., y: 200-250).
-   - Output components (e.g., 'output/led') are placed to the RIGHT of the Arduino board, creating a clear signal flow.
-   - Passive components (e.g., 'passive/resistor') must be placed logically BETWEEN the components they connect. For a standard LED circuit, the resistor goes between the Arduino pin and the LED's anode.
-   - Maintain at least 150px spacing between the edges of any two components to avoid visual overlap. Use generous spacing.
+   - Power sources (e.g., 'power/battery_9v') go on the far LEFT (e.g., x: 200).
+   - The Arduino board ('boards/arduino_uno') is the centerpiece, placed at a fixed position of (x: 500, y: 400).
+   - Input components (e.g., 'input/button', 'input/potentiometer') are placed ABOVE the Arduino board (e.g., y: 200).
+   - Output components (e.g., 'output/led') are placed to the RIGHT of the Arduino board (e.g., x: 950), creating a clear signal flow.
+   - Passive components (e.g., 'passive/resistor') must be placed logically BETWEEN the components they connect. For a standard LED circuit, the resistor goes between the Arduino pin and the LED's anode (e.g., x: 750).
+   - Maintain generous spacing between components to avoid visual overlap.
 
 2. Wire Color Standards:
    - Power (5V, 3.3V, VIN, positive): #DC3545 (red)
@@ -80,11 +80,13 @@ CRITICAL RULES:
    - SPI (SS, MOSI, MISO, SCK): #FD7E14 (orange)
 
 3. Pin Mappings (Arduino Uno):
-   - Digital: D0-D13 (PWM pins: ~3, ~5, ~6, ~9, ~10, ~11)
-   - Analog: A0-A5 (can also be used as digital)
+   - Digital: D0-D13
+   - Analog: A0-A5
    - Power: 5V, 3.3V, GND, VIN, RESET, AREF
-   - I2C: A4 (SDA), A5 (SCL)
-   - SPI: D10 (SS), D11 (MOSI), D12 (MISO), D13 (SCK)
+   - LED anode/cathode: anode, cathode
+   - Resistor pins: 1, 2
+   - Button pins: 1, 2
+   - Battery pins: positive, negative
 
 4. Safety Components (ALWAYS ADD):
    - An 'output/led' always needs a 'passive/resistor' with a value of "220Ω" in series. The connection should be: Arduino Pin -> Resistor -> LED Anode.
@@ -93,7 +95,7 @@ CRITICAL RULES:
 OUTPUT FORMAT:
 {
   "components": [
-    { "id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 400}, "rotation": 0, "properties": {} },
+    { "id": "U1", "type": "boards/arduino_uno", "position": {"x": 500, "y": 400}, "rotation": 0, "properties": {} },
     ...
   ],
   "connections": [ ... ]
@@ -109,9 +111,9 @@ AVAILABLE COMPONENTS:
 EXAMPLE: For "LED on pin 13":
 {
   "components": [
-    {"id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 400}, "rotation": 0, "properties": {}},
-    {"id": "R1", "type": "passive/resistor", "position": {"x": 650, "y": 400}, "rotation": 0, "properties": {"value": "220Ω"}},
-    {"id": "LED1", "type": "output/led", "position": {"x": 850, "y": 400}, "rotation": 0, "properties": {"color": "#DC3545"}}
+    {"id": "U1", "type": "boards/arduino_uno", "position": {"x": 500, "y": 400}, "rotation": 0, "properties": {}},
+    {"id": "R1", "type": "passive/resistor", "position": {"x": 750, "y": 400}, "rotation": 0, "properties": {"value": "220Ω"}},
+    {"id": "LED1", "type": "output/led", "position": {"x": 950, "y": 400}, "rotation": 0, "properties": {"color": "#DC3545"}}
   ],
   "connections": [
     {"id": "w1", "from": {"componentId": "U1", "pin": "D13"}, "to": {"componentId": "R1", "pin": "1"}, "color": "#0066CC"},

@@ -21,14 +21,14 @@ export const componentLibrary: ComponentLibrary = {
         power: ['5V', '3.3V', 'GND', 'GND2', 'VIN', 'RESET', 'AREF'],
       },
       pinPositions: {
-        'D0': { x: 90, y: 125 }, 'D1': { x: 90, y: 107 }, 'D2': { x: 90, y: 89 }, 'D3': { x: 90, y: 71 }, 
-        'D4': { x: 90, y: 53 }, 'D5': { x: 90, y: 35 }, 'D6': { x: 90, y: 17 }, 'D7': { x: 90, y: -1 },
-        'D8': { x: 90, y: -19 }, 'D9': { x: 90, y: -37 }, 'D10': { x: 90, y: -55 }, 'D11': { x: 90, y: -73 },
-        'D12': { x: 90, y: -91 }, 'D13': { x: 90, y: -109 },
-        'A0': { x: -90, y: 25 }, 'A1': { x: -90, y: 45 }, 'A2': { x: -90, y: 65 }, 
-        'A3': { x: -90, y: 85 }, 'A4': { x: -90, y: 105 }, 'A5': { x: -90, y: 125 },
-        'VIN': { x: -90, y: -5 }, 'GND': { x: -90, y: -25 }, 'GND2': { x: -90, y: -25 }, '5V': { x: -90, y: -45 },
-        '3.3V': { x: -90, y: 5 }, 'RESET': { x: -90, y: 15 }, 'AREF': { x: -90, y: -65 }
+        'D0': { x: 100, y: 125 }, 'D1': { x: 100, y: 107 }, 'D2': { x: 100, y: 89 }, 'D3': { x: 100, y: 71 }, 
+        'D4': { x: 100, y: 53 }, 'D5': { x: 100, y: 35 }, 'D6': { x: 100, y: 17 }, 'D7': { x: 100, y: -1 },
+        'D8': { x: 100, y: -19 }, 'D9': { x: 100, y: -37 }, 'D10': { x: 100, y: -55 }, 'D11': { x: 100, y: -73 },
+        'D12': { x: 100, y: -91 }, 'D13': { x: 100, y: -109 },
+        'A0': { x: -100, y: 25 }, 'A1': { x: -100, y: 45 }, 'A2': { x: -100, y: 65 }, 
+        'A3': { x: -100, y: 85 }, 'A4': { x: -100, y: 105 }, 'A5': { x: -100, y: 125 },
+        'VIN': { x: -100, y: -5 }, 'GND': { x: -100, y: -25 }, 'GND2': { x: -100, y: -25 }, '5V': { x: -100, y: -45 },
+        '3.3V': { x: -100, y: 5 }, 'RESET': { x: -100, y: 15 }, 'AREF': { x: -100, y: -65 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#2A7F7E" stroke="#1A4A4A"/><rect x="6" y="8" width="12" height="3" fill="#1A4A4A"/></svg>`,
       svg: (props: any) => `
@@ -42,9 +42,9 @@ export const componentLibrary: ComponentLibrary = {
           
           ${[...Array(14)].map((_, i) => `
             <g>
-              <rect x="80" y="${120 - (i * 18)}" width="20" height="10" fill="#000000" stroke="#333"/>
-              <text x="75" y="${128 - (i * 18)}" text-anchor="end" font-size="10" fill="white" font-weight="bold">D${13-i}</text>
-              <circle cx="90" cy="${125 - (i * 18)}" r="3" fill="#FFD700" class="pin-connector" data-pin="D${13-i}"/>
+              <rect x="80" y="${-114 + (i * 18)}" width="20" height="10" fill="#000000" stroke="#333"/>
+              <text x="75" y="${-106 + (i * 18)}" text-anchor="end" font-size="10" fill="white" font-weight="bold">D${13-i}</text>
+              <circle cx="90" cy="${-109 + (i * 18)}" r="3" fill="#FFD700" class="pin-connector" data-pin="D${13-i}"/>
             </g>
           `).join('')}
 
@@ -145,7 +145,7 @@ export const componentLibrary: ComponentLibrary = {
     led: {
       name: 'LED',
       width: 65,
-      height: 60,
+      height: 75,
       pins: {
         main: ['anode', 'cathode']
       },
@@ -179,7 +179,7 @@ export const componentLibrary: ComponentLibrary = {
           <circle cx="32.5" cy="60" r="3" fill="#FFD700" class="pin-connector" data-pin="cathode"/>
           <text x="42.5" y="60" font-size="10" fill="#000">−</text>
           
-          <text x="32.5" y="75" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">${color.toUpperCase()} LED</text>
+          <text x="32.5" y="75" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">${(props.color || '').toUpperCase()} LED</text>
         </g>
       `}
     },
@@ -193,8 +193,8 @@ export const componentLibrary: ComponentLibrary = {
         main: ['positive', 'negative']
       },
       pinPositions: {
-        'positive': { x: 18, y: 0 },
-        'negative': { x: 42, y: 0 }
+        'positive': { x: 12, y: 0 },
+        'negative': { x: 48, y: 0 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="10" height="8" fill="#303030"/><rect x="16" y="10" width="2" height="4" fill="#303030"/></svg>`,
       svg: (props: any) => `
@@ -205,13 +205,13 @@ export const componentLibrary: ComponentLibrary = {
           <rect x="5" y="15" width="50" height="30" fill="#FFB300"/>
           <text x="30" y="35" text-anchor="middle" font-size="20" fill="#000" font-weight="bold">9V</text>
           
-          <rect x="8" y="0" width="15" height="10" fill="#FF0000"/>
-          <circle cx="18" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="positive"/>
-          <text x="18" y="-5" text-anchor="middle" font-size="12" fill="#FF0000" font-weight="bold">+</text>
+          <rect x="5" y="0" width="15" height="10" fill="#FF0000"/>
+          <circle cx="12" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="positive"/>
+          <text x="12" y="-5" text-anchor="middle" font-size="12" fill="#FF0000" font-weight="bold">+</text>
           
-          <rect x="35" y="0" width="15" height="10" fill="#000000"/>
-          <circle cx="42" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="negative"/>
-          <text x="42" y="-5" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">−</text>
+          <rect x="40" y="0" width="15" height="10" fill="#000000"/>
+          <circle cx="48" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="negative"/>
+          <text x="48" y="-5" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">−</text>
           
           <text x="30" y="120" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">9V Battery</text>
         </g>
@@ -222,7 +222,7 @@ export const componentLibrary: ComponentLibrary = {
     resistor: {
       name: 'Resistor',
       width: 80,
-      height: 40,
+      height: 45,
       pins: {
         main: ['1', '2']
       },
