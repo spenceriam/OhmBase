@@ -6,7 +6,6 @@ import { cn } from '@/lib/utils';
 import { componentLibrary } from '@/lib/component-library';
 import { SvgWrapper } from './svg-wrapper';
 
-
 interface CanvasProps {
   components: CanvasComponent[];
   connections: Wire[];
@@ -30,7 +29,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 }, ref) => {
   const internalSvgRef = useRef<SVGSVGElement>(null);
   const svgRef = (ref as React.RefObject<SVGSVGElement>) || internalSvgRef;
-  const [viewBox, setViewBox] = useState({ x: 0, y: 0, w: 2000, h: 1600 });
+  const [viewBox, setViewBox] = useState({ x: -200, y: -200, w: 1200, h: 1000 });
   const [isDraggingComponent, setIsDraggingComponent] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
@@ -238,7 +237,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedComponentId, onDeleteComponent]);
 
-  const zoom = viewBox.w / 2000;
+  const zoom = viewBox.w / 1200;
 
   return (
     <div className="flex-1 w-full h-full bg-white touch-none" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
@@ -255,6 +254,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
+        preserveAspectRatio="xMidYMid meet"
       >
         <g id="connections">
           {connections.map((wire, i) => {
@@ -323,6 +323,10 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         </g>
       </svg>
       <style jsx>{`
+        svg {
+          border: 1px solid #e5e7eb;
+          background-color: #ffffff;
+        }
         @keyframes fade-in {
           to {
             opacity: 1;

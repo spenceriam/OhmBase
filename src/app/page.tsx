@@ -97,49 +97,33 @@ export default function Home() {
 
     const newComponents: CanvasComponent[] = [];
     
-    const boardData = schematic.components.find(c => c.type.startsWith('boards/'));
-    if (boardData) {
-      const [category, id] = boardData.type.split('/');
-      const spec = componentLibrary[category as keyof typeof componentLibrary][id];
-      const newBoard: CanvasComponent = {
-        instanceId: boardData.id,
-        libraryComponentId: boardData.type,
-        x: boardData.position.x,
-        y: boardData.position.y,
-        width: spec.width,
-        height: spec.height,
-        name: spec.name,
-        rotation: boardData.rotation || 0,
-        color: boardData.properties?.color,
-        value: boardData.properties?.value,
-      };
-      newComponents.push(newBoard);
-      setComponents([newBoard]);
+    schematic.components.forEach(compData => {
+        const [category, id] = compData.type.split('/');
+        const spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
+        if (spec) {
+            newComponents.push({
+                instanceId: compData.id,
+                libraryComponentId: compData.type,
+                x: compData.position.x,
+                y: compData.position.y,
+                width: spec.width,
+                height: spec.height,
+                name: spec.name,
+                rotation: compData.rotation || 0,
+                color: compData.properties?.color,
+                value: compData.properties?.value,
+            });
+        }
+    });
+
+    // Animate component rendering
+    for (let i = 0; i < newComponents.length; i++) {
+        await new Promise(resolve => setTimeout(resolve, 100));
+        setComponents(prev => [...prev, newComponents[i]]);
     }
 
-    const otherComponentsData = schematic.components.filter(c => !c.type.startsWith('boards/'));
-    for (let i = 0; i < otherComponentsData.length; i++) {
-      await new Promise(resolve => setTimeout(resolve, 100));
-      const compData = otherComponentsData[i];
-      const [category, id] = compData.type.split('/');
-      const spec = componentLibrary[category as keyof typeof componentLibrary][id];
-      const newComp: CanvasComponent = {
-        instanceId: compData.id,
-        libraryComponentId: compData.type,
-        x: compData.position.x,
-        y: compData.position.y,
-        width: spec.width,
-        height: spec.height,
-        name: spec.name,
-        rotation: compData.rotation || 0,
-        color: compData.properties?.color,
-        value: compData.properties?.value,
-      };
-      newComponents.push(newComp);
-      setComponents(prev => [...prev, newComp]);
-    }
-
-    await new Promise(resolve => setTimeout(resolve, otherComponentsData.length * 100));
+    // Wait for components to render, then set connections
+    await new Promise(resolve => setTimeout(resolve, newComponents.length * 100));
     setConnections(schematic.connections.map(c => ({
       id: c.id,
       startComponentId: c.from.componentId,
@@ -155,26 +139,40 @@ export default function Home() {
 
   const saveProject = React.useCallback(() => {
     try {
-      localStorage.setItem('arduinomatic_project', JSON.stringify(projectState));
-      showStatus('Project Saved', 'success');
+      const projectJson = JSON.stringify(projectState, null, 2);
+      const blob = new Blob([projectJson], { type: 'application/json' });
+      const link = document.createElement('a');
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+      link.download = `arduinomatic-backup-${timestamp}.json`;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+      URL.revokeObjectURL(link.href);
+      showStatus('Project exported', 'export');
     } catch (e) {
-      showStatus('Could not save project.', 'error');
+      showStatus('Could not export project.', 'error');
     }
   }, [projectState, showStatus]);
 
   const loadProject = React.useCallback((state: any) => {
-    if (state && typeof state === 'object') {
-        if (Array.isArray(state.components)) {
-            setComponents(state.components);
+    if (state && typeof state === 'object' && state.schematic) {
+        if (Array.isArray(state.schematic.components)) {
+            setComponents(state.schematic.components);
         }
-        if (Array.isArray(state.connections)) {
-            setConnections(state.connections);
+        if (Array.isArray(state.schematic.connections)) {
+            setConnections(state.schematic.connections);
         }
         setSelectedComponentId(null);
+        showStatus('Project restored', 'import');
+    } else if (state && Array.isArray(state.components)) { // For legacy format
+        setComponents(state.components);
+        setConnections(state.connections || []);
+        setSelectedComponentId(null);
+        showStatus('Legacy project restored', 'import');
     } else {
         showStatus('Invalid project file format.', 'error');
     }
   }, [showStatus]);
+
 
   const downloadProjectAsPNG = React.useCallback(() => {
     if (!svgRef.current) {
@@ -233,7 +231,7 @@ export default function Home() {
     input.onchange = (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {
-        if (!confirm('Restoring from a file will replace your current schematic. Continue?')) {
+        if (components.length > 0 && !confirm('Restoring from a file will replace your current schematic. Continue?')) {
           return;
         }
         const reader = new FileReader();
@@ -241,7 +239,6 @@ export default function Home() {
           try {
             const state = JSON.parse(ev.target?.result as string);
             loadProject(state);
-            showStatus('Project imported and restored', 'import');
           } catch (err) {
             showStatus('Invalid JSON backup file.', 'error');
           }
@@ -250,7 +247,7 @@ export default function Home() {
       }
     };
     input.click();
-  }, [loadProject, showStatus]);
+  }, [loadProject, showStatus, components.length]);
   
   React.useEffect(() => {
     const handleResize = () => {
@@ -263,14 +260,8 @@ export default function Home() {
     window.addEventListener('resize', handleResize);
     handleResize();
     
-    try {
-      const savedProject = localStorage.getItem('arduinomatic_project');
-      if(savedProject) {
-        loadProject(JSON.parse(savedProject));
-      }
-    } catch (e) {
-      // ignore errors on initial load
-    }
+    // Auto-save is handled by the Save button for now.
+    // Future: implement auto-save to localStorage.
     
     return () => window.removeEventListener('resize', handleResize);
   }, [loadProject]);

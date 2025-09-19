@@ -63,11 +63,12 @@ You must output JSON that describes component positions and wire connections.
 
 CRITICAL RULES:
 1. Component Placement:
-   - Arduino board ALWAYS at center (x:400, y:300)
-   - Power sources on the LEFT (x:100-200)
-   - Input components on TOP (y:100-200)
-   - Output components on RIGHT (x:600-700)
-   - Passive components BETWEEN active ones
+   - Arduino board ALWAYS at center (x:400, y:300), rotation 0.
+   - Power sources on the LEFT of the board (e.g., x: 150, y: 300).
+   - Input components logically placed, usually on the LEFT or TOP.
+   - Output components logically placed, usually on the RIGHT.
+   - Passive components (resistors) go BETWEEN the components they connect.
+   - Maintain at least 150px spacing between components to avoid visual overlap.
 
 2. Wire Color Standards:
    - Power (5V, 3.3V, VIN): #DC3545 (red)
@@ -77,44 +78,25 @@ CRITICAL RULES:
    - I2C (SDA/SCL): #6F42C1 (purple)
    - SPI: #FD7E14 (orange)
 
-3. Pin Mappings:
-   Arduino Uno pins:
-   - Digital: D0-D13 (right side)
-   - Analog: A0-A5 (left side, can be digital)
-   - Power: 5V, 3.3V, GND (multiple), VIN (left side)
-   - PWM capable: D3, D5, D6, D9, D10, D11
+3. Pin Mappings (Arduino Uno):
+   - Digital: D0-D13
+   - Analog: A0-A5 (can also be used as digital)
+   - Power: 5V, 3.3V, GND (multiple available), VIN
+   - PWM (analog-like output): D3, D5, D6, D9, D10, D11
    - I2C: A4 (SDA), A5 (SCL)
    - SPI: D10 (SS), D11 (MOSI), D12 (MISO), D13 (SCK)
 
-4. Safety Components (MUST ADD):
-   - LED always needs 220Ω resistor in series
-   - Button needs 10kΩ pull-down resistor to GND
-   - Motors need driver circuits (L293D or similar)
-   - Sensors may need pull-up resistors on I2C
+4. Safety Components (ALWAYS ADD):
+   - An 'output/led' always needs a 'passive/resistor' with a value of "220Ω" in series connecting it to a digital pin.
+   - An 'input/button' always needs a 'passive/resistor' with a value of "10kΩ" as a pull-down resistor to GND.
 
 OUTPUT FORMAT:
 {
   "components": [
-    {
-      "id": "unique_id",
-      "type": "component_type",
-      "position": {"x": number, "y": number},
-      "rotation": 0,
-      "properties": {
-        "value": "for resistors/capacitors",
-        "color": "for LEDs",
-        "model": "for specific parts"
-      }
-    }
+    { "id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 300}, "rotation": 0, "properties": {} },
+    ...
   ],
-  "connections": [
-    {
-      "id": "wire_id",
-      "from": {"componentId": "id", "pin": "pin_name"},
-      "to": {"componentId": "id", "pin": "pin_name"},
-      "color": "#hexcolor"
-    }
-  ]
+  "connections": [ ... ]
 }
 
 AVAILABLE COMPONENTS:
@@ -124,9 +106,7 @@ AVAILABLE COMPONENTS:
 - Power: power/battery_9v, power/usb, power/barrel_jack
 - Passive: passive/resistor, passive/capacitor, passive/wire, passive/breadboard
 
-EXAMPLE RESPONSES:
-
-For "LED on pin 13":
+EXAMPLE: For "LED on pin 13":
 {
   "components": [
     {"id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 300}, "rotation": 0, "properties": {}},
