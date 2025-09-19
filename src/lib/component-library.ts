@@ -150,44 +150,42 @@ export const componentLibrary: ComponentLibrary = {
   output: {
     led: {
       name: 'LED',
-      width: 65,
-      height: 75,
+      width: 50,
+      height: 60,
       pins: {
         main: ['anode', 'cathode']
       },
       pinPositions: {
-        'anode': { x: 32.5, y: 0 },
-        'cathode': { x: 32.5, y: 60 }
+        'anode': { x: 0, y: -30 },
+        'cathode': { x: 0, y: 30 }
       },
       colors: ['#DC3545', '#28A745', '#0066CC', '#FD7E14', '#FFFFFF'],
       defaultColor: '#DC3545',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FF0000" opacity="0.8"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
-      svg: (props: any) => {
-        const color = props.color || '#DC3545';
-        return `
+      svg: (props: any) => `
         <g id="${props.id}" transform="translate(${props.x}, ${props.y})" data-type="led">
-          <circle cx="32.5" cy="30" r="25" fill="${color}" opacity="0.2"/>
-          <path d="M 17.5,15 L 47.5,15 L 32.5,45 Z" 
-                fill="${color}" fill-opacity="0.8" 
+          <path d="M -15,-15 L 15,-15 L 0,15 Z"
+                fill="${props?.color || 'red'}" fill-opacity="0.7"
                 stroke="#000000" stroke-width="2"/>
-          
-          <line x1="17.5" y1="45" x2="47.5" y2="45" 
+          <line x1="-15" y1="15" x2="15" y2="15"
                 stroke="#000000" stroke-width="3"/>
-          
-          <path d="M 52.5,20 L 62.5,10 M 52.5,30 L 64.5,30 M 52.5,40 L 62.5,50" 
-                stroke="${color}" stroke-width="2" opacity="0.6"/>
-          
-          <line x1="32.5" y1="15" x2="32.5" y2="0" stroke="#000000" stroke-width="2"/>
-          <circle cx="32.5" cy="0" r="3" fill="#FFD700" class="pin-connector" data-pin="anode"/>
-          <text x="42.5" y="0" font-size="10" fill="#000">+</text>
-          
-          <line x1="32.5" y1="45" x2="32.5" y2="60" stroke="#000000" stroke-width="2"/>
-          <circle cx="32.5" cy="60" r="3" fill="#FFD700" class="pin-connector" data-pin="cathode"/>
-          <text x="42.5" y="60" font-size="10" fill="#000">−</text>
-          
-          <text x="32.5" y="75" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">${(props.color || '').toUpperCase()} LED</text>
+          <g stroke="${props?.color || 'red'}" stroke-width="1.5" fill="none">
+            <path d="M 18,-10 L 28,-20 M 23,-20 L 28,-20 L 28,-15"/>
+            <path d="M 18,0 L 28,-10 M 23,-10 L 28,-10 L 28,-5"/>
+          </g>
+          <circle cx="0" cy="0" r="25" fill="${props?.color || 'red'}" opacity="0.15"/>
+          <line x1="0" y1="-15" x2="0" y2="-30" stroke="#808080" stroke-width="2"/>
+          <circle cx="0" cy="-30" r="3" fill="#FFD700" class="pin-connector" data-pin="anode"/>
+          <text x="8" y="-28" font-size="8" fill="#000">+</text>
+          <line x1="0" y1="15" x2="0" y2="30" stroke="#808080" stroke-width="2"/>
+          <circle cx="0" cy="30" r="3" fill="#FFD700" class="pin-connector" data-pin="cathode"/>
+          <text x="8" y="32" font-size="8" fill="#000">-</text>
+          <text x="0" y="-40" text-anchor="middle" font-size="10" fill="#000" font-weight="bold">
+            ${props?.color?.toUpperCase() || 'RED'} LED
+          </text>
+          <text x="0" y="45" text-anchor="middle" font-size="8" fill="#666">LED${props.id.replace(/\D/g, '')}</text>
         </g>
-      `}
+      `
     },
   },
   power: {
