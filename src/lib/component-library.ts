@@ -28,9 +28,15 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
+        console.log("[ARDUINO] Render called with x:", props.x, "y:", props.y, "id:", props.id);
+        console.log("[ARDUINO] Type of x:", typeof props.x, "Type of y:", typeof props.y);
+
+        const posX = typeof props.x === 'object' ? props.x.x : props.x;
+        const posY = typeof props.y === 'object' ? props.x.y : props.y;
+
+        console.log("[ARDUINO] Using posX:", posX, "posY:", posY);
+        
         const id = props.id || 'arduino_uno';
-        const x = props.x || 0;
-        const y = props.y || 0;
         
         let digitalPins = '';
         for (let i = 0; i < 14; i++) {
@@ -46,7 +52,7 @@ export const componentLibrary: ComponentLibrary = {
         for (let i = 0; i < 6; i++) {
           const pinY = 50 + (i * 20);
           analogPins += `
-            <rect x="-110" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
+            <rect x="-100" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
             <circle cx="-102" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
             <text x="-95" y="${pinY + 7}" text-anchor="start" font-size="8" fill="white">A${i}</text>
           `;

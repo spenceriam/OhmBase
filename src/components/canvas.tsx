@@ -318,6 +318,10 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         
         <g id="components">
             {components.map((component, index) => {
+              console.log("[RENDER] Component type:", component.libraryComponentId);
+              console.log("[RENDER] Component position:", component.x, component.y);
+              console.log("[RENDER] Full component object:", component);
+
               if (!component || !component.libraryComponentId) {
                 console.warn('Skipping rendering of invalid component data:', component);
                 return null;
@@ -361,13 +365,62 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 }
               }
               
+              const libComponentFound = !!spec;
+              console.log("[RENDER] Library component found:", libComponentFound);
+
               if(!spec) {
                 console.warn(`Component spec not found for ${component.libraryComponentId}.`);
                 return null;
               }
-
-              const svgString = typeof spec.svg === 'function' ? spec.svg({ color: component.color, value: component.value, id: component.instanceId }) : spec.svg;
               
+              if (spec && typeof spec.svg === 'function') {
+                  console.log("[RENDER] Calling render with:", component.x, component.y, component.instanceId);
+                  const svgString = spec.svg({ x: component.x, y: component.y, id: component.instanceId, color: component.color, value: component.value });
+                  console.log("[RENDER] SVG result length:", svgString ? svgString.length : 'null');
+                  console.log("[RENDER] First 200 chars of SVG:", svgString ? svgString.substring(0, 200) : 'null');
+
+                  return (
+                    <g
+                      key={component.instanceId}
+                      transform={`translate(${component.x}, ${component.y})`}
+                      onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
+                      className="component"
+                      style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
+                    >
+                      <SvgWrapper
+                        svgString={svgString}
+                        width={component.width}
+                        height={component.height}
+                      />
+                       {Array.from(Object.keys(spec.pinPositions)).map(pinId => (
+                          <circle
+                              key={pinId}
+                              className="pin-connector"
+                              cx={spec.pinPositions[pinId].x}
+                              cy={spec.pinPositions[pinId].y}
+                              r={4 / zoom}
+                              fill="transparent"
+                          />
+                      ))}
+                       {selectedComponentId === component.instanceId && (
+                        <rect
+                          x={-component.width/2 - (5/zoom)}
+                          y={-component.height/2 - (5/zoom)}
+                          width={component.width + (10/zoom)}
+                          height={component.height + (10/zoom)}
+                          fill="none"
+                          stroke="hsl(var(--primary))"
+                          strokeWidth={2 / zoom}
+                          rx="4"
+                        />
+                      )}
+                    </g>
+                  );
+              }
+              
+              // Fallback for non-functional SVG strings
+              const svgString = spec.svg as string;
+
               return (
                 <g
                   key={component.instanceId}
