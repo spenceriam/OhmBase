@@ -224,11 +224,11 @@ export const componentLibrary: ComponentLibrary = {
       width: 80,
       height: 45,
       pins: {
-        main: ['1', '2']
+        main: ['pin1', 'pin2']
       },
       pinPositions: {
-        '1': { x: 0, y: 20 },
-        '2': { x: 80, y: 20 }
+        'pin1': { x: 0, y: 20 },
+        'pin2': { x: 80, y: 20 }
       },
       values: ['220Ω', '1kΩ', '10kΩ'],
       defaultValue: '220Ω',
@@ -246,8 +246,8 @@ export const componentLibrary: ComponentLibrary = {
           
           <line x1="65" y1="20" x2="80" y2="20" stroke="#000000" stroke-width="2"/>
           
-          <circle cx="0" cy="20" r="3" fill="#FFD700" class="pin-connector" data-pin="1"/>
-          <circle cx="80" cy="20" r="3" fill="#FFD700" class="pin-connector" data-pin="2"/>
+          <circle cx="0" cy="20" r="3" fill="#FFD700" class="pin-connector" data-pin="pin1"/>
+          <circle cx="80" cy="20" r="3" fill="#FFD700" class="pin-connector" data-pin="pin2"/>
           
           <text x="40" y="5" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">RESISTOR</text>
           <text x="40" y="45" text-anchor="middle" font-size="10" fill="#000">${props.value || '220Ω'}</text>
