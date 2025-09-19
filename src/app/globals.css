@@ -4,9 +4,9 @@
 
 @layer base {
   :root {
-    --background: 210 17% 98%;
+    --background: 47 58% 89%;
     --foreground: 210 10% 15%;
-    --card: 210 17% 98%;
+    --card: 47 58% 89%;
     --card-foreground: 210 10% 15%;
     --popover: 210 17% 98%;
     --popover-foreground: 210 10% 15%;
@@ -20,7 +20,7 @@
     --accent-foreground: 210 10% 15%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 210 14% 89%;
+    --border: 0 0% 83%;
     --input: 210 14% 89%;
     --ring: 210 8% 31%;
     --chart-1: 12 76% 61%;
@@ -31,9 +31,9 @@
     --radius: 0.5rem;
   }
   .dark {
-    --background: 210 17% 98%;
+    --background: 47 58% 89%;
     --foreground: 210 10% 15%;
-    --card: 210 17% 98%;
+    --card: 47 58% 89%;
     --card-foreground: 210 10% 15%;
     --popover: 210 17% 98%;
     --popover-foreground: 210 10% 15%;
@@ -47,7 +47,7 @@
     --accent-foreground: 210 10% 15%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 210 14% 89%;
+    --border: 0 0% 83%;
     --input: 210 14% 89%;
     --ring: 210 8% 31%;
     --chart-1: 220 70% 50%;

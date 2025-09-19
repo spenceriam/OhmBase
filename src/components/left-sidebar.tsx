@@ -37,7 +37,7 @@ export default function LeftSidebar() {
   const categories = Object.keys(componentLibrary) as ComponentCategory[];
 
   return (
-    <aside className="col-start-1 row-start-2 border-r border-border p-2 flex flex-col gap-4 bg-card">
+    <aside className="col-start-1 row-start-2 border-r border-border p-4 flex flex-col gap-4 bg-card">
       <h2 className="font-headline text-lg font-bold px-2 pt-2 text-foreground">Components</h2>
       <ScrollArea className="flex-grow">
         <Accordion type="multiple" defaultValue={categories} className="w-full">

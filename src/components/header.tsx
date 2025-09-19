@@ -14,7 +14,7 @@ interface HeaderProps {
 
 export default function Header({ openProjectModal, downloadProjectAsPNG, children }: HeaderProps) {
   return (
-    <header className="col-span-full row-start-1 flex items-center justify-between px-4 border-b border-borderLight z-30 bg-headerBackground">
+    <header className="col-span-full row-start-1 flex items-center justify-between px-4 border-b z-30 bg-background">
       <div className="flex items-center gap-3">
         {children}
         <Bot className="text-primary size-7" />
