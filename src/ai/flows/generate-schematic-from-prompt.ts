@@ -62,7 +62,23 @@ const prompt = ai.definePrompt({
   name: 'generateSchematicPrompt',
   input: {schema: GenerateSchematicInputSchema},
   output: {schema: GenerateSchematicOutputSchema},
-  prompt: `You are an Arduino schematic generator. Generate JSON for circuit schematics based on user prompts.
+  prompt: `You are an Arduino schematic generator. Generate JSON with PROPER SPACING.
+
+CRITICAL POSITIONING RULES:
+- Canvas is 1600x900 pixels
+- Arduino UNO: Always at x:600, y:450 (center-left)
+- Battery/Power: x:200, y:450 (far left)
+- Resistors: x:900, y:varies (right of Arduino)
+- LEDs: x:1100, y:varies (far right)
+- Buttons: x:600, y:200 (above Arduino)
+
+MINIMUM SPACING:
+- Components must be at least 200px apart horizontally
+- Components must be at least 150px apart vertically
+- No overlapping ever
+
+LAYOUT FLOW:
+Power Source (x:200) -> Arduino (x:600) -> Resistors (x:900) -> Outputs (x:1100+)
 
 IMPORTANT COMPONENT TYPES (use exactly these type names):
 - arduino_uno: Arduino UNO board
@@ -79,13 +95,6 @@ PIN NAMES BY COMPONENT (CRITICAL: USE EXACTLY):
 - battery_9v: "positive", "negative"
 - button: "1", "2"
 - potentiometer: "VCC", "WIPER", "GND"
-
-COMPONENT PLACEMENT RULES:
-- Arduino at center (x: 600, y: 400)
-- Power sources on left (x: 200-300)
-- Input components on top (y: 200-300)
-- Output components on right (x: 800-1000)
-- Space components at least 150px apart.
 
 WIRE COLOR STANDARDS:
 - Power (5V, 3.3V, VIN): #DC3545 (red)
@@ -107,69 +116,62 @@ You are in CREATION MODE. The user wants a new schematic.
 - Create a brand new schematic from the user's description.
 {{/if}}
 
-EXAMPLE for "Arduino powered by 9V battery with LED on pin 13":
+EXAMPLE for "Arduino with LED on pin 13 and button on pin 2, powered by 9V battery":
 {
   "components": [
     {
-      "id": "U1",
-      "type": "arduino_uno",
-      "position": {"x": 600, "y": 400},
+      "id": "BAT1",
+      "type": "battery_9v",
+      "position": {"x": 200, "y": 450},
       "rotation": 0,
       "properties": {}
     },
     {
-      "id": "BAT1",
-      "type": "battery_9v",
-      "position": {"x": 300, "y": 400},
+      "id": "U1",
+      "type": "arduino_uno",
+      "position": {"x": 600, "y": 450},
+      "rotation": 0,
+      "properties": {}
+    },
+    {
+      "id": "BTN1",
+      "type": "button",
+      "position": {"x": 600, "y": 200},
       "rotation": 0,
       "properties": {}
     },
     {
       "id": "R1",
       "type": "resistor",
-      "position": {"x": 800, "y": 350},
+      "position": {"x": 900, "y": 400},
       "rotation": 0,
       "properties": {"value": "220Ω"}
     },
     {
+      "id": "R2",
+      "type": "resistor",
+      "position": {"x": 750, "y": 200},
+      "rotation": 0,
+      "properties": {"value": "10kΩ"}
+    },
+    {
       "id": "LED1",
       "type": "led",
-      "position": {"x": 950, "y": 350},
+      "position": {"x": 1100, "y": 400},
       "rotation": 0,
       "properties": {"color": "#DC3545"}
     }
   ],
   "connections": [
-    {
-      "id": "w-bat-vin",
-      "from": {"componentId": "BAT1", "pin": "positive"},
-      "to": {"componentId": "U1", "pin": "VIN"},
-      "color": "#DC3545"
-    },
-    {
-      "id": "w-bat-gnd",
-      "from": {"componentId": "BAT1", "pin": "negative"},
-      "to": {"componentId": "U1", "pin": "GND"},
-      "color": "#000000"
-    },
-    {
-      "id": "w-d13-r1",
-      "from": {"componentId": "U1", "pin": "D13"},
-      "to": {"componentId": "R1", "pin": "pin1"},
-      "color": "#0066CC"
-    },
-    {
-      "id": "w-r1-led1",
-      "from": {"componentId": "R1", "pin": "pin2"},
-      "to": {"componentId": "LED1", "pin": "anode"},
-      "color": "#0066CC"
-    },
-    {
-      "id": "w-led1-gnd",
-      "from": {"componentId": "LED1", "pin": "cathode"},
-      "to": {"componentId": "U1", "pin": "GND"},
-      "color": "#000000"
-    }
+    { "id": "w1", "from": {"componentId": "BAT1", "pin": "positive"}, "to": {"componentId": "U1", "pin": "VIN"}, "color": "#DC3545"},
+    { "id": "w2", "from": {"componentId": "BAT1", "pin": "negative"}, "to": {"componentId": "U1", "pin": "GND"}, "color": "#000000"},
+    { "id": "w3", "from": {"componentId": "U1", "pin": "D13"}, "to": {"componentId": "R1", "pin": "pin1"}, "color": "#0066CC"},
+    { "id": "w4", "from": {"componentId": "R1", "pin": "pin2"}, "to": {"componentId": "LED1", "pin": "anode"}, "color": "#0066CC"},
+    { "id": "w5", "from": {"componentId": "LED1", "pin": "cathode"}, "to": {"componentId": "U1", "pin": "GND"}, "color": "#000000"},
+    { "id": "w6", "from": {"componentId": "U1", "pin": "5V"}, "to": {"componentId": "BTN1", "pin": "1"}, "color": "#DC3545"},
+    { "id": "w7", "from": {"componentId": "BTN1", "pin": "2"}, "to": {"componentId": "U1", "pin": "D2"}, "color": "#0066CC"},
+    { "id": "w8", "from": {"componentId": "BTN1", "pin": "2"}, "to": {"componentId": "R2", "pin": "pin1"}, "color": "#0066CC"},
+    { "id": "w9", "from": {"componentId": "R2", "pin": "pin2"}, "to": {"componentId": "U1", "pin": "GND"}, "color": "#000000"}
   ]
 }
 
