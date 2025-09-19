@@ -119,16 +119,12 @@ export default function Home() {
         return;
     }
     
-    // Always clear and set, as the AI now returns the complete new state
-    setComponents([]);
-    setConnections([]);
-    setSelectedComponentId(null);
-
     const { components: positionedComponents, connections: positionedConnections } = applyLayout(schematic);
     
     console.log('[DEBUG] Final components after layout:', positionedComponents);
     setComponents(positionedComponents);
     setConnections(positionedConnections);
+    setSelectedComponentId(null);
     
     showStatus(hasComponents ? 'Schematic updated!' : 'Schematic generated!', 'success');
   };
@@ -217,6 +213,7 @@ export default function Home() {
         positionGroup(groups.other, currentX);
     }
 
+    // This was the bug: The function was not returning the modified components.
     return componentsToLayout;
   };
   
@@ -246,13 +243,11 @@ export default function Home() {
   }
 
   const getSpec = (type: string): { spec: any; type: string } | null => {
-      // Direct match (e.g., "boards/arduino_uno")
       const [category, id] = type.split('/');
       if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
         return { spec: componentLibrary[category as keyof typeof componentLibrary][id], type };
       }
 
-      // Find by id across all categories (e.g., "battery_9v")
       for (const cat of Object.keys(componentLibrary)) {
         if (componentLibrary[cat as keyof typeof componentLibrary][type]) {
           const fullType = `${cat}/${type}`;
