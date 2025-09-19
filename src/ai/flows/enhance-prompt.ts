@@ -78,7 +78,7 @@ Return ONLY the enhanced prompt text, no explanations or preamble.`;
 const prompt = ai.definePrompt({
   name: 'enhancePrompt',
   input: {schema: EnhancePromptInputSchema},
-  output: {format: 'text'},
+  output: {schema: EnhancePromptOutputSchema},
   prompt: enhancementSystemPrompt,
   config: {
       temperature: 0.3,
@@ -92,7 +92,7 @@ const enhancePromptFlow = ai.defineFlow(
     outputSchema: EnhancePromptOutputSchema,
   },
   async input => {
-    const {text} = await prompt(input);
-    return text;
+    const {output} = await prompt(input);
+    return output!;
   }
 );
