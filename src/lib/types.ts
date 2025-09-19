@@ -9,6 +9,7 @@ export interface ComponentSpec {
   pins: Record<string, string[]>;
   pinPositions: Record<string, { x: number; y: number }>;
   svg: string | ((props: any) => string);
+  paletteSvg?: string;
   requiresResistor?: boolean;
   defaultResistor?: string;
   colors?: string[];

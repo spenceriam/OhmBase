@@ -21,47 +21,56 @@ export const componentLibrary: ComponentLibrary = {
         special: ['AREF', 'RESET']
       },
       pinPositions: {
-        'D0': { x: 180, y: 244 }, 'D1': { x: 180, y: 226 }, 'D2': { x: 180, y: 208 }, 'D3': { x: 180, y: 190 }, 'D4': { x: 180, y: 172 }, 'D5': { x: 180, y: 154 }, 'D6': { x: 180, y: 136 }, 'D7': { x: 180, y: 118 },
-        'D8': { x: 180, y: 100 }, 'D9': { x: 180, y: 82 }, 'D10': { x: 180, y: 64 }, 'D11': { x: 180, y: 46 }, 'D12': { x: 180, y: 28 }, 'D13': { x: 180, y: 10 },
-        'A0': { x: 0, y: 170 }, 'A1': { x: 0, y: 188 }, 'A2': { x: 0, y: 206 }, 'A3': { x: 0, y: 224 }, 'A4': { x: 0, y: 242 }, 'A5': { x: 0, y: 260 },
-        '5V': { x: 0, y: 112 }, '3.3V': { x: 0, y: 130 }, 'GND': { x: 0, y: 148 }, 'VIN': { x: 0, y: 94 }
+        'D0': { x: 170, y: 118 }, 'D1': { x: 170, y: 100 }, 'D2': { x: 170, y: 82 }, 'D3': { x: 170, y: 64 }, 'D4': { x: 170, y: 46 }, 'D5': { x: 170, y: 28 }, 'D6': { x: 170, y: 10 },
+        'D7': { x: 170, y: -8 }, 'D8': { x: 170, y: -26 }, 'D9': { x: 170, y: -44 }, 'D10': { x: 170, y: -62 }, 'D11': { x: 170, y: -80 }, 'D12': { x: 170, y: -98 }, 'D13': { x: 170, y: -116 },
+        'A0': { x: 10, y: 44 }, 'A1': { x: 10, y: 62 }, 'A2': { x: 10, y: 80 }, 'A3': { x: 10, y: 98 }, 'A4': { x: 10, y: 116 }, 'A5': { x: 10, y: 134 },
+        '5V': { x: 10, y: -16 }, '3.3V': { x: 10, y: 2 }, 'GND': { x: 10, y: 20 }, 'VIN': { x: 10, y: -34 }
       },
-       svg: `<g class="component">
-        <rect x="0" y="0" width="180" height="260" 
-              fill="#2C5F7C" stroke="#1A3A4A" stroke-width="2" rx="8"/>
-        <rect x="0" y="0" width="40" height="50" 
-              fill="#C0C0C0" stroke="#808080"/>
-        <rect x="0" y="60" width="30" height="30" 
-              fill="#000000" rx="4"/>
-        <text x="90" y="30" text-anchor="middle" 
-              font-family="Arial" font-size="16" fill="white">Arduino</text>
-        <text x="90" y="50" text-anchor="middle" 
-              font-family="Arial" font-size="20" font-weight="bold" fill="white">UNO</text>
+      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="#495057">
+        <rect x="4" y="6" width="16" height="12" rx="2" fill="#E9ECEF" stroke="#495057"/>
+        <rect x="6" y="8" width="12" height="4" fill="#495057"/>
+        <circle cx="8" cy="15" r="1" fill="#495057"/>
+        <circle cx="12" cy="15" r="1" fill="#495057"/>
+        <circle cx="16" cy="15" r="1" fill="#495057"/>
+      </svg>`,
+       svg: (props) => `<g id="${props.id}" transform="translate(${props.x || 0}, ${props.y || 0})" class="component">
+        <rect x="-90" y="-130" width="180" height="260" 
+              fill="#F8F9FA" stroke="#DEE2E6" stroke-width="2" rx="8"/>
+        
+        <rect x="-90" y="-130" width="40" height="50" 
+              fill="#ADB5BD" stroke="#6C757D"/>
+        
+        <rect x="-90" y="-70" width="30" height="30" 
+              fill="#212529" rx="4"/>
+        
+        <text x="0" y="-100" text-anchor="middle" 
+              font-family="sans-serif" font-size="16" fill="#212529">Arduino</text>
+        <text x="0" y="-80" text-anchor="middle" 
+              font-family="sans-serif" font-size="20" font-weight="bold" fill="#212529">UNO</text>
+        
         ${[...Array(14)].map((_, i) => `
-          <rect x="160" y="${10 + i * 18}" width="20" height="8" fill="#1A1A1A"/>
-          <text x="155" y="${15 + i * 18}" text-anchor="end" font-size="8" fill="white">D${13-i}</text>
-          <circle cx="170" cy="${14 + i * 18}" r="3" fill="#C0C0C0" class="pin" data-pin="D${13-i}"/>
+          <rect x="70" y="${-120 + i * 18}" width="20" height="8" fill="#E9ECEF"/>
+          <text x="65" y="${-115 + i * 18}" text-anchor="end" font-size="8" fill="#6C757D">D${i}</text>
+          <circle cx="80" cy="${-116 + i * 18}" r="3" fill="white" stroke="#ADB5BD" class="pin" data-pin="D${i}"/>
         `).join('')}
+        
         ${[...Array(6)].map((_, i) => `
-          <rect x="0" y="${170 + i * 18}" width="20" height="8" fill="#1A1A1A"/>
-          <text x="25" y="${175 + i * 18}" text-anchor="start" font-size="8" fill="white">A${i}</text>
-          <circle cx="10" cy="${174 + i * 18}" r="3" fill="#C0C0C0" class="pin" data-pin="A${i}"/>
+          <rect x="-90" y="${40 + i * 18}" width="20" height="8" fill="#E9ECEF"/>
+          <text x="-65" y="${45 + i * 18}" text-anchor="start" font-size="8" fill="#6C757D">A${i}</text>
+          <circle cx="-80" cy="${44 + i * 18}" r="3" fill="white" stroke="#ADB5BD" class="pin" data-pin="A${i}"/>
         `).join('')}
-        <rect x="0" y="112" width="20" height="8" fill="#1A1A1A"/>
-        <text x="25" y="117" text-anchor="start" font-size="8" fill="white">5V</text>
-        <circle cx="10" cy="116" r="3" fill="#C0C0C0" class="pin" data-pin="5V"/>
+
+        <text x="-65" y="-31" text-anchor="start" font-size="8" fill="#6C757D">VIN</text>
+        <circle cx="-80" cy="-34" r="3" fill="white" stroke="#ADB5BD" class="pin" data-pin="VIN"/>
+
+        <text x="-65" y="-13" text-anchor="start" font-size="8" fill="#6C757D">5V</text>
+        <circle cx="-80" cy="-16" r="3" fill="white" stroke="#ADB5BD" class="pin" data-pin="5V"/>
         
-        <rect x="0" y="130" width="20" height="8" fill="#1A1A1A"/>
-        <text x="25" y="135" text-anchor="start" font-size="8" fill="white">3.3V</text>
-        <circle cx="10" cy="134" r="3" fill="#C0C0C0" class="pin" data-pin="3.3V"/>
+        <text x="-65" y="5" text-anchor="start" font-size="8" fill="#6C757D">3.3V</text>
+        <circle cx="-80" cy="2" r="3" fill="white" stroke="#ADB5BD" class="pin" data-pin="3.3V"/>
         
-        <rect x="0" y="148" width="20" height="8" fill="#1A1A1A"/>
-        <text x="25" y="153" text-anchor="start" font-size="8" fill="white">GND</text>
-        <circle cx="10" cy="152" r="3" fill="#C0C0C0" class="pin" data-pin="GND"/>
-        
-        <rect x="0" y="94" width="20" height="8" fill="#1A1A1A"/>
-        <text x="25" y="99" text-anchor="start" font-size="8" fill="white">VIN</text>
-        <circle cx="10" cy="98" r="3" fill="#C0C0C0" class="pin" data-pin="VIN"/>
+        <text x="-65" y="23" text-anchor="start" font-size="8" fill="#6C757D">GND</text>
+        <circle cx="-80" cy="20" r="3" fill="white" stroke="#ADB5BD" class="pin" data-pin="GND"/>
       </g>`
     },
   },
@@ -79,20 +88,28 @@ export const componentLibrary: ComponentLibrary = {
         '3': {x: 30, y: -10},
         '4': {x: 30, y: 10}
       },
-      svg: (props: { id: string }) => `
-      <g class="component">
+      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="8" height="8" rx="2" fill="#6C757D" stroke="#495057"/>
+        <circle cx="12" cy="12" r="3" fill="#E9ECEF"/>
+      </svg>`,
+      svg: (props) => `<g id="${props.id}" transform="translate(${props.x || 0}, ${props.y || 0})" class="component">
         <rect x="-20" y="-20" width="40" height="40" 
-              fill="#808080" stroke="#404040" stroke-width="2" rx="4"/>
-        <circle cx="0" cy="0" r="12" fill="#C0C0C0" stroke="#808080" stroke-width="1"/>
-        <circle cx="0" cy="0" r="8" fill="#E0E0E0"/>
-        <line x1="-20" y1="-10" x2="-30" y2="-10" stroke="#404040" stroke-width="2"/>
-        <circle cx="-30" cy="-10" r="2" fill="#C0C0C0" class="pin" data-pin="1"/>
-        <line x1="-20" y1="10" x2="-30" y2="10" stroke="#404040" stroke-width="2"/>
-        <circle cx="-30" cy="10" r="2" fill="#C0C0C0" class="pin" data-pin="2"/>
-        <line x1="20" y1="-10" x2="30" y2="-10" stroke="#404040" stroke-width="2"/>
-        <circle cx="30" cy="-10" r="2" fill="#C0C0C0" class="pin" data-pin="3"/>
-        <line x1="20" y1="10" x2="30" y2="10" stroke="#404040" stroke-width="2"/>
-        <circle cx="30" cy="10" r="2" fill="#C0C0C0" class="pin" data-pin="4"/>
+              fill="#F8F9FA" stroke="#DEE2E6" stroke-width="2" rx="4"/>
+        
+        <circle cx="0" cy="0" r="12" fill="#ADB5BD" stroke="#6C757D" stroke-width="1"/>
+        <circle cx="0" cy="0" r="8" fill="#E9ECEF"/>
+        
+        <line x1="-20" y1="-10" x2="-30" y2="-10" stroke="#495057" stroke-width="2"/>
+        <circle cx="-30" cy="-10" r="2" fill="white" stroke="#ADB5BD" class="pin" data-pin="1"/>
+        
+        <line x1="-20" y1="10" x2="-30" y2="10" stroke="#495057" stroke-width="2"/>
+        <circle cx="-30" cy="10" r="2" fill="white" stroke="#ADB5BD" class="pin" data-pin="2"/>
+        
+        <line x1="20" y1="-10" x2="30" y2="-10" stroke="#495057" stroke-width="2"/>
+        <circle cx="30" cy="-10" r="2" fill="white" stroke="#ADB5BD" class="pin" data-pin="3"/>
+        
+        <line x1="20" y1="10" x2="30" y2="10" stroke="#495057" stroke-width="2"/>
+        <circle cx="30" cy="10" r="2" fill="white" stroke="#ADB5BD" class="pin" data-pin="4"/>
       </g>`
     },
     potentiometer: {
@@ -107,9 +124,16 @@ export const componentLibrary: ComponentLibrary = {
         'WIPER': {x: 25, y: 45},
         'GND': {x: 40, y: 45}
       },
-      svg: `<circle cx="25" cy="25" r="20" fill="#fff" stroke="#333" stroke-width="2"/>
-            <circle cx="25" cy="25" r="15" fill="#F5F5F5" stroke="#666" stroke-width="1"/>
-            <line x1="25" y1="25" x2="25" y2="10" stroke="#333" stroke-width="2.5" stroke-linecap="round"/>`
+      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8" fill="none" stroke="#495057" stroke-width="2"/>
+        <circle cx="12" cy="12" r="4" fill="#6C757D"/>
+        <line x1="12" y1="8" x2="12" y2="4" stroke="#495057" stroke-width="2"/>
+      </svg>`,
+      svg: `<g transform="translate(25, 25)">
+              <circle cx="0" cy="0" r="20" fill="#F8F9FA" stroke="#DEE2E6" stroke-width="2"/>
+              <circle cx="0" cy="0" r="15" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="1"/>
+              <line x1="0" y1="0" x2="0" y2="-15" stroke="#495057" stroke-width="2.5" stroke-linecap="round"/>
+             </g>`
     },
   },
   output: {
@@ -121,26 +145,29 @@ export const componentLibrary: ComponentLibrary = {
         main: ['anode', 'cathode']
       },
       pinPositions: {
-        'anode': {x: 20, y: 50},
-        'cathode': {x: 20, y: 0}
+        'anode': {x: 0, y: 25},
+        'cathode': {x: 0, y: -25}
       },
-      colors: ['#FF1744', '#76FF03', '#2979FF', '#FFC400', '#FFFFFF'],
-      defaultColor: '#FF1744',
-      svg: (props: {color?: string, id?: string}) => `
-      <g class="component">
-        <ellipse cx="20" cy="25" rx="15" ry="18" 
-                 fill="${props.color || 'red'}" fill-opacity="0.3" 
-                 stroke="${props.color || 'red'}" stroke-width="2"/>
-        <ellipse cx="20" cy="25" rx="10" ry="12" 
-                 fill="${props.color || 'red'}"/>
-        <circle cx="20" cy="25" r="25" fill="${props.color || 'red'}" opacity="0.1"/>
-        <line x1="20" y1="43" x2="20" y2="50" stroke="#404040" stroke-width="2"/>
-        <circle cx="20" cy="50" r="2" fill="#C0C0C0" class="pin" data-pin="anode"/>
-        <line x1="20" y1="7" x2="20" y2="0" stroke="#404040" stroke-width="2"/>
-        <circle cx="20" cy="0" r="2" fill="#C0C0C0" class="pin" data-pin="cathode"/>
-        <line x1="5" y1="35" x2="5" y2="15" stroke="${props.color || 'red'}" stroke-width="1"/>
-      </g>
-      `,
+      colors: ['#DC3545', '#28A745', '#0066CC', '#FD7E14', '#FFFFFF'],
+      defaultColor: '#DC3545',
+      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="6" fill="#FFE5E5" stroke="#DC3545" stroke-width="2"/>
+        <circle cx="12" cy="12" r="3" fill="#DC3545"/>
+      </svg>`,
+      svg: (props) => `<g id="${props.id}" transform="translate(${props.x || 0}, ${props.y || 0})" class="component">
+        <ellipse cx="0" cy="0" rx="15" ry="18" 
+                 fill="${props.color || '#FFFFFF'}" stroke="${props.color ? (props.color === '#FFFFFF' ? '#ADB5BD' : props.color) : '#ADB5BD'}" stroke-width="2"/>
+        <ellipse cx="0" cy="0" rx="10" ry="12" 
+                 fill="${props.color || '#FFFFFF'}" fill-opacity="0.5"/>
+        
+        <line x1="0" y1="18" x2="0" y2="25" stroke="#495057" stroke-width="2"/>
+        <circle cx="0" cy="25" r="2" fill="#DEE2E6" stroke="#ADB5BD" class="pin" data-pin="anode"/>
+        
+        <line x1="0" y1="-18" x2="0" y2="-25" stroke="#495057" stroke-width="2"/>
+        <circle cx="0" cy="-25" r="2" fill="#DEE2E6" stroke="#ADB5BD" class="pin" data-pin="cathode"/>
+        
+        <line x1="-15" y1="10" x2="-15" y2="-10" stroke="${props.color || '#ADB5BD'}" stroke-width="1"/>
+      </g>`,
       requiresResistor: true,
       defaultResistor: '220Ω'
     },
@@ -154,19 +181,26 @@ export const componentLibrary: ComponentLibrary = {
         main: ['positive', 'negative']
       },
       pinPositions: {
-        'positive': {x: 18, y: -5},
-        'negative': {x: 42, y: -5}
+        'positive': {x: -12, y: -55},
+        'negative': {x: 12, y: -55}
       },
-      svg: `
-      <g class="component">
-        <rect x="0" y="0" width="60" height="100" 
-              fill="#404040" stroke="#000000" stroke-width="2" rx="4"/>
-        <rect x="8" y="-10" width="15" height="10" fill="#DC3545" rx="2"/>
-        <circle cx="15.5" cy="-5" r="2" fill="#C0C0C0" class="pin" data-pin="positive"/>
-        <rect x="37" y="-10" width="15" height="10" fill="#000000" rx="2"/>
-        <circle cx="44.5" cy="-5" r="2" fill="#C0C0C0" class="pin" data-pin="negative"/>
-        <text x="30" y="50" text-anchor="middle" font-size="16" fill="white">9V</text>
-        <text x="30" y="70" text-anchor="middle" font-size="10" fill="white">BATTERY</text>
+      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
+        <rect x="8" y="6" width="8" height="12" rx="1" fill="#F8F9FA" stroke="#495057"/>
+        <rect x="10" y="4" width="2" height="2" fill="#DC3545"/>
+        <rect x="12" y="4" width="2" height="2" fill="#212529"/>
+      </svg>`,
+      svg: (props) => `<g id="${props.id}" transform="translate(${props.x || 0}, ${props.y || 0})" class="component">
+        <rect x="-30" y="-50" width="60" height="100" 
+              fill="#495057" stroke="#212529" stroke-width="2" rx="4"/>
+        
+        <rect x="-20" y="-60" width="15" height="10" fill="#DC3545" rx="2"/>
+        <circle cx="-12.5" cy="-55" r="2" fill="#F8F9FA" class="pin" data-pin="positive"/>
+        
+        <rect x="5" y="-60" width="15" height="10" fill="#212529" rx="2"/>
+        <circle cx="12.5" cy="-55" r="2" fill="#F8F9FA" class="pin" data-pin="negative"/>
+        
+        <text x="0" y="0" text-anchor="middle" font-size="16" fill="white">9V</text>
+        <text x="0" y="20" text-anchor="middle" font-size="10" fill="white">BATTERY</text>
       </g>`
     },
   },
@@ -179,28 +213,35 @@ export const componentLibrary: ComponentLibrary = {
         main: ['1', '2']
       },
       pinPositions: {
-        '1': {x: 5, y: 10},
-        '2': {x: 65, y: 10}
+        '1': {x: -30, y: 0},
+        '2': {x: 30, y: 0}
       },
       values: ['220Ω', '1kΩ', '10kΩ'],
       defaultValue: '220Ω',
-      svg: (props: {value?: string}) => `
-      <g class="component">
-        <rect x="15" y="4" width="40" height="12" 
-              fill="#8B7355" stroke="#5A4A3A" stroke-width="1" rx="2"/>
-        <rect x="20" y="4" width="3" height="12" fill="#FF0000"/>
-        <rect x="25" y="4" width="3" height="12" fill="#FF0000"/>
-        <rect x="30" y="4" width="3" height="12" fill="#A52A2A"/>
-        <rect x="47" y="4" width="3" height="12" fill="#FFD700"/>
-        <line x1="15" y1="10" x2="5" y2="10" stroke="#404040" stroke-width="2"/>
-        <line x1="55" y1="10" x2="65" y2="10" stroke="#404040" stroke-width="2"/>
-        <circle cx="5" cy="10" r="2" fill="#C0C0C0" class="pin" data-pin="1"/>
-        <circle cx="65" cy="10" r="2" fill="#C0C0C0" class="pin" data-pin="2"/>
-        <text x="35" y="-2" text-anchor="middle" font-size="9" fill="#404040">
+      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
+        <line x1="4" y1="12" x2="8" y2="12" stroke="#495057" stroke-width="2"/>
+        <rect x="8" y="10" width="8" height="4" fill="#E9ECEF" stroke="#495057"/>
+        <line x1="16" y1="12" x2="20" y2="12" stroke="#495057" stroke-width="2"/>
+      </svg>`,
+      svg: (props) => `<g id="${props.id}" transform="translate(${props.x || 0}, ${props.y || 0})" class="component">
+        <rect x="-20" y="-6" width="40" height="12" 
+              fill="#E9ECEF" stroke="#ADB5BD" stroke-width="1" rx="2"/>
+        
+        <rect x="-15" y="-6" width="3" height="12" fill="#DC3545"/>
+        <rect x="-10" y="-6" width="3" height="12" fill="#DC3545"/>
+        <rect x="-5" y="-6" width="3" height="12" fill="#6C757D"/>
+        <rect x="12" y="-6" width="3" height="12" fill="#FD7E14"/>
+        
+        <line x1="-20" y1="0" x2="-30" y2="0" stroke="#495057" stroke-width="2"/>
+        <line x1="20" y1="0" x2="30" y2="0" stroke="#495057" stroke-width="2"/>
+        
+        <circle cx="-30" cy="0" r="2" fill="white" stroke="#ADB5BD" class="pin" data-pin="1"/>
+        <circle cx="30" cy="0" r="2" fill="white" stroke="#ADB5BD" class="pin" data-pin="2"/>
+        
+        <text x="0" y="-10" text-anchor="middle" font-size="9" fill="#6C757D">
           ${props.value || '220Ω'}
         </text>
-      </g>
-      `
+      </g>`
     },
   },
 };
