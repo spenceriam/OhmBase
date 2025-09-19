@@ -29,8 +29,29 @@ export const componentLibrary: ComponentLibrary = {
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
         const id = props.id || 'arduino_uno';
+        
+        let digitalPins = '';
+        for (let i = 0; i < 14; i++) {
+          const pinY = 125 - (i * 18);
+          digitalPins += `
+            <rect x="85" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
+            <circle cx="92" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="D${i}"/>
+            <text x="80" y="${pinY + 7}" text-anchor="end" font-size="8" fill="white">D${i}</text>
+          `;
+        }
+
+        let analogPins = '';
+        for (let i = 0; i < 6; i++) {
+          const pinY = 60 + (i * 18);
+          analogPins += `
+            <rect x="-100" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
+            <circle cx="-92" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
+            <text x="-85" y="${pinY + 7}" text-anchor="start" font-size="8" fill="white">A${i}</text>
+          `;
+        }
+        
         return `
-    <g id="${id}" transform="translate(0,0)" data-type="arduino_uno">
+    <g id="${id}" data-type="arduino_uno">
       <rect x="-100" y="-140" width="200" height="280" 
             fill="#4B8BBE" stroke="#2C5F7C" stroke-width="2" rx="8"/>
       
@@ -49,13 +70,7 @@ export const componentLibrary: ComponentLibrary = {
       <text x="0" y="50" text-anchor="middle" font-size="16" 
             font-weight="bold" fill="white">Arduino UNO</text>
       
-      ${[...Array(14)].map(i => `
-        <rect x="85" y="${125 - i*18}" width="15" height="8" fill="#2C2C2C"/>
-        <circle cx="92" cy="${129 - i*18}" r="2" fill="#FFD700" 
-                class="pin-connector" data-pin="D${i}"/>
-        <text x="80" y="${132 - i*18}" text-anchor="end" 
-              font-size="8" fill="white">D${i}</text>
-      `).join('')}
+      ${digitalPins}
       
       <g fill="white" font-size="8">
         <rect x="-100" y="-20" width="15" height="8" fill="#2C2C2C"/>
@@ -74,11 +89,7 @@ export const componentLibrary: ComponentLibrary = {
         <circle cx="-92" cy="44" r="2" fill="#FFD700" data-pin="5V"/>
         <text x="-85" y="47" text-anchor="start">5V</text>
 
-        ${[...Array(6)].map(i => `
-          <rect x="-100" y="${60 + i*18}" width="15" height="8" fill="#2C2C2C"/>
-          <circle cx="-92" cy="${64 + i*18}" r="2" fill="#FFD700" data-pin="A${i}"/>
-          <text x="-85" y="${67 + i*18}" text-anchor="start">A${i}</text>
-        `).join('')}
+        ${analogPins}
       </g>
     </g>
   `;
@@ -162,7 +173,7 @@ export const componentLibrary: ComponentLibrary = {
         const id = props.id || 'led';
         
         return `
-          <g id="${id}" transform="translate(0,0)" data-type="led">
+          <g id="${id}" data-type="led">
             <circle cx="0" cy="0" r="15" fill="${ledColor}" fill-opacity="0.3" 
                     stroke="${ledColor}" stroke-width="2"/>
             <circle cx="0" cy="0" r="8" fill="${ledColor}"/>
@@ -200,7 +211,7 @@ export const componentLibrary: ComponentLibrary = {
       svg: (props: any = {}) => {
         const id = props.id || 'battery_9v';
         return `
-          <g id="${id}" transform="translate(0,0)" data-type="battery_9v">
+          <g id="${id}" data-type="battery_9v">
             <rect x="-30" y="-45" width="60" height="90" 
                   fill="#4A5568" stroke="#2D3748" stroke-width="2" rx="5"/>
             
@@ -242,7 +253,7 @@ export const componentLibrary: ComponentLibrary = {
         const value = props.value || '220Ω';
         const id = props.id || 'resistor';
         return `
-          <g id="${id}" transform="translate(0,0)" data-type="resistor">
+          <g id="${id}" data-type="resistor">
             <path d="M -30,0 L -25,0 L -22,8 L -18,-8 L -14,8 L -10,-8 L -6,8 L -2,-8 L 2,8 L 6,-8 L 10,8 L 14,-8 L 18,8 L 22,-8 L 25,0 L 30,0"
                   fill="none" stroke="#333333" stroke-width="2"/>
             
