@@ -28,14 +28,6 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
-        console.log("[ARDUINO] Render called with x:", props.x, "y:", props.y, "id:", props.id);
-        console.log("[ARDUINO] Type of x:", typeof props.x, "Type of y:", typeof props.y);
-
-        const posX = typeof props.x === 'object' ? props.x.x : props.x;
-        const posY = typeof props.y === 'object' ? props.x.y : props.y;
-
-        console.log("[ARDUINO] Using posX:", posX, "posY:", posY);
-        
         const id = props.id || 'arduino_uno';
         
         let digitalPins = '';
@@ -53,7 +45,7 @@ export const componentLibrary: ComponentLibrary = {
           const pinY = 50 + (i * 20);
           analogPins += `
             <rect x="-100" y="${pinY}" width="15" height="8" fill="#2C2C2C"/>
-            <circle cx="-102" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
+            <circle cx="-92" cy="${pinY + 4}" r="2" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
             <text x="-95" y="${pinY + 7}" text-anchor="start" font-size="8" fill="white">A${i}</text>
           `;
         }
@@ -115,7 +107,7 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#606060"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
       svg: (props: any = {}) => `
-        <g data-type="button" transform="translate(-25, -25)">
+        <g id="${props.id}" data-type="button" transform="translate(-25, -25)">
           <rect x="5" y="5" width="40" height="40" fill="#606060" stroke="#000000" stroke-width="1.5" rx="4"/>
           <circle cx="25" cy="25" r="12" fill="#FF0000" stroke="#800000" stroke-width="1"/>
           <circle cx="25" cy="25" r="8" fill="#FF6666"/>
@@ -140,7 +132,7 @@ export const componentLibrary: ComponentLibrary = {
         'GND': { x: 15, y: 25 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#606060" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#606060"/></svg>`,
-      svg: `<g transform="translate(-25, -25)">
+      svg: (props: any = {}) => `<g id="${props.id}" transform="translate(-25, -25)">
               <circle cx="25" cy="25" r="20" fill="#F8F9FA" stroke="#DEE2E6" stroke-width="2"/>
               <circle cx="25" cy="25" r="15" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="1"/>
               <line x1="25" y1="25" x2="25" y2="10" stroke="#495057" stroke-width="2.5" stroke-linecap="round"/>
@@ -272,5 +264,3 @@ export const componentLibrary: ComponentLibrary = {
     },
   },
 };
-
-    

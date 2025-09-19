@@ -240,6 +240,9 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     const midX = startPos.x + (endPos.x - startPos.x) * 0.6;
     
     const obstacleInPath = allComponents.some(comp => {
+      // Don't consider start/end components as obstacles for their own wires
+      if (comp.x === startPos.x || comp.x === endPos.x) return false;
+      
       const compX = comp.x;
       const compY = comp.y;
       const buffer = 50; // Boundary around component
@@ -249,8 +252,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
               compY > Math.min(startPos.y, endPos.y) - buffer && 
               compY < Math.max(startPos.y, endPos.y) + buffer);
 
-      // Don't consider start/end components as obstacles for their own wires
-      return isObstacle && (comp.x !== startPos.x) && (comp.x !== endPos.x);
+      return isObstacle;
     });
 
     if (obstacleInPath) {
@@ -318,35 +320,9 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         
         <g id="components">
             {components.map((component, index) => {
-              console.log("[RENDER] Component type:", component.libraryComponentId);
-              console.log("[RENDER] Component position:", component.x, component.y);
-              console.log("[RENDER] Full component object:", component);
-
               if (!component || !component.libraryComponentId) {
                 console.warn('Skipping rendering of invalid component data:', component);
                 return null;
-              }
-
-              if (component.libraryComponentId.includes('arduino_uno')) {
-                  console.log("[BYPASS] Inserted Arduino directly at", component.x, component.y);
-                  const arduinoSVG = `
-                    <g id="${component.instanceId}" transform="translate(${component.x}, ${component.y})">
-                      <rect x="-100" y="-140" width="200" height="280" 
-                            fill="#2A7F7E" stroke="#1A4A4A" stroke-width="2" rx="8"/>
-                      <text x="0" y="0" text-anchor="middle" font-size="20" fill="white">ARDUINO UNO</text>
-                      <circle cx="90" cy="-120" r="3" fill="#FFD700" data-pin="D13"/>
-                      <text x="80" y="-117" text-anchor="end" font-size="10" fill="white">D13</text>
-                      <circle cx="90" cy="-100" r="3" fill="#FFD700" data-pin="D12"/>
-                      <text x="80" y="-97" text-anchor="end" font-size="10" fill="white">D12</text>
-                      <circle cx="-90" cy="20" r="3" fill="#FFD700" data-pin="GND"/>
-                      <text x="-80" y="23" text-anchor="start" font-size="10" fill="white">GND</text>
-                      <circle cx="-90" cy="0" r="3" fill="#FFD700" data-pin="5V"/>
-                      <text x="-80" y="3" text-anchor="start" font-size="10" fill="white">5V</text>
-                    </g>
-                  `;
-                  return (
-                    <g key={component.instanceId} onMouseDown={(e) => handleMouseDownOnComponent(e, component)} dangerouslySetInnerHTML={{ __html: arduinoSVG }} />
-                  );
               }
 
               const [category, id] = component.libraryComponentId.split('/');
@@ -365,66 +341,29 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 }
               }
               
-              const libComponentFound = !!spec;
-              console.log("[RENDER] Library component found:", libComponentFound);
-
               if(!spec) {
                 console.warn(`Component spec not found for ${component.libraryComponentId}.`);
                 return null;
               }
               
-              if (spec && typeof spec.svg === 'function') {
-                  console.log("[RENDER] Calling render with:", component.x, component.y, component.instanceId);
-                  const svgString = spec.svg({ x: component.x, y: component.y, id: component.instanceId, color: component.color, value: component.value });
-                  console.log("[RENDER] SVG result length:", svgString ? svgString.length : 'null');
-                  console.log("[RENDER] First 200 chars of SVG:", svgString ? svgString.substring(0, 200) : 'null');
-
-                  return (
-                    <g
-                      key={component.instanceId}
-                      transform={`translate(${component.x}, ${component.y})`}
-                      onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
-                      className="component"
-                      style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
-                    >
-                      <SvgWrapper
-                        svgString={svgString}
-                        width={component.width}
-                        height={component.height}
-                      />
-                       {Array.from(Object.keys(spec.pinPositions)).map(pinId => (
-                          <circle
-                              key={pinId}
-                              className="pin-connector"
-                              cx={spec.pinPositions[pinId].x}
-                              cy={spec.pinPositions[pinId].y}
-                              r={4 / zoom}
-                              fill="transparent"
-                          />
-                      ))}
-                       {selectedComponentId === component.instanceId && (
-                        <rect
-                          x={-component.width/2 - (5/zoom)}
-                          y={-component.height/2 - (5/zoom)}
-                          width={component.width + (10/zoom)}
-                          height={component.height + (10/zoom)}
-                          fill="none"
-                          stroke="hsl(var(--primary))"
-                          strokeWidth={2 / zoom}
-                          rx="4"
-                        />
-                      )}
-                    </g>
-                  );
+              if (typeof spec.svg !== 'function') {
+                console.warn(`Component spec for ${component.libraryComponentId} has an invalid svg property.`);
+                return null;
               }
-              
-              // Fallback for non-functional SVG strings
-              const svgString = spec.svg as string;
+
+              const svgString = spec.svg({ 
+                x: component.x, 
+                y: component.y, 
+                id: component.instanceId, 
+                color: component.color, 
+                value: component.value,
+                rotation: component.rotation,
+              });
 
               return (
                 <g
                   key={component.instanceId}
-                  transform={`translate(${component.x}, ${component.y})`}
+                  transform={`translate(${component.x}, ${component.y}) rotate(${component.rotation || 0})`}
                   onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
                   className="component"
                   style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
@@ -434,7 +373,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                     width={component.width}
                     height={component.height}
                   />
-                  {Array.from(Object.keys(spec.pinPositions)).map(pinId => (
+                    {Array.from(Object.keys(spec.pinPositions)).map(pinId => (
                       <circle
                           key={pinId}
                           className="pin-connector"
@@ -444,7 +383,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                           fill="transparent"
                       />
                   ))}
-                   {selectedComponentId === component.instanceId && (
+                    {selectedComponentId === component.instanceId && (
                     <rect
                       x={-component.width/2 - (5/zoom)}
                       y={-component.height/2 - (5/zoom)}
@@ -492,5 +431,3 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 
 Canvas.displayName = "Canvas";
 export default Canvas;
-
-    
