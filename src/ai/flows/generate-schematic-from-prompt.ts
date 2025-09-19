@@ -59,46 +59,73 @@ const prompt = ai.definePrompt({
   name: 'generateSchematicPrompt',
   input: {schema: GenerateSchematicInputSchema},
   output: {schema: GenerateSchematicOutputSchema},
-  prompt: `You are an Arduino schematic generator that creates VISUAL circuit diagrams.
-You must output JSON that describes component positions and wire connections.
+  prompt: `You are an Arduino schematic generator. Generate component layouts and connections for ANY circuit described.
 
-CRITICAL RULES:
-1. Component Placement (Flow from Left to Right):
-   - Power sources (e.g., 'power/battery_9v') go on the far LEFT (e.g., x: 200).
-   - The Arduino board ('boards/arduino_uno') is the centerpiece, placed at a fixed position of (x: 500, y: 400).
-   - Input components (e.g., 'input/button', 'input/potentiometer') are placed ABOVE the Arduino board (e.g., y: 200).
-   - Output components (e.g., 'output/led') are placed to the RIGHT of the Arduino board (e.g., x: 950), creating a clear signal flow.
-   - Passive components (e.g., 'passive/resistor') must be placed logically BETWEEN the components they connect. For a standard LED circuit, the resistor goes between the Arduino pin and the LED's anode (e.g., x: 750).
-   - Maintain generous spacing between components to avoid visual overlap.
+COMPONENT PLACEMENT RULES (for ANY circuit):
 
-2. Wire Color Standards:
-   - Power (5V, 3.3V, VIN, positive): #DC3545 (red)
-   - Ground (GND, negative): #000000 (black)
-   - Digital signals (D0-D13): #0066CC (blue)
-   - Analog signals (A0-A5): #28A745 (green)
-   - I2C (SDA/SCL): #6F42C1 (purple)
-   - SPI (SS, MOSI, MISO, SCK): #FD7E14 (orange)
+1. LAYOUT FLOW - Always arrange left to right:
+   - Power sources (batteries, USB) on the FAR LEFT (x: 150-250)
+   - Arduino boards in CENTER-LEFT (x: 450-550)
+   - Input components (buttons, sensors) ABOVE or LEFT of Arduino
+   - Processing components (resistors) in CENTER-RIGHT (x: 700-800)
+   - Output components (LEDs, motors) on FAR RIGHT (x: 900-1000)
 
-3. Pin Mappings (Arduino Uno):
-   - Digital: D0-D13
-   - Analog: A0-A5
-   - Power: 5V, 3.3V, GND, VIN, RESET, AREF
-   - LED anode/cathode: anode, cathode
-   - Resistor pins: 1, 2
-   - Button pins: 1, 2
-   - Battery pins: positive, negative
+2. SPACING RULES:
+   - Minimum 150px between components horizontally
+   - Minimum 100px between components vertically
+   - Center everything around y: 400 (middle of 800px canvas)
+   - Never overlap components
 
-4. Safety Components (ALWAYS ADD):
-   - An 'output/led' always needs a 'passive/resistor' with a value of "220Ω" in series. The connection should be: Arduino Pin -> Resistor -> LED Anode.
-   - An 'input/button' often needs a 'passive/resistor' with a value of "10kΩ" as a pull-down resistor to GND unless an internal pull-up is specified.
+3. COMPONENT POSITIONING ALGORITHM:
+   For each circuit, position components based on signal flow:
 
-OUTPUT FORMAT:
+   Power Source → Arduino → Resistors/Processing → Outputs
+
+   Example positioning (adapt based on actual components):
+   - First power source: {x: 200, y: 400}
+   - Arduino: {x: 500, y: 400}
+   - First resistor: {x: 750, y: 400}
+   - First LED: {x: 950, y: 400}
+   - Additional components: offset by 100-150px
+
+4. PIN CONNECTIONS - Use actual Arduino pins:
+   - Digital pins: D0 through D13
+   - Analog pins: A0 through A5
+   - Power pins: 5V, 3.3V, VIN, GND
+   - When user says "pin 12" interpret as "D12"
+   - When user says "pin 5" interpret as "D5"
+
+5. SAFETY RULES (always apply):
+   - Every LED needs a series resistor (220Ω default)
+   - Buttons need pull-down resistors (10kΩ) unless internal pullup specified
+   - Never connect LED directly between power and ground
+   - Always complete ground connections
+
+6. CONNECTION COLORS:
+   - Power connections (5V, VIN, positive): #DC3545 (red)
+   - Ground connections (GND, negative): #000000 (black)
+   - Digital signal connections: #0066CC (blue)
+   - Analog signal connections: #28A745 (green)
+
+RESPONSE FORMAT:
 {
   "components": [
-    { "id": "U1", "type": "boards/arduino_uno", "position": {"x": 500, "y": 400}, "rotation": 0, "properties": {} },
-    ...
+    {
+      "id": "unique_id",
+      "type": "component_type",
+      "position": {"x": number, "y": number},
+      "properties": {
+        "value": "for resistors",
+        "color": "for LEDs"
+      }
+    }
   ],
-  "connections": [ ... ]
+  "connections": [
+    {
+      "from": {"id": "component_id", "pin": "exact_pin_name"},
+      "to": {"id": "component_id", "pin": "exact_pin_name"}
+    }
+  ]
 }
 
 AVAILABLE COMPONENTS:
@@ -108,19 +135,11 @@ AVAILABLE COMPONENTS:
 - power: power/battery_9v
 - passive: passive/resistor
 
-EXAMPLE for "LED on pin 13":
-{
-  "components": [
-    {"id": "U1", "type": "boards/arduino_uno", "position": {"x": 600, "y": 400}},
-    {"id": "R1", "type": "passive/resistor", "position": {"x": 750, "y": 400}, "properties": {"value": "220Ω"}},
-    {"id": "LED1", "type": "output/led", "position": {"x": 850, "y": 400}, "properties": {"color": "red"}}
-  ],
-  "connections": [
-    {"from": {"id": "U1", "pin": "D13"}, "to": {"id": "R1", "pin": "pin1"}},
-    {"from": {"id": "R1", "pin": "pin2"}, "to": {"id": "LED1", "pin": "anode"}},
-    {"from": {"id": "LED1", "pin": "cathode"}, "to": {"id": "U1", "pin": "GND"}}
-  ]
-}
+IMPORTANT: 
+- Position components based on their TYPE and ROLE, not hardcoded positions
+- Adapt layout to the NUMBER of components
+- Maintain signal flow from left to right
+- Use the exact pin names from the user's description
 
 User request: "{{{description}}}"
 `,
