@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -27,10 +28,10 @@ export default function Home() {
   const [connections, setConnections] = React.useState<Wire[]>([]);
   const [selectedComponentId, setSelectedComponentId] = React.useState<string | null>(null);
   const [isLeftSidebarOpen, setIsLeftSidebarOpen] = React.useState(true);
+  const [isProjectModalOpen, setIsProjectModalOpen] = React.useState(false);
   const [status, setStatus] = React.useState<StatusState>({ message: '', type: 'info', visible: false });
   const svgRef = React.useRef<SVGSVGElement>(null);
   const statusTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
-
 
   const projectState: ProjectState = React.useMemo(() => ({
     components,
@@ -50,7 +51,7 @@ export default function Home() {
       setStatus(s => ({ ...s, visible: false }));
     }, duration);
   }, []);
-
+  
   const addComponent = (libraryComponent: LibraryComponent, position: { x: number, y: number }) => {
     const newComponent: CanvasComponent = {
       instanceId: `${libraryComponent.id}-${Date.now()}`,
@@ -86,58 +87,142 @@ export default function Home() {
   const handleAiPrompt = async (prompt: string) => {
     showStatus('Generating schematic...', 'working');
     const { schematic, error } = await getAiSchematic(prompt);
-    if(error || !schematic) {
-      showStatus(error || 'An unknown error occurred.', 'error');
-      return;
+
+    if (error || !schematic) {
+        showStatus(error || 'An unknown error occurred.', 'error');
+        return;
     }
-    
+
     setComponents([]);
     setConnections([]);
     setSelectedComponentId(null);
 
-    const newComponents: CanvasComponent[] = [];
+    // AI gives positions, but we apply a layout algorithm client-side for consistency
+    const { components: positionedComponents, connections: positionedConnections } = applyLayout(schematic);
     
-    schematic.components.forEach(compData => {
-        const [category, id] = compData.type.split('/');
-        const spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
-        if (spec) {
-            newComponents.push({
-                instanceId: compData.id,
-                libraryComponentId: compData.type,
-                x: compData.position.x,
-                y: compData.position.y,
-                width: spec.width,
-                height: spec.height,
-                name: spec.name,
-                rotation: compData.rotation || 0,
-                color: compData.properties?.color,
-                value: compData.properties?.value,
-            });
-        }
-    });
-
     // Animate component rendering
-    for (let i = 0; i < newComponents.length; i++) {
-        await new Promise(resolve => setTimeout(resolve, 100));
-        setComponents(prev => [...prev, newComponents[i]]);
+    for (let i = 0; i < positionedComponents.length; i++) {
+        await new Promise(resolve => setTimeout(resolve, 50));
+        setComponents(prev => [...prev, positionedComponents[i]]);
     }
-
+    
     // Wait for components to render, then set connections
-    await new Promise(resolve => setTimeout(resolve, newComponents.length * 100));
-    setConnections(schematic.connections.map(c => ({
-      id: c.id,
-      startComponentId: c.from.componentId,
-      startPinId: c.from.pin,
-      endComponentId: c.to.componentId,
-      endPinId: c.to.pin,
-      color: c.color,
-    })));
+    await new Promise(resolve => setTimeout(resolve, 50));
+    setConnections(positionedConnections);
 
     showStatus('Schematic generated!', 'success');
-    if (!isLeftSidebarOpen) setIsLeftSidebarOpen(false);
+  };
+  
+  const applyLayout = (schematic: { components: any[], connections: any[] }) => {
+    const positionedComponents: CanvasComponent[] = [];
+    const componentMap: { [key: string]: any } = {};
+    
+    const CENTER_X = 600;
+    const CENTER_Y = 400;
+
+    const arduino = schematic.components.find(c => c.type.startsWith('boards/'));
+    
+    if (arduino) {
+      const spec = getSpec(arduino.type);
+      const arduinoComponent = {
+        ...createComponentObject(arduino, spec),
+        x: CENTER_X - (spec?.width ?? 180) / 2,
+        y: CENTER_Y - (spec?.height ?? 260) / 2,
+      };
+      positionedComponents.push(arduinoComponent);
+      componentMap[arduino.id] = arduinoComponent;
+    }
+
+    const others = schematic.components.filter(c => !c.type.startsWith('boards/'));
+    const inputs = others.filter(c => c.type.startsWith('input/'));
+    const outputs = others.filter(c => c.type.startsWith('output/'));
+    const passives = others.filter(c => c.type.startsWith('passive/'));
+    const power = others.filter(c => c.type.startsWith('power/'));
+
+    // Basic layout logic
+    power.forEach((comp, i) => {
+        const spec = getSpec(comp.type);
+        const newComp = createComponentObject(comp, spec);
+        newComp.x = 150;
+        newComp.y = 200 + i * 150;
+        positionedComponents.push(newComp);
+        componentMap[comp.id] = newComp;
+    });
+
+    inputs.forEach((comp, i) => {
+        const spec = getSpec(comp.type);
+        const newComp = createComponentObject(comp, spec);
+        newComp.x = 350 + i * 150;
+        newComp.y = 150;
+        positionedComponents.push(newComp);
+        componentMap[comp.id] = newComp;
+    });
+    
+    outputs.forEach((comp, i) => {
+        const spec = getSpec(comp.type);
+        const newComp = createComponentObject(comp, spec);
+        newComp.x = 850;
+        newComp.y = 200 + i * 150;
+        positionedComponents.push(newComp);
+        componentMap[comp.id] = newComp;
+    });
+
+    // Position passives between the components they connect
+    passives.forEach(comp => {
+      const spec = getSpec(comp.type);
+      const newComp = createComponentObject(comp, spec);
+      
+      const fromConnection = schematic.connections.find(conn => conn.to.componentId === comp.id);
+      const toConnection = schematic.connections.find(conn => conn.from.componentId === comp.id);
+      
+      const fromComp = fromConnection ? componentMap[fromConnection.from.componentId] : null;
+      const toComp = toConnection ? componentMap[toConnection.to.componentId] : null;
+
+      if (fromComp && toComp) {
+        newComp.x = (fromComp.x + toComp.x) / 2;
+        newComp.y = (fromComp.y + toComp.y) / 2;
+      } else {
+        newComp.x = CENTER_X + 100;
+        newComp.y = CENTER_Y + 100 * Math.random();
+      }
+      
+      positionedComponents.push(newComp);
+      componentMap[comp.id] = newComp;
+    });
+
+    const positionedConnections = schematic.connections.map(c => ({
+        id: c.id,
+        startComponentId: c.from.componentId,
+        startPinId: c.from.pin,
+        endComponentId: c.to.componentId,
+        endPinId: c.to.pin,
+        color: c.color,
+    }));
+
+    return { components: positionedComponents, connections: positionedConnections };
   }
 
-  const saveProject = React.useCallback(() => {
+  const getSpec = (type: string) => {
+      const [category, id] = type.split('/');
+      return componentLibrary[category as keyof typeof componentLibrary]?.[id] || null;
+  }
+
+  const createComponentObject = (compData: any, spec: any): CanvasComponent => {
+      return {
+          instanceId: compData.id,
+          libraryComponentId: compData.type,
+          x: compData.position.x,
+          y: compData.position.y,
+          width: spec?.width || 100,
+          height: spec?.height || 100,
+          name: spec?.name || 'Unknown',
+          rotation: compData.rotation || 0,
+          color: compData.properties?.color || spec?.defaultColor,
+          value: compData.properties?.value || spec?.defaultValue,
+      };
+  }
+
+  const backupProject = React.useCallback(() => {
     try {
       const projectJson = JSON.stringify(projectState, null, 2);
       const blob = new Blob([projectJson], { type: 'application/json' });
@@ -148,26 +233,19 @@ export default function Home() {
       link.click();
       URL.revokeObjectURL(link.href);
       showStatus('Project exported', 'export');
+      setIsProjectModalOpen(false);
     } catch (e) {
       showStatus('Could not export project.', 'error');
     }
   }, [projectState, showStatus]);
 
-  const loadProject = React.useCallback((state: any) => {
-    if (state && typeof state === 'object' && state.schematic) {
-        if (Array.isArray(state.schematic.components)) {
-            setComponents(state.schematic.components);
-        }
-        if (Array.isArray(state.schematic.connections)) {
-            setConnections(state.schematic.connections);
-        }
+  const restoreProject = React.useCallback((state: any) => {
+    if (state && Array.isArray(state.components) && Array.isArray(state.connections)) {
+        setComponents(state.components);
+        setConnections(state.connections);
         setSelectedComponentId(null);
         showStatus('Project restored', 'import');
-    } else if (state && Array.isArray(state.components)) { // For legacy format
-        setComponents(state.components);
-        setConnections(state.connections || []);
-        setSelectedComponentId(null);
-        showStatus('Legacy project restored', 'import');
+        setIsProjectModalOpen(false);
     } else {
         showStatus('Invalid project file format.', 'error');
     }
@@ -183,10 +261,11 @@ export default function Home() {
     const svg = svgRef.current;
     const svgClone = svg.cloneNode(true) as SVGSVGElement;
   
+    // Add a white background to the cloned SVG for export
     const background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     background.setAttribute('width', '100%');
     background.setAttribute('height', '100%');
-    background.setAttribute('fill', 'white');
+    background.setAttribute('fill', '#FFFFFF');
     svgClone.insertBefore(background, svgClone.firstChild);
   
     const svgString = new XMLSerializer().serializeToString(svgClone);
@@ -199,13 +278,17 @@ export default function Home() {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
   
+      // Use a scale factor for higher resolution output
       const scale = 2;
       canvas.width = img.width * scale;
       canvas.height = img.height * scale;
   
-      ctx.scale(scale, scale);
-      ctx.fillStyle = 'white';
+      // Draw a white background on the canvas
+      ctx.fillStyle = '#FFFFFF';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Scale the context and draw the image
+      ctx.scale(scale, scale);
       ctx.drawImage(img, 0, 0);
   
       canvas.toBlob((blob) => {
@@ -223,31 +306,26 @@ export default function Home() {
     };
     img.src = svgUrl;
   }, [showStatus]);
+  
+  const handleFileUpload = React.useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
 
-  const uploadProject = React.useCallback(() => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json,application/json';
-    input.onchange = (e) => {
-      const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) {
-        if (components.length > 0 && !confirm('Restoring from a file will replace your current schematic. Continue?')) {
-          return;
-        }
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
+    if (components.length > 0 && !confirm('Restoring from a file will replace your current schematic. Continue?')) {
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        try {
             const state = JSON.parse(ev.target?.result as string);
-            loadProject(state);
-          } catch (err) {
+            restoreProject(state);
+        } catch (err) {
             showStatus('Invalid JSON backup file.', 'error');
-          }
-        };
-        reader.readAsText(file);
-      }
+        }
     };
-    input.click();
-  }, [loadProject, showStatus, components.length]);
+    reader.readAsText(file);
+    event.target.value = ''; // Reset input for next use
+  }, [restoreProject, components.length, showStatus]);
   
   React.useEffect(() => {
     const handleResize = () => {
@@ -260,11 +338,8 @@ export default function Home() {
     window.addEventListener('resize', handleResize);
     handleResize();
     
-    // Auto-save is handled by the Save button for now.
-    // Future: implement auto-save to localStorage.
-    
     return () => window.removeEventListener('resize', handleResize);
-  }, [loadProject]);
+  }, []);
 
   const statusIcons: Record<StatusType, string> = {
     success: '✓',
@@ -300,6 +375,19 @@ export default function Home() {
         .status-message.hidden-anim {
           animation-name: fadeOut;
         }
+
+        #project-modal {
+          backdrop-filter: blur(4px);
+        }
+
+        #project-modal button:hover {
+          transform: translateY(-1px);
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        #project-modal button {
+          transition: all 0.2s ease;
+        }
       `}</style>
       <main className="h-screen w-screen overflow-hidden bg-background font-body text-foreground">
         <div className={cn(
@@ -308,9 +396,8 @@ export default function Home() {
             "lg:grid-cols-[250px_1fr_300px]"
           )}>
           <Header 
-            saveProject={saveProject}
-            downloadProject={downloadProjectAsPNG}
-            uploadProject={uploadProject}
+            openProjectModal={() => setIsProjectModalOpen(true)}
+            downloadProjectAsPNG={downloadProjectAsPNG}
           >
             <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}>
               {isLeftSidebarOpen ? <X /> : <Menu />}
@@ -330,17 +417,14 @@ export default function Home() {
               <div 
                 className={cn(
                   'status-message',
-                  status.visible ? 'visible' : 'hidden-anim'
+                  status.visible ? 'visible' : 'hidden-anim',
+                  !status.visible && 'hidden'
                 )}
-                onAnimationEnd={() => !status.visible && document.getElementById('status-message')?.classList.add('hidden')}
-                id="status-message"
               >
-                 {status.visible && (
-                    <div className="bg-white border border-gray-200 rounded-lg shadow-sm px-3 py-2 flex items-center gap-2">
-                        <span className="status-icon">{statusIcons[status.type]}</span>
-                        <span className="status-text text-sm text-gray-700">{status.message}</span>
-                    </div>
-                )}
+                 <div className="bg-white border border-gray-200 rounded-lg shadow-sm px-3 py-2 flex items-center gap-2">
+                    <span className="status-icon">{statusIcons[status.type]}</span>
+                    <span className="status-text text-sm text-gray-700">{status.message}</span>
+                </div>
               </div>
             </div>
 
@@ -372,7 +456,63 @@ export default function Home() {
             />
           </div>
         </div>
+
+        {isProjectModalOpen && (
+           <div id="project-modal" className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+            <div className="bg-white rounded-lg shadow-xl p-6 max-w-md w-full">
+              <div className="flex justify-between items-center mb-6">
+                <h2 className="text-xl font-semibold text-gray-900">Project Management</h2>
+                <button onClick={() => setIsProjectModalOpen(false)} className="text-gray-400 hover:text-gray-600">
+                   <X className="size-6" />
+                </button>
+              </div>
+              <div className="space-y-4">
+                <button
+                  onClick={backupProject}
+                  className="w-full p-4 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="flex-shrink-0">
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+                      </svg>
+                    </div>
+                    <div className="text-left">
+                      <h3 className="font-medium text-gray-900">Backup Project</h3>
+                      <p className="text-sm text-gray-600">Download current canvas as JSON file</p>
+                    </div>
+                  </div>
+                </button>
+                <button
+                  onClick={() => document.getElementById('restore-input')?.click()}
+                  className="w-full p-4 bg-green-50 hover:bg-green-100 border border-green-200 rounded-lg transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="flex-shrink-0">
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+                      </svg>
+                    </div>
+                    <div className="text-left">
+                      <h3 className="font-medium text-gray-900">Restore Project</h3>
+                      <p className="text-sm text-gray-600">Upload JSON file to restore canvas</p>
+                    </div>
+                  </div>
+                </button>
+                <input
+                  type="file"
+                  id="restore-input"
+                  accept=".json,application/json"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                />
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </>
   );
 }
+
+    

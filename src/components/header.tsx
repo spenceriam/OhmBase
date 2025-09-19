@@ -1,40 +1,30 @@
+
 'use client';
 
 import React from 'react';
-import { Save, Download, Upload, Bot } from 'lucide-react';
+import { Download, Folder, Bot } from 'lucide-react';
 import { Button } from './ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
 interface HeaderProps {
-  saveProject: () => void;
-  downloadProject: () => void;
-  uploadProject: () => void;
+  openProjectModal: () => void;
+  downloadProjectAsPNG: () => void;
   children?: React.ReactNode;
 }
 
-export default function Header({ saveProject, downloadProject, uploadProject, children }: HeaderProps) {
+export default function Header({ openProjectModal, downloadProjectAsPNG, children }: HeaderProps) {
   return (
-    <header className="col-span-full row-start-1 flex items-center justify-between px-4 border-b border-border z-30 bg-background">
+    <header className="col-span-full row-start-1 flex items-center justify-between px-4 border-b border-borderLight z-30 bg-headerBackground">
       <div className="flex items-center gap-3">
         {children}
         <Bot className="text-primary size-7" />
-        <h1 className="text-xl font-bold font-headline text-foreground">Arduinomatic</h1>
+        <h1 className="text-xl font-bold font-headline text-textPrimary">Arduinomatic</h1>
       </div>
       <div className="flex items-center gap-2">
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" onClick={saveProject} aria-label="Save Project">
-                <Save className="size-5" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p>Save to Local Storage</p>
-            </TooltipContent>
-          </Tooltip>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" onClick={downloadProject} aria-label="Export as PNG">
+               <Button variant="ghost" size="icon" onClick={downloadProjectAsPNG} aria-label="Export as PNG">
                 <Download className="size-5" />
               </Button>
             </TooltipTrigger>
@@ -44,12 +34,12 @@ export default function Header({ saveProject, downloadProject, uploadProject, ch
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild>
-              <Button variant="ghost" size="icon" onClick={uploadProject} aria-label="Restore from JSON">
-                <Upload className="size-5" />
+              <Button variant="ghost" size="icon" onClick={openProjectModal} aria-label="Project Management">
+                <Folder className="size-5" />
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Restore from JSON</p>
+              <p>Project Management</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -57,3 +47,5 @@ export default function Header({ saveProject, downloadProject, uploadProject, ch
     </header>
   );
 }
+
+    
