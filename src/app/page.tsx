@@ -224,9 +224,9 @@ export default function Home() {
     const initialComponents: CanvasComponent[] = [];
     
     schematic.components.forEach(compData => {
-        const spec = getSpec(compData.type);
-        if (spec) {
-            const newComp = createComponentObject(compData, spec);
+        const specData = getSpec(compData.type);
+        if (specData) {
+            const newComp = createComponentObject(compData, specData.spec, specData.type);
             initialComponents.push(newComp);
         }
     });
@@ -245,15 +245,29 @@ export default function Home() {
     return { components: positionedComponents, connections: positionedConnections };
   }
 
-  const getSpec = (type: string) => {
+  const getSpec = (type: string): { spec: any; type: string } | null => {
+      // Direct match (e.g., "boards/arduino_uno")
       const [category, id] = type.split('/');
-      return componentLibrary[category as keyof typeof componentLibrary]?.[id] || null;
+      if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
+        return { spec: componentLibrary[category as keyof typeof componentLibrary][id], type };
+      }
+
+      // Find by id across all categories (e.g., "battery_9v")
+      for (const cat of Object.keys(componentLibrary)) {
+        if (componentLibrary[cat as keyof typeof componentLibrary][type]) {
+          const fullType = `${cat}/${type}`;
+          return { spec: componentLibrary[cat as keyof typeof componentLibrary][type], type: fullType };
+        }
+      }
+      
+      console.warn(`[WARN] getSpec: Component spec not found for type: ${type}`);
+      return null;
   }
 
-  const createComponentObject = (compData: any, spec: any): CanvasComponent => {
+  const createComponentObject = (compData: any, spec: any, fullType: string): CanvasComponent => {
       const component = {
           instanceId: compData.id,
-          libraryComponentId: compData.type,
+          libraryComponentId: fullType,
           x: compData.position.x,
           y: compData.position.y,
           width: spec?.width || 100,
