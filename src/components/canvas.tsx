@@ -30,11 +30,11 @@ export default function Canvas({
 }: CanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [viewBox, setViewBox] = useState({ x: 0, y: 0, w: 2000, h: 1600 });
-  const [zoom, setZoom] = useState(1);
   const [isDraggingComponent, setIsDraggingComponent] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+  const lastTouchDistance = useRef(0);
 
   const getSVGPoint = useCallback((clientX: number, clientY: number, gridSnap: boolean = true) => {
     const svg = svgRef.current;
@@ -77,24 +77,24 @@ export default function Canvas({
     e.preventDefault();
     const svg = svgRef.current;
     if (!svg) return;
-
+  
+    const scaleFactor = 1.1;
+    const zoomDirection = e.deltaY > 0 ? scaleFactor : 1 / scaleFactor;
+  
     if (e.ctrlKey || e.metaKey) {
-        const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-        const newZoom = Math.max(0.25, Math.min(2, zoom * zoomFactor));
-        
-        const mousePoint = getSVGPoint(e.clientX, e.clientY, false);
-
-        const newW = viewBox.w / newZoom;
-        const newH = viewBox.h / newZoom;
-        const newX = mousePoint.x - (mousePoint.x - scaledViewBox.x) * (newZoom / zoom);
-        const newY = mousePoint.y - (mousePoint.y - scaledViewBox.y) * (newZoom / zoom);
-        
-        setViewBox({ x: newX, y: newY, w: newW, h: newH });
-        setZoom(newZoom);
+      // Zooming
+      const mousePoint = getSVGPoint(e.clientX, e.clientY, false);
+      setViewBox(prev => {
+        const newW = prev.w * zoomDirection;
+        const newH = prev.h * zoomDirection;
+        const newX = mousePoint.x - (mousePoint.x - prev.x) * zoomDirection;
+        const newY = mousePoint.y - (mousePoint.y - prev.y) * zoomDirection;
+        return { w: newW, h: newH, x: newX, y: newY };
+      });
     } else {
-        // Panning with trackpad
-        const scale = (scaledViewBox.w / svg.clientWidth);
-        setViewBox(v => ({ ...v, x: v.x + e.deltaX * scale, y: v.y + e.deltaY * scale }));
+      // Panning
+      const scale = viewBox.w / svg.clientWidth;
+      setViewBox(v => ({ ...v, x: v.x + e.deltaX * scale, y: v.y + e.deltaY * scale }));
     }
   };
   
@@ -108,7 +108,6 @@ export default function Canvas({
   };
 
   const handleMouseDownOnCanvas = (e: React.MouseEvent<SVGSVGElement>) => {
-    // Middle mouse button or Shift + Left Click for panning
     if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
         setIsPanning(true);
         setPanStart({ x: e.clientX, y: e.clientY });
@@ -126,7 +125,7 @@ export default function Canvas({
     if (isPanning) {
       const dx = e.clientX - panStart.x;
       const dy = e.clientY - panStart.y;
-      const scale = (scaledViewBox.w / svgRef.current!.clientWidth);
+      const scale = (viewBox.w / svgRef.current!.clientWidth);
       setViewBox(v => ({ ...v, x: v.x - dx * scale, y: v.y - dy * scale }));
       setPanStart({ x: e.clientX, y: e.clientY });
     }
@@ -140,6 +139,62 @@ export default function Canvas({
     }
   };
   
+  const handleTouchStart = (e: React.TouchEvent<SVGSVGElement>) => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      setIsPanning(false);
+      lastTouchDistance.current = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    } else if (e.touches.length === 1) {
+      setIsPanning(true);
+      setPanStart({ x: e.touches[0].clientX, y: e.touches[0].clientY });
+      onSelectComponent(null);
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      const newDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+      const oldDist = lastTouchDistance.current;
+      if (oldDist === 0) { // Should not happen but as a safeguard
+          lastTouchDistance.current = newDist;
+          return;
+      }
+      const scaleFactor = oldDist / newDist;
+      lastTouchDistance.current = newDist;
+
+      const clientX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      const clientY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const mousePoint = getSVGPoint(clientX, clientY, false);
+
+      setViewBox(prev => {
+        const newW = prev.w * scaleFactor;
+        const newH = prev.h * scaleFactor;
+        const newX = mousePoint.x - (mousePoint.x - prev.x) * scaleFactor;
+        const newY = mousePoint.y - (mousePoint.y - prev.y) * scaleFactor;
+        return { w: newW, h: newH, x: newX, y: newY };
+      });
+
+    } else if (e.touches.length === 1 && isPanning) {
+      const dx = e.touches[0].clientX - panStart.x;
+      const dy = e.touches[0].clientY - panStart.y;
+      const scale = (viewBox.w / svgRef.current!.clientWidth);
+      setViewBox(v => ({ ...v, x: v.x - dx * scale, y: v.y - dy * scale }));
+      setPanStart({ x: e.touches[0].clientX, y: e.touches[0].clientY });
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<SVGSVGElement>) => {
+    lastTouchDistance.current = 0;
+    setIsPanning(false);
+  };
+  
   const getPinPosition = useCallback((componentId: string, pinId: string) => {
     const component = components.find(c => c.instanceId === componentId);
     if (!component) return null;
@@ -150,24 +205,18 @@ export default function Canvas({
     
     const pinLocalPos = spec.pinPositions[pinId];
 
-    // Center of rotation
     const cx = component.width / 2;
     const cy = component.height / 2;
-
-    // Point relative to center of rotation
     const px = pinLocalPos.x - cx;
     const py = pinLocalPos.y - cy;
     
-    // Rotation angle in radians
     const angle = (component.rotation || 0) * Math.PI / 180;
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
     
-    // Rotated point relative to center
     const newPx = px * cosA - py * sinA;
     const newPy = px * sinA + py * cosA;
 
-    // Translate back and then to component's world position
     return {
       x: component.x + newPx + cx,
       y: component.y + newPy + cy,
@@ -188,15 +237,10 @@ export default function Canvas({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedComponentId, onDeleteComponent]);
 
-  const scaledViewBox = {
-      x: viewBox.x,
-      y: viewBox.y,
-      w: viewBox.w / zoom,
-      h: viewBox.h / zoom
-  }
+  const zoom = viewBox.w / 2000;
 
   return (
-    <div className="flex-1 w-full h-full canvas-grid-dark" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
+    <div className="flex-1 w-full h-full canvas-grid-dark touch-none" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
       <svg
         ref={svgRef}
         className="w-full h-full"
@@ -206,7 +250,10 @@ export default function Canvas({
         onMouseDown={handleMouseDownOnCanvas}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseUp}
-        viewBox={`${scaledViewBox.x} ${scaledViewBox.y} ${scaledViewBox.w} ${scaledViewBox.h}`}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
       >
         <defs>
              <pattern id="grid" width={GRID_SIZE} height={GRID_SIZE} patternUnits="userSpaceOnUse">

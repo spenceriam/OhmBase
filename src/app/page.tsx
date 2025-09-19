@@ -10,11 +10,16 @@ import { useToast } from '@/hooks/use-toast';
 import AiPrompt from '@/components/ai-prompt';
 import { getAiSchematic } from '@/app/actions';
 import { componentLibrary } from '@/lib/component-library';
+import { Button } from '@/components/ui/button';
+import { Menu, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import './mobile.css';
 
 export default function Home() {
   const [components, setComponents] = React.useState<CanvasComponent[]>([]);
   const [connections, setConnections] = React.useState<Wire[]>([]);
   const [selectedComponentId, setSelectedComponentId] = React.useState<string | null>(null);
+  const [isLeftSidebarOpen, setIsLeftSidebarOpen] = React.useState(true);
   const { toast } = useToast();
 
   const projectState: ProjectState = React.useMemo(() => ({
@@ -129,6 +134,7 @@ export default function Home() {
     })));
 
     toast({ title: '✨ Schematic ready!', description: 'The AI has generated a new schematic.' });
+    if (!isLeftSidebarOpen) setIsLeftSidebarOpen(false); // Close sidebar on mobile after generation
   }
 
   const saveProject = React.useCallback(() => {
@@ -191,6 +197,16 @@ export default function Home() {
   }, [loadProject, toast]);
   
   React.useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 768) {
+        setIsLeftSidebarOpen(true);
+      } else {
+        setIsLeftSidebarOpen(false);
+      }
+    };
+    window.addEventListener('resize', handleResize);
+    handleResize(); // Initial check
+    
     try {
       const savedProject = localStorage.getItem('arduinomatic_project');
       if(savedProject) {
@@ -199,18 +215,36 @@ export default function Home() {
     } catch (e) {
       // ignore errors on initial load
     }
+    
+    return () => window.removeEventListener('resize', handleResize);
   }, [loadProject]);
 
   return (
     <main className="h-screen w-screen overflow-hidden bg-background font-body text-foreground">
-      <div className="h-full w-full grid grid-cols-[250px_1fr_300px] grid-rows-[60px_1fr]">
+      <div className={cn(
+          "h-full w-full grid grid-rows-[60px_1fr] transition-all duration-300 ease-in-out",
+          "md:grid-cols-[250px_1fr]",
+          "lg:grid-cols-[250px_1fr_300px]"
+        )}>
         <Header 
           saveProject={saveProject}
           downloadProject={downloadProject}
           uploadProject={uploadProject}
-        />
-        <LeftSidebar />
-        <div className="col-start-2 row-start-2 flex flex-col relative overflow-hidden">
+        >
+          <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setIsLeftSidebarOpen(!isLeftSidebarOpen)}>
+            {isLeftSidebarOpen ? <X /> : <Menu />}
+          </Button>
+        </Header>
+
+        <aside className={cn(
+          "z-20 fixed md:static top-[60px] left-0 h-[calc(100vh-60px)] w-64 md:w-auto bg-card/95 md:bg-card/20 backdrop-blur-lg md:backdrop-blur-none transition-transform duration-300 ease-in-out",
+          "md:col-start-1 md:row-start-2 md:flex",
+          isLeftSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+        )}>
+           <LeftSidebar />
+        </aside>
+        
+        <div className="col-start-1 md:col-start-2 row-start-2 flex flex-col relative overflow-hidden lg:col-span-1">
           <Canvas 
             components={components}
             connections={connections}
@@ -222,11 +256,21 @@ export default function Home() {
           />
           <AiPrompt onPromptSubmit={handleAiPrompt} />
         </div>
-        <RightSidebar 
-          selectedComponent={selectedComponent}
-          onUpdateComponentProperty={updateComponentProperty}
-          onDeleteComponent={deleteComponent}
-        />
+
+        <div className={cn(
+          "fixed lg:static top-[60px] right-0 h-[calc(100vh-60px)] w-full max-w-sm lg:max-w-none z-20",
+          "lg:col-start-3 lg:row-start-2 transition-transform duration-300 ease-custom-bezier",
+           selectedComponent ? 'translate-x-0' : 'translate-x-full'
+        )}>
+          <RightSidebar 
+            selectedComponent={selectedComponent}
+            onUpdateComponentProperty={updateComponentProperty}
+            onDeleteComponent={(id) => {
+              deleteComponent(id);
+              setSelectedComponentId(null);
+            }}
+          />
+        </div>
       </div>
     </main>
   );

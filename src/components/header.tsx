@@ -9,12 +9,14 @@ interface HeaderProps {
   saveProject: () => void;
   downloadProject: () => void;
   uploadProject: () => void;
+  children?: React.ReactNode;
 }
 
-export default function Header({ saveProject, downloadProject, uploadProject }: HeaderProps) {
+export default function Header({ saveProject, downloadProject, uploadProject, children }: HeaderProps) {
   return (
-    <header className="col-span-3 row-start-1 flex items-center justify-between px-4 border-b border-border z-10 bg-background">
+    <header className="col-span-full row-start-1 flex items-center justify-between px-4 border-b border-border z-30 bg-background">
       <div className="flex items-center gap-3">
+        {children}
         <Bot className="text-primary size-7" />
         <h1 className="text-xl font-bold font-headline text-foreground">Arduinomatic</h1>
       </div>

@@ -66,10 +66,7 @@ export default function RightSidebar({ selectedComponent, onUpdateComponentPrope
   }
 
   return (
-    <aside className={cn(
-      `col-start-3 row-start-2 bg-background/80 backdrop-blur-xl border-l border-primary/20 transition-transform duration-300 ease-custom-bezier`,
-      selectedComponent ? 'translate-x-0' : 'translate-x-full'
-    )}>
+    <aside className="bg-background/80 backdrop-blur-xl border-l border-primary/20 h-full">
       {selectedComponent && spec ? (
         <ScrollArea className="h-full">
           <div className="flex flex-col gap-6 p-4">
