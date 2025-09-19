@@ -7,8 +7,7 @@ interface SvgWrapperProps {
   className?: string;
 }
 
-export const SvgWrapper: React.FC<SvgWrapperProps> = ({ svgString, width, height, className, ...props }) => {
-  const viewBox = `0 0 ${width} ${height}`;
+export const SvgWrapper: React.FC<SvgWrapperProps> = ({ svgString, ...props }) => {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -16,30 +15,22 @@ export const SvgWrapper: React.FC<SvgWrapperProps> = ({ svgString, width, height
   }, []);
   
   const createMarkup = () => {
-    if (typeof window === 'undefined') {
+    if (typeof window === 'undefined' || !svgString) {
       return { __html: '' };
     }
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(svgString, "image/svg+xml");
-    const svgElement = doc.documentElement;
-    
-    // This is a hack to get around the fact that dangerouslySetInnerHTML doesn't handle attributes on the root SVG element.
-    // We are extracting the innerHTML of the parsed SVG.
-    return { __html: svgElement.innerHTML };
+    return { __html: svgString };
   };
 
   if (!isMounted) {
-    return <svg viewBox={viewBox} className={className} width={width} height={height} {...props} />;
+    return <g {...props} />;
   }
 
   return (
-    <svg 
-      viewBox={viewBox} 
-      className={className}
-      width={width}
-      height={height}
+    <g 
       {...props}
       dangerouslySetInnerHTML={createMarkup()}
     />
   );
 };
+
+    

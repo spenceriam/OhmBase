@@ -218,7 +218,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     }
     
     if (!spec || !spec.pinPositions[pinId]) {
-        console.error(`[DEBUG] getPinPosition: Pin ${pinId} not found on component spec ${component.libraryComponentId}.`);
+        console.error(`[DEBUG] getPinPosition: Pin ${pinId} not found on component spec ${component.libraryComponentId}. Available pins:`, spec ? Object.keys(spec.pinPositions) : 'none');
         return null;
     }
     
@@ -268,12 +268,13 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     return `M ${startPos.x} ${startPos.y} L ${midX + offset} ${startPos.y} L ${midX + offset} ${endPos.y} L ${endPos.x} ${endPos.y}`;
   };
 
-  const zoom = viewBox.w / 1400;
+  const zoom = viewBox.w / 1600;
 
   return (
     <div className="flex-1 w-full h-full bg-white touch-none" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
       <svg
         ref={svgRef}
+        id="schematic-canvas"
         className="w-full h-full border border-gray-200 rounded-md shadow-inner"
         onDrop={handleDrop}
         onDragOver={handleDragOver}
@@ -320,6 +321,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         
         <g id="components">
             {components.map((component, index) => {
+              console.log("[RENDER] Full component object:", component);
               if (!component || !component.libraryComponentId) {
                 console.warn('Skipping rendering of invalid component data:', component);
                 return null;
@@ -351,19 +353,23 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 return null;
               }
 
-              const svgString = spec.svg({ 
+              const svgProps = {
                 x: component.x, 
                 y: component.y, 
                 id: component.instanceId, 
                 color: component.color, 
                 value: component.value,
                 rotation: component.rotation,
-              });
+              };
+
+              console.log("[RENDER] Calling render with:", svgProps);
+              const svgString = spec.svg(svgProps);
+              console.log("[RENDER] SVG result length:", svgString ? svgString.length : 'null');
+              console.log("[RENDER] First 200 chars of SVG:", svgString ? svgString.substring(0, 200) : 'null');
 
               return (
                 <g
                   key={component.instanceId}
-                  transform={`translate(${component.x}, ${component.y})`}
                   onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
                   className="component"
                   style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
@@ -377,8 +383,8 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                       <circle
                           key={pinId}
                           className="pin-connector"
-                          cx={spec.pinPositions[pinId].x}
-                          cy={spec.pinPositions[pinId].y}
+                          cx={component.x + spec.pinPositions[pinId].x}
+                          cy={component.y + spec.pinPositions[pinId].y}
                           r={4 / zoom}
                           fill="transparent"
                       />
@@ -431,3 +437,5 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 
 Canvas.displayName = "Canvas";
 export default Canvas;
+
+    

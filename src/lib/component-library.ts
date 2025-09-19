@@ -25,36 +25,57 @@ export const componentLibrary: ComponentLibrary = {
         'D8': { x: 100, y: -15 },'D9': { x: 100, y: -33 },'D10': { x: 100, y: -51 },'D11': { x: 100, y: -69 },'D12': { x: 100, y: -87 },'D13': { x: 100, y: -105 },
         'GND': { x: 100, y: -123},
         'A0': { x: -100, y: 64 }, 'A1': { x: -100, y: 82 }, 'A2': { x: -100, y: 100 }, 'A3': { x: -100, y: 118 }, 'A4': { x: -100, y: 136 }, 'A5': { x: -100, y: 154},
-        'VIN': { x: -100, y: -16 }, 'GND': { x: -100, y: 4 }, 'GND_2': { x: -100, y: 24}, '5V': { x: -100, y: 44 }, '3.3V': { x: -100, y: -36 }
+        'VIN': { x: -100, y: -16 }, 'GND_1': { x: -100, y: 4 }, 'GND_2': { x: -100, y: 24}, '5V': { x: -100, y: 44 }, '3.3V': { x: -100, y: -36 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
         const { x = 0, y = 0, id = 'arduino_uno' } = props;
         
         let digitalPins = '';
-        const digitalPinYPositions = [120, 102, 84, 66, 48, 30, 12, -6, -24, -42, -60, -78, -96, -114];
-        for (let i = 0; i < 14; i++) {
-          const pinY = digitalPinYPositions[i];
-          const pinNum = 13 - i;
+        const digitalPinYPositions: {[key: string]: number} = {
+          'D0': 129, 'D1': 111, 'D2': 93, 'D3': 75, 'D4': 57, 'D5': 39, 'D6': 21, 'D7': 3,
+          'D8': -15, 'D9': -33, 'D10': -51, 'D11': -69, 'D12': -87, 'D13': -105, 'GND': -123
+        };
+
+        for (let i = 0; i <= 13; i++) {
+          const pinName = 'D' + i;
+          const pinY = digitalPinYPositions[pinName];
           digitalPins += 
-            '<rect x="85" y="' + pinY + '" width="15" height="8" fill="#1A1A1A"/>' +
-            '<circle cx="92" cy="' + (pinY + 4) + '" r="2" fill="#FFD700" data-pin="D' + pinNum + '"/>' +
-            '<text x="80" y="' + (pinY + 7) + '" text-anchor="end" font-size="8" fill="white">D' + pinNum + '</text>';
+            '<rect x="85" y="' + (pinY - 4) + '" width="15" height="8" fill="#1A1A1A"/>' +
+            '<circle cx="92.5" cy="' + pinY + '" r="2" fill="#FFD700" data-pin="' + pinName + '"/>' +
+            '<text x="80" y="' + (pinY + 3) + '" text-anchor="end" font-size="8" fill="white">' + pinName + '</text>';
         }
+        digitalPins +=
+            '<rect x="85" y="' + (digitalPinYPositions['GND'] - 4) + '" width="15" height="8" fill="#1A1A1A"/>' +
+            '<circle cx="92.5" cy="' + digitalPinYPositions['GND'] + '" r="2" fill="#FFD700" data-pin="GND"/>' +
+            '<text x="80" y="' + (digitalPinYPositions['GND'] + 3) + '" text-anchor="end" font-size="8" fill="white">GND</text>';
+
 
         let analogPins = '';
-        const analogPinYPositions = [64, 82, 100, 118, 136, 154];
+        const analogPinYPositions: {[key: string]: number} = {'A0': 64, 'A1': 82, 'A2': 100, 'A3': 118, 'A4': 136, 'A5': 154};
         for (let i = 0; i < 6; i++) {
-          const pinY = analogPinYPositions[i];
+          const pinName = 'A' + i;
+          const pinY = analogPinYPositions[pinName];
            analogPins += 
-            '<rect x="-100" y="' + pinY + '" width="15" height="8" fill="#1A1A1A"/>' +
-            '<circle cx="-92" cy="' + (pinY + 4) + '" r="2" fill="#FFD700" data-pin="A' + i + '"/>' +
-            '<text x="-85" y="' + (pinY + 7) + '" text-anchor="start" font-size="8" fill="white">A' + i + '</text>';
+            '<rect x="-100" y="' + (pinY - 4) + '" width="15" height="8" fill="#1A1A1A"/>' +
+            '<circle cx="-92.5" cy="' + pinY + '" r="2" fill="#FFD700" data-pin="' + pinName + '"/>' +
+            '<text x="-85" y="' + (pinY + 3) + '" text-anchor="start" font-size="8" fill="white">' + pinName + '</text>';
         }
+
+        let powerPins = '';
+        const powerPinYPositions: {[key: string]: number} = {'VIN': -16, 'GND_1': 4, 'GND_2': 24, '5V': 44, '3.3V': -36};
+        Object.keys(powerPinYPositions).forEach(pinName => {
+            const pinY = powerPinYPositions[pinName];
+            powerPins +=
+                '<rect x="-100" y="' + (pinY - 4) + '" width="15" height="8" fill="#1A1A1A"/>' +
+                '<circle cx="-92.5" cy="' + pinY + '" r="2" fill="#FFD700" data-pin="' + pinName + '"/>' +
+                '<text x="-85" y="' + (pinY + 3) + '" text-anchor="start" font-size="8" fill="white">' + pinName.replace('_1','').replace('_2','') + '</text>';
+        });
+
 
         return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
           // Main board
-          '<rect x="-100" y="-140" width="200" height="280" fill="#2A7F7E" stroke="#1A4A4A" stroke-width="2" rx="8"/>' +
+          '<rect x="-100" y="-140" width="200" height="300" fill="#2A7F7E" stroke="#1A4A4A" stroke-width="2" rx="8"/>' +
           
           // USB port
           '<rect x="-100" y="-120" width="35" height="50" fill="#C0C0C0" stroke="#808080"/>' +
@@ -67,35 +88,10 @@ export const componentLibrary: ComponentLibrary = {
           '<text x="0" y="-90" text-anchor="middle" font-size="18" fill="white" font-weight="bold">ARDUINO</text>' +
           '<text x="0" y="-70" text-anchor="middle" font-size="14" fill="white">UNO</text>' +
           
-          // Digital pins
+          // Pins
           digitalPins +
-           '<rect x="85" y="-132" width="15" height="8" fill="#1A1A1A"/>' +
-           '<circle cx="92" cy="-128" r="2" fill="#FFD700" data-pin="GND"/>' +
-           '<text x="80" y="-125" text-anchor="end" font-size="8" fill="white">GND</text>' +
-
-          // Analog Pins
           analogPins +
-          
-          // Power pins on left side
-          '<rect x="-100" y="-20" width="15" height="8" fill="#1A1A1A"/>' +
-          '<circle cx="-92" cy="-16" r="2" fill="#FFD700" data-pin="VIN"/>' +
-          '<text x="-85" y="-13" text-anchor="start" font-size="8" fill="white">VIN</text>' +
-          
-          '<rect x="-100" y="0" width="15" height="8" fill="#1A1A1A"/>' +
-          '<circle cx="-92" cy="4" r="2" fill="#FFD700" data-pin="GND"/>' +
-          '<text x="-85" y="7" text-anchor="start" font-size="8" fill="white">GND</text>' +
-
-          '<rect x="-100" y="20" width="15" height="8" fill="#1A1A1A"/>' +
-          '<circle cx="-92" cy="24" r="2" fill="#FFD700" data-pin="GND"/>' +
-          '<text x="-85" y="27" text-anchor="start" font-size="8" fill="white">GND_2</text>' +
-          
-          '<rect x="-100" y="40" width="15" height="8" fill="#1A1A1A"/>' +
-          '<circle cx="-92" cy="44" r="2" fill="#FFD700" data-pin="5V"/>' +
-          '<text x="-85" y="47" text-anchor="start" font-size="8" fill="white">5V</text>' +
-          
-          '<rect x="-100" y="-40" width="15" height="8" fill="#1A1A1A"/>' +
-          '<circle cx="-92" cy="-36" r="2" fill="#FFD700" data-pin="3.3V"/>' +
-          '<text x="-85" y="-33" text-anchor="start" font-size="8" fill="white">3.3V</text>' +
+          powerPins +
         '</g>';
       }
     },
@@ -114,7 +110,7 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#606060"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
       svg: (props: any = {}) => `
-        <g id="${props.id}" data-type="button" transform="translate(-25, -25)">
+        <g id="${props.id}" transform="translate(${props.x - 25}, ${props.y - 25})" data-type="button">
           <rect x="5" y="5" width="40" height="40" fill="#606060" stroke="#000000" stroke-width="1.5" rx="4"/>
           <circle cx="25" cy="25" r="12" fill="#FF0000" stroke="#800000" stroke-width="1"/>
           <circle cx="25" cy="25" r="8" fill="#FF6666"/>
@@ -139,7 +135,7 @@ export const componentLibrary: ComponentLibrary = {
         'GND': { x: 15, y: 25 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#606060" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#606060"/></svg>`,
-      svg: (props: any = {}) => `<g id="${props.id}" transform="translate(-25, -25)">
+      svg: (props: any = {}) => `<g id="${props.id}" transform="translate(${props.x - 25}, ${props.y - 25})">
               <circle cx="25" cy="25" r="20" fill="#F8F9FA" stroke="#DEE2E6" stroke-width="2"/>
               <circle cx="25" cy="25" r="15" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="1"/>
               <line x1="25" y1="25" x2="25" y2="10" stroke="#495057" stroke-width="2.5" stroke-linecap="round"/>
@@ -240,9 +236,9 @@ export const componentLibrary: ComponentLibrary = {
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M 4,12 L 6,12 L 7,16 L 9,8 L 11,16 L 13,8 L 15,16 L 17,12 L 20,12" fill="none" stroke="#8B4513" stroke-width="2"/></svg>`,
       svg: (props: any = {}) => {
         const ohms = props.value || '220Ω';
+        const id = props.id || 'resistor';
         const x = props.x || 0;
         const y = props.y || 0;
-        const id = props.id || 'resistor';
         
         return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
           // Wire leads
@@ -273,7 +269,5 @@ export const componentLibrary: ComponentLibrary = {
     },
   },
 };
-
-    
 
     
