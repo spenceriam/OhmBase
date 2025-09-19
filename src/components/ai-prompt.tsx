@@ -89,6 +89,9 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
                       0 4px 6px -2px rgba(0, 0, 0, 0.05);
           border-color: hsl(var(--primary));
         }
+        .prompt-input {
+            height: 52px;
+        }
         .icon-button {
           padding: 0.5rem;
           border-radius: 0.5rem;
@@ -176,7 +179,7 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent"
+              className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent prompt-input"
               placeholder="Describe your Arduino circuit..."
               disabled={isLoading}
             />
