@@ -31,7 +31,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 }, ref) => {
   const internalSvgRef = useRef<SVGSVGElement>(null);
   const svgRef = (ref as React.RefObject<SVGSVGElement>) || internalSvgRef;
-  const [viewBox, setViewBox] = useState({ x: 0, y: 0, w: 1400, h: 800 });
+  const [viewBox, setViewBox] = useState({ x: 0, y: 0, w: 1600, h: 900 });
   const [isDraggingComponent, setIsDraggingComponent] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
@@ -287,7 +287,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         preserveAspectRatio="xMidYMid meet"
       >
-        <rect x={viewBox.x} y={viewBox.y} width={viewBox.w} height={viewBox.h} fill="white"/>
+        <rect x={viewBox.x} y={viewBox.y} width={viewBox.w} height={viewBox.h} fill="white" stroke="red" strokeWidth="2" />
         <g id="connections">
           {connections.map((wire, i) => {
             const startPos = getPinPosition(wire.startComponentId, wire.startPinId);
@@ -363,7 +363,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
               return (
                 <g
                   key={component.instanceId}
-                  transform={`translate(${component.x}, ${component.y}) rotate(${component.rotation || 0})`}
+                  transform={`translate(${component.x}, ${component.y})`}
                   onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
                   className="component"
                   style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
