@@ -31,6 +31,26 @@ export default function Home() {
   const [wireColorMenu, setWireColorMenu] = React.useState<WireColorMenuState>({ visible: false, x: 0, y: 0, wireId: null });
   const svgRef = React.useRef<SVGSVGElement>(null);
   const statusTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      const savedState = localStorage.getItem('ohmbase_sidebar_collapsed');
+      if (savedState) {
+        setIsSidebarCollapsed(JSON.parse(savedState));
+      }
+    } catch (error) {
+      console.error("Could not load sidebar state from local storage", error);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem('ohmbase_sidebar_collapsed', JSON.stringify(isSidebarCollapsed));
+    } catch (error) {
+      console.error("Could not save sidebar state to local storage", error);
+    }
+  }, [isSidebarCollapsed]);
 
   const projectState: ProjectState = React.useMemo(() => ({
     components,
@@ -109,74 +129,13 @@ export default function Home() {
     const positionedComponents: CanvasComponent[] = [];
     const componentMap: { [key: string]: CanvasComponent } = {};
     
-    const CENTER_X = 600;
-    const CENTER_Y = 400;
-    const SPACING = 150;
-
-    const arduino = schematic.components.find(c => c.type.startsWith('boards/'));
-    
-    if (arduino) {
-      const spec = getSpec(arduino.type);
-      const arduinoComponent = createComponentObject(arduino, spec);
-      arduinoComponent.x = CENTER_X - arduinoComponent.width / 2;
-      arduinoComponent.y = CENTER_Y - arduinoComponent.height / 2;
-      positionedComponents.push(arduinoComponent);
-      componentMap[arduino.id] = arduinoComponent;
-    }
-
-    const others = schematic.components.filter(c => !c.type.startsWith('boards/'));
-    const inputs = others.filter(c => c.type.startsWith('input/'));
-    const outputs = others.filter(c => c.type.startsWith('output/'));
-    const passives = others.filter(c => c.type.startsWith('passive/'));
-    const power = others.filter(c => c.type.startsWith('power/'));
-
-    power.forEach((comp, i) => {
-        const spec = getSpec(comp.type);
-        const newComp = createComponentObject(comp, spec);
-        newComp.x = arduino ? componentMap[arduino.id].x - SPACING - newComp.width : 200;
-        newComp.y = CENTER_Y - newComp.height / 2 + (i * (newComp.height + 50));
-        positionedComponents.push(newComp);
-        componentMap[comp.id] = newComp;
-    });
-
-    inputs.forEach((comp, i) => {
-        const spec = getSpec(comp.type);
-        const newComp = createComponentObject(comp, spec);
-        newComp.x = CENTER_X - newComp.width / 2 + (i * (newComp.width + 50));
-        newComp.y = arduino ? componentMap[arduino.id].y - SPACING - newComp.height : 150;
-        positionedComponents.push(newComp);
-        componentMap[comp.id] = newComp;
-    });
-    
-    outputs.forEach((comp, i) => {
-        const spec = getSpec(comp.type);
-        const newComp = createComponentObject(comp, spec);
-        newComp.x = arduino ? componentMap[arduino.id].x + componentMap[arduino.id].width + SPACING : 850;
-        newComp.y = CENTER_Y - newComp.height / 2 + (i * (newComp.height + 50));
-        positionedComponents.push(newComp);
-        componentMap[comp.id] = newComp;
-    });
-
-    passives.forEach(comp => {
-      const spec = getSpec(comp.type);
-      const newComp = createComponentObject(comp, spec);
-      
-      const fromConnection = schematic.connections.find(conn => conn.to.componentId === comp.id);
-      const toConnection = schematic.connections.find(conn => conn.from.componentId === comp.id);
-      
-      const fromComp = fromConnection ? componentMap[fromConnection.from.componentId] : null;
-      const toComp = toConnection ? componentMap[toConnection.to.componentId] : null;
-
-      if (fromComp && toComp) {
-        newComp.x = (fromComp.x + toComp.x) / 2;
-        newComp.y = (fromComp.y + toComp.y) / 2;
-      } else { 
-        newComp.x = CENTER_X + 100 + (Math.random() - 0.5) * 200;
-        newComp.y = CENTER_Y + (Math.random() - 0.5) * 200;
-      }
-      
-      positionedComponents.push(newComp);
-      componentMap[comp.id] = newComp;
+    schematic.components.forEach(compData => {
+        const spec = getSpec(compData.type);
+        if (spec) {
+            const newComp = createComponentObject(compData, spec);
+            positionedComponents.push(newComp);
+            componentMap[compData.id] = newComp;
+        }
     });
 
     const positionedConnections = schematic.connections.map(c => ({
@@ -390,7 +349,10 @@ export default function Home() {
         />
         
         <div className="flex-1 flex overflow-hidden">
-          <LeftSidebar />
+          <LeftSidebar 
+            isCollapsed={isSidebarCollapsed} 
+            setIsCollapsed={setIsSidebarCollapsed} 
+          />
           
           <main className="flex-1 flex flex-col bg-white relative">
             <div className="absolute top-4 left-4 z-30">
