@@ -185,18 +185,102 @@ export default function Home() {
     }
   };
   
+  const intelligentLayout = (componentsToLayout: any[]) => {
+    const groups: {
+        power: any[],
+        boards: any[],
+        input: any[],
+        processing: any[],
+        output: any[],
+        other: any[],
+    } = {
+        power: [],
+        boards: [],
+        input: [],
+        processing: [],
+        output: [],
+        other: []
+    };
+
+    componentsToLayout.forEach(comp => {
+        const type = comp.libraryComponentId;
+        if (type.includes('battery') || type.includes('power')) {
+            groups.power.push(comp);
+        } else if (type.includes('arduino')) {
+            groups.boards.push(comp);
+        } else if (type.includes('button') || type.includes('sensor') || type.includes('potentiometer')) {
+            groups.input.push(comp);
+        } else if (type.includes('resistor') || type.includes('capacitor')) {
+            groups.processing.push(comp);
+        } else if (type.includes('led') || type.includes('motor')) {
+            groups.output.push(comp);
+        } else {
+            groups.other.push(comp);
+        }
+    });
+
+    let currentX = 200;
+    const centerY = 400;
+    const verticalSpacing = 150;
+    const horizontalSpacing = 250;
+
+    const positionGroup = (group: any[], x: number) => {
+        const groupHeight = (group.length - 1) * verticalSpacing;
+        const startY = centerY - groupHeight / 2;
+        group.forEach((comp, i) => {
+            comp.x = x;
+            comp.y = startY + (i * verticalSpacing);
+        });
+    };
+
+    if (groups.power.length > 0) {
+        positionGroup(groups.power, currentX);
+        currentX += horizontalSpacing;
+    }
+
+    if (groups.boards.length > 0) {
+        positionGroup(groups.boards, currentX);
+
+        if (groups.input.length > 0) {
+            const inputGroupWidth = (groups.input.length - 1) * 120;
+            const startX = currentX - inputGroupWidth / 2;
+            groups.input.forEach((comp, i) => {
+                comp.x = startX + (i * 120);
+                comp.y = centerY - 200;
+            });
+        }
+        currentX += horizontalSpacing + 50;
+    }
+
+    if (groups.processing.length > 0) {
+        positionGroup(groups.processing, currentX);
+        currentX += horizontalSpacing - 50;
+    }
+
+    if (groups.output.length > 0) {
+        positionGroup(groups.output, currentX);
+        currentX += horizontalSpacing;
+    }
+    
+    if (groups.other.length > 0) {
+        positionGroup(groups.other, currentX);
+    }
+
+    return componentsToLayout;
+  };
+  
   const applyLayout = (schematic: { components: any[], connections: any[] }) => {
-    const positionedComponents: CanvasComponent[] = [];
-    const componentMap: { [key: string]: CanvasComponent } = {};
+    const initialComponents: CanvasComponent[] = [];
     
     schematic.components.forEach(compData => {
         const spec = getSpec(compData.type);
         if (spec) {
             const newComp = createComponentObject(compData, spec);
-            positionedComponents.push(newComp);
-            componentMap[compData.id] = newComp;
+            initialComponents.push(newComp);
         }
     });
+
+    const positionedComponents = intelligentLayout(initialComponents);
 
     const positionedConnections = schematic.connections.map(c => ({
         id: c.id,
