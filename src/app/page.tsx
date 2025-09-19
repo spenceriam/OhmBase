@@ -7,7 +7,7 @@ import LeftSidebar from '@/components/left-sidebar';
 import Canvas from '@/components/canvas';
 import type { CanvasComponent, LibraryComponent, ProjectState, Wire } from '@/lib/types';
 import AiPrompt from '@/components/ai-prompt';
-import { getAiSchematic, modifyAiSchematic } from '@/app/actions';
+import { getAiSchematic } from '@/app/actions';
 import { componentLibrary } from '@/lib/component-library';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -106,97 +106,31 @@ export default function Home() {
     }
   };
 
-  const applyModifications = (modifications: any) => {
-    modifications.operations.forEach((op: any) => {
-      switch (op.type) {
-        case 'add': {
-          const spec = getSpec(op.component.type);
-          if (spec) {
-            const newComp = createComponentObject(op.component, spec);
-            console.log('[DEBUG] AI MOD: ADD', newComp);
-            setComponents(prev => [...prev, newComp]);
-          }
-          break;
-        }
-        case 'remove': {
-          console.log('[DEBUG] AI MOD: REMOVE', op.componentId);
-          setComponents(prev => prev.filter(c => c.instanceId !== op.componentId));
-          setConnections(prev => prev.filter(c => c.startComponentId !== op.componentId && c.endComponentId !== op.componentId));
-          break;
-        }
-        case 'update': {
-          console.log('[DEBUG] AI MOD: UPDATE', op.componentId, op.properties);
-          setComponents(prev => prev.map(c => c.instanceId === op.componentId ? { ...c, ...op.properties } : c));
-          break;
-        }
-        case 'connect': {
-           const newConnection = {
-            id: op.connection.id,
-            startComponentId: op.connection.from.componentId,
-            startPinId: op.connection.from.pin,
-            endComponentId: op.connection.to.componentId,
-            endPinId: op.connection.to.pin,
-            color: op.connection.color,
-          };
-          console.log('[DEBUG] AI MOD: CONNECT', newConnection);
-          setConnections(prev => [...prev, newConnection]);
-          break;
-        }
-        case 'disconnect': {
-          console.log('[DEBUG] AI MOD: DISCONNECT', op.connectionId);
-          setConnections(prev => prev.filter(c => c.id !== op.connectionId));
-          break;
-        }
-      }
-    });
-  };
-
   const handleAiPrompt = async (prompt: string) => {
     showStatus('Thinking...', 'working', 5000);
     const hasComponents = components.length > 0;
+    
+    const currentSchematic = hasComponents ? { components, connections } : undefined;
 
-    if (hasComponents) {
-      // Modify mode
-      const input = {
-        prompt,
-        components: components.map(c => ({
-          id: c.instanceId,
-          type: c.libraryComponentId,
-          position: { x: c.x, y: c.y },
-          rotation: c.rotation || 0,
-          properties: { value: c.value, color: c.color }
-        })),
-        connections: connections.map(c => ({
-          id: c.id,
-          from: { componentId: c.startComponentId, pin: c.startPinId },
-          to: { componentId: c.endComponentId, pin: c.endPinId },
-          color: c.color
-        })),
-      };
-      const { modifications, error } = await modifyAiSchematic(input);
-      if (error || !modifications) {
-        showStatus(error || 'An unknown error occurred during modification.', 'error', 5000);
+    const { schematic, error } = await getAiSchematic(prompt, currentSchematic);
+
+    if (error || !schematic) {
+        showStatus(error || 'An unknown error occurred.', 'error', 5000);
         return;
-      }
-      applyModifications(modifications);
-      showStatus('Schematic updated!', 'success');
-
-    } else {
-      // Create mode
-      const { schematic, error } = await getAiSchematic(prompt);
-      if (error || !schematic) {
-          showStatus(error || 'An unknown error occurred.', 'error', 5000);
-          return;
-      }
-      setComponents([]);
-      setConnections([]);
-      setSelectedComponentId(null);
-      const { components: positionedComponents, connections: positionedConnections } = applyLayout(schematic);
-      console.log('[DEBUG] Final components after layout:', positionedComponents);
-      setComponents(positionedComponents);
-      setConnections(positionedConnections);
-      showStatus('Schematic generated!', 'success');
     }
+    
+    // Always clear and set, as the AI now returns the complete new state
+    setComponents([]);
+    setConnections([]);
+    setSelectedComponentId(null);
+
+    const { components: positionedComponents, connections: positionedConnections } = applyLayout(schematic);
+    
+    console.log('[DEBUG] Final components after layout:', positionedComponents);
+    setComponents(positionedComponents);
+    setConnections(positionedConnections);
+    
+    showStatus(hasComponents ? 'Schematic updated!' : 'Schematic generated!', 'success');
   };
   
   const intelligentLayout = (componentsToLayout: any[]) => {

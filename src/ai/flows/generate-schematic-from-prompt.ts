@@ -11,11 +11,6 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-const GenerateSchematicInputSchema = z.object({
-  description: z.string().describe('A description of the Arduino project.'),
-});
-export type GenerateSchematicInput = z.infer<typeof GenerateSchematicInputSchema>;
-
 const ComponentSchema = z.object({
   id: z.string().describe('A unique identifier for this component instance.'),
   type: z.string().describe('The type of component from the available library (e.g., "boards/arduino_uno", "output/led").'),
@@ -49,6 +44,14 @@ const GenerateSchematicOutputSchema = z.object({
   components: z.array(ComponentSchema),
   connections: z.array(ConnectionSchema),
 });
+
+const GenerateSchematicInputSchema = z.object({
+  description: z.string().describe('A description of the Arduino project.'),
+  currentSchematic: GenerateSchematicOutputSchema.optional().describe('The current state of the schematic, if any.'),
+});
+export type GenerateSchematicInput = z.infer<typeof GenerateSchematicInputSchema>;
+
+
 export type GenerateSchematicOutput = z.infer<typeof GenerateSchematicOutputSchema>;
 
 export async function generateSchematic(input: GenerateSchematicInput): Promise<GenerateSchematicOutput> {
@@ -59,12 +62,26 @@ const prompt = ai.definePrompt({
   name: 'generateSchematicPrompt',
   input: {schema: GenerateSchematicInputSchema},
   output: {schema: GenerateSchematicOutputSchema},
-  prompt: `You are an Arduino schematic generator. Generate component layouts and connections for ANY circuit described.
+  prompt: `You are an Arduino schematic generator and modifier. 
+Your primary goal is to generate a complete and valid schematic based on the user's request.
+
+{{#if currentSchematic}}
+You are in MODIFICATION MODE. The user wants to change the existing schematic.
+- DO NOT start from scratch.
+- Modify the CURRENT SCHEMATIC based on the user's request.
+- You can add, remove, or update components and connections.
+- Return the FULL, NEW schematic state after applying the modifications.
+
+CURRENT SCHEMATIC:
+{{{json currentSchematic}}}
+{{else}}
+You are in CREATION MODE. The user wants a new schematic.
+- Create a brand new schematic from the user's description.
+{{/if}}
 
 COMPONENT PLACEMENT RULES (for ANY circuit):
-
 1. LAYOUT FLOW - Always arrange left to right:
-   - Power sources (batteries, USB) on the FAR LEFT (x: 150-250)
+   - Power sources (batteries) on the FAR LEFT (x: 150-250)
    - Arduino boards in CENTER-LEFT (x: 450-550)
    - Input components (buttons, sensors) ABOVE or LEFT of Arduino
    - Processing components (resistors) in CENTER-RIGHT (x: 700-800)
@@ -74,59 +91,32 @@ COMPONENT PLACEMENT RULES (for ANY circuit):
    - Minimum 150px between components horizontally
    - Minimum 100px between components vertically
    - Center everything around y: 400 (middle of 800px canvas)
-   - Never overlap components
+   - Never overlap components.
 
-3. COMPONENT POSITIONING ALGORITHM:
-   For each circuit, position components based on signal flow:
-
-   Power Source → Arduino → Resistors/Processing → Outputs
-
-   Example positioning (adapt based on actual components):
-   - First power source: {x: 200, y: 400}
-   - Arduino: {x: 500, y: 400}
-   - First resistor: {x: 750, y: 400}
-   - First LED: {x: 950, y: 400}
-   - Additional components: offset by 100-150px
-
-4. PIN CONNECTIONS - Use actual Arduino pins:
+3. PIN CONNECTIONS - Use actual Arduino pins:
    - Digital pins: D0 through D13
    - Analog pins: A0 through A5
    - Power pins: 5V, 3.3V, VIN, GND
-   - When user says "pin 12" interpret as "D12"
-   - When user says "pin 5" interpret as "D5"
+   - When user says "pin 12" interpret as "D12".
 
-5. SAFETY RULES (always apply):
-   - Every LED needs a series resistor (220Ω default)
-   - Buttons need pull-down resistors (10kΩ) unless internal pullup specified
-   - Never connect LED directly between power and ground
-   - Always complete ground connections
+4. SAFETY RULES (always apply):
+   - Every LED needs a series resistor (220Ω default).
+   - Buttons need pull-down resistors (10kΩ) unless internal pull-up is specified.
+   - Never connect an LED directly between power and ground.
 
-6. CONNECTION COLORS:
+5. CONNECTION COLORS:
    - Power connections (5V, VIN, positive): #DC3545 (red)
    - Ground connections (GND, negative): #000000 (black)
    - Digital signal connections: #0066CC (blue)
    - Analog signal connections: #28A745 (green)
 
-RESPONSE FORMAT:
-{
-  "components": [
-    {
-      "id": "unique_id",
-      "type": "component_type",
-      "position": {"x": number, "y": number},
-      "properties": {
-        "value": "for resistors",
-        "color": "for LEDs"
-      }
-    }
-  ],
-  "connections": [
-    {
-      "from": {"id": "component_id", "pin": "exact_pin_name"},
-      "to": {"id": "component_id", "pin": "exact_pin_name"}
-    }
-  ]
-}
+6. ID NAMING CONVENTION:
+   - Arduino: U1, U2, ...
+   - Resistors: R1, R2, ...
+   - LEDs: LED1, LED2, ...
+   - Buttons: BTN1, BTN2, ...
+   - Wires: w1, w2, w3, ...
+   - Always use the next available number. If R1 and R2 exist, the next resistor is R3.
 
 AVAILABLE COMPONENTS:
 - boards: boards/arduino_uno
@@ -136,10 +126,10 @@ AVAILABLE COMPONENTS:
 - passive: passive/resistor
 
 IMPORTANT: 
-- Position components based on their TYPE and ROLE, not hardcoded positions
-- Adapt layout to the NUMBER of components
-- Maintain signal flow from left to right
-- Use the exact pin names from the user's description
+- ALWAYS return the complete, final JSON of the entire schematic.
+- For modifications, re-include all existing components and connections that were not changed.
+- Position components based on their TYPE and ROLE, not hardcoded positions.
+- Maintain signal flow from left to right.
 
 User request: "{{{description}}}"
 `,
