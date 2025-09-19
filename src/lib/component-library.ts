@@ -56,19 +56,22 @@ export const componentLibrary: ComponentLibrary = {
           <text x="0" y="-110" text-anchor="middle" font-size="22" font-weight="bold" fill="white">ARDUINO</text>
           <text x="0" y="-85" text-anchor="middle" font-size="18" fill="white">UNO</text>
           
-          ${[...Array(14)].map((_, i) => `
+          ${[0,1,2,3,4,5,6,7,8,9,10,11,12,13].map((pin, i) => `
             <g>
-              <rect x="90" y="${-130 + (i * 20)}" width="20" height="10" fill="#1A1A1A" stroke="#000000"/>
-              <circle cx="100" cy="${-125 + (i * 20)}" r="3" fill="#FFD700" class="pin-connector" data-pin="D${13 - i}"/>
-              <text x="85" y="${-122 + (i * 20)}" text-anchor="end" font-size="10" fill="white" font-weight="bold">D${13-i}</text>
+              <rect x="90" y="${130 - (i * 20)}" width="20" height="10" 
+                    fill="#1A1A1A" stroke="#000000"/>
+              <circle cx="100" cy="${135 - (i * 20)}" r="3" fill="#FFD700" 
+                      class="pin-connector" data-pin="D${pin}"/>
+              <text x="85" y="${138 - (i * 20)}" text-anchor="end" 
+                    font-size="10" fill="white" font-weight="bold">D${pin}</text>
             </g>
           `).join('')}
           
-          ${[...Array(6)].map((_, i) => `
+          ${[0,1,2,3,4,5].map((pin, i) => `
             <g>
               <rect x="-110" y="${50 + (i * 20)}" width="20" height="10" fill="#1A1A1A" stroke="#000000"/>
-              <circle cx="-100" cy="${55 + (i * 20)}" r="3" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
-              <text x="-85" y="${58 + (i * 20)}" text-anchor="start" font-size="10" fill="white" font-weight="bold">A${i}</text>
+              <circle cx="-100" cy="${55 + (i * 20)}" r="3" fill="#FFD700" class="pin-connector" data-pin="A${pin}"/>
+              <text x="-85" y="${58 + (i * 20)}" text-anchor="start" font-size="10" fill="white" font-weight="bold">A${pin}</text>
             </g>
           `).join('')}
           
