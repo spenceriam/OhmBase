@@ -18,17 +18,17 @@ export const componentLibrary: ComponentLibrary = {
       pins: {
         digital: ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13'],
         analog: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'],
-        power: ['5V', '3.3V', 'GND', 'GND2', 'VIN', 'RESET', 'AREF'],
+        power: ['5V', '3.3V', 'GND', 'VIN', 'RESET', 'AREF'],
       },
       pinPositions: {
-        'D0': { x: 100, y: 125 }, 'D1': { x: 100, y: 107 }, 'D2': { x: 100, y: 89 }, 'D3': { x: 100, y: 71 }, 
-        'D4': { x: 100, y: 53 }, 'D5': { x: 100, y: 35 }, 'D6': { x: 100, y: 17 }, 'D7': { x: 100, y: -1 },
-        'D8': { x: 100, y: -19 }, 'D9': { x: 100, y: -37 }, 'D10': { x: 100, y: -55 }, 'D11': { x: 100, y: -73 },
-        'D12': { x: 100, y: -91 }, 'D13': { x: 100, y: -109 },
-        'A0': { x: -100, y: 25 }, 'A1': { x: -100, y: 45 }, 'A2': { x: -100, y: 65 }, 
-        'A3': { x: -100, y: 85 }, 'A4': { x: -100, y: 105 }, 'A5': { x: -100, y: 125 },
-        'VIN': { x: -100, y: -5 }, 'GND': { x: -100, y: -25 }, 'GND2': { x: -100, y: -25 }, '5V': { x: -100, y: -45 },
-        '3.3V': { x: -100, y: 5 }, 'RESET': { x: -100, y: 15 }, 'AREF': { x: -100, y: -65 }
+        'D0': { x: 90, y: 125 }, 'D1': { x: 90, y: 107 }, 'D2': { x: 90, y: 89 }, 'D3': { x: 90, y: 71 }, 
+        'D4': { x: 90, y: 53 }, 'D5': { x: 90, y: 35 }, 'D6': { x: 90, y: 17 }, 'D7': { x: 90, y: -1 },
+        'D8': { x: 90, y: -19 }, 'D9': { x: 90, y: -37 }, 'D10': { x: 90, y: -55 }, 'D11': { x: 90, y: -73 },
+        'D12': { x: 90, y: -91 }, 'D13': { x: 90, y: -109 },
+        'A0': { x: -90, y: 25 }, 'A1': { x: -90, y: 45 }, 'A2': { x: -90, y: 65 }, 
+        'A3': { x: -90, y: 85 }, 'A4': { x: -90, y: 105 }, 'A5': { x: -90, y: 125 },
+        'VIN': { x: -90, y: -5 }, 'GND': { x: -90, y: -25 }, '5V': { x: -90, y: -45 },
+        '3.3V': { x: -90, y: 5 }, 'RESET': { x: -90, y: 15 }, 'AREF': { x: -90, y: -65 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#2A7F7E" stroke="#1A4A4A"/><rect x="6" y="8" width="12" height="3" fill="#1A4A4A"/></svg>`,
       svg: (props: any) => `
@@ -111,9 +111,9 @@ export const componentLibrary: ComponentLibrary = {
           <circle cx="25" cy="25" r="12" fill="#FF0000" stroke="#800000" stroke-width="1"/>
           <circle cx="25" cy="25" r="8" fill="#FF6666"/>
           <line x1="5" y1="25" x2="0" y2="25" stroke="#000000" stroke-width="2"/>
-          <circle cx="0" cy="25" r="2" fill="#C0C0C0" class="pin" data-pin="1"/>
+          <circle cx="0" cy="25" r="2" fill="#FFD700" class="pin" data-pin="1"/>
           <line x1="45" y1="25" x2="50" y2="25" stroke="#000000" stroke-width="2"/>
-          <circle cx="50" cy="25" r="2" fill="#C0C0C0" class="pin" data-pin="2"/>
+          <circle cx="50" cy="25" r="2" fill="#FFD700" class="pin" data-pin="2"/>
           <text x="25" y="-5" text-anchor="middle" font-size="10" fill="#000000">BUTTON</text>
         </g>
       `
@@ -135,9 +135,9 @@ export const componentLibrary: ComponentLibrary = {
               <circle cx="25" cy="25" r="20" fill="#F8F9FA" stroke="#DEE2E6" stroke-width="2"/>
               <circle cx="25" cy="25" r="15" fill="#E9ECEF" stroke="#ADB5BD" stroke-width="1"/>
               <line x1="25" y1="25" x2="25" y2="10" stroke="#495057" stroke-width="2.5" stroke-linecap="round"/>
-              <circle cx="10" cy="50" r="2" fill="#C0C0C0" class="pin" data-pin="VCC"/>
-              <circle cx="25" cy="50" r="2" fill="#C0C0C0" class="pin" data-pin="WIPER"/>
-              <circle cx="40" cy="50" r="2" fill="#C0C0C0" class="pin" data-pin="GND"/>
+              <circle cx="10" cy="50" r="2" fill="#FFD700" class="pin" data-pin="VCC"/>
+              <circle cx="25" cy="50" r="2" fill="#FFD700" class="pin" data-pin="WIPER"/>
+              <circle cx="40" cy="50" r="2" fill="#FFD700" class="pin" data-pin="GND"/>
              </g>`
     },
   },
@@ -193,8 +193,8 @@ export const componentLibrary: ComponentLibrary = {
         main: ['positive', 'negative']
       },
       pinPositions: {
-        'positive': { x: 12, y: 0 },
-        'negative': { x: 48, y: 0 }
+        'positive': { x: 12.5, y: 0 },
+        'negative': { x: 47.5, y: 0 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="10" height="8" fill="#303030"/><rect x="16" y="10" width="2" height="4" fill="#303030"/></svg>`,
       svg: (props: any) => `
@@ -206,11 +206,11 @@ export const componentLibrary: ComponentLibrary = {
           <text x="30" y="35" text-anchor="middle" font-size="20" fill="#000" font-weight="bold">9V</text>
           
           <rect x="5" y="0" width="15" height="10" fill="#FF0000"/>
-          <circle cx="12" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="positive"/>
+          <circle cx="12.5" cy="0" r="3" fill="#FFD700" class="pin-connector" data-pin="positive"/>
           <text x="12" y="-5" text-anchor="middle" font-size="12" fill="#FF0000" font-weight="bold">+</text>
           
           <rect x="40" y="0" width="15" height="10" fill="#000000"/>
-          <circle cx="48" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="negative"/>
+          <circle cx="47.5" cy="0" r="3" fill="#FFD700" class="pin-connector" data-pin="negative"/>
           <text x="48" y="-5" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">−</text>
           
           <text x="30" y="120" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">9V Battery</text>
@@ -256,5 +256,3 @@ export const componentLibrary: ComponentLibrary = {
     },
   },
 };
-
-    

@@ -199,19 +199,25 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   
   const getPinPosition = useCallback((componentId: string, pinId: string) => {
     const component = components.find(c => c.instanceId === componentId);
-    if (!component) return null;
+    if (!component) {
+        console.error(`[DEBUG] getPinPosition: Component with ID ${componentId} not found.`);
+        return null;
+    }
     
     const [category, id] = component.libraryComponentId.split('/');
     const spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
-    if (!spec || !spec.pinPositions[pinId]) return null;
+    if (!spec || !spec.pinPositions[pinId]) {
+        console.error(`[DEBUG] getPinPosition: Pin ${pinId} not found on component spec ${component.libraryComponentId}.`);
+        return null;
+    }
     
     const pinLocalPos = spec.pinPositions[pinId];
 
-    // The component's x/y is the top-left corner. We need to add the local pin position.
-    return {
+    const position = {
       x: component.x + pinLocalPos.x,
       y: component.y + pinLocalPos.y,
     };
+    return position;
   }, [components]);
 
   const calculateManhattanPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}) => {
@@ -289,6 +295,18 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                     width={component.width}
                     height={component.height}
                   />
+                  {/* DEBUG: Show component boundary */}
+                  <rect
+                      x="0"
+                      y="0"
+                      width={component.width}
+                      height={component.height}
+                      fill="none"
+                      stroke="rgba(255, 0, 255, 0.5)"
+                      strokeWidth={2 / zoom}
+                      strokeDasharray="2 2"
+                    />
+
                    {selectedComponentId === component.instanceId && (
                     <rect
                       x="0"
@@ -299,7 +317,6 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                       stroke="hsl(var(--primary))"
                       strokeWidth={2 / zoom}
                       rx="4"
-                      strokeDasharray="4 4"
                     />
                   )}
                 </g>

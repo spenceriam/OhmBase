@@ -80,11 +80,18 @@ export default function Home() {
       value: libraryComponent.spec.defaultValue,
       rotation: 0
     };
+    console.log('[DEBUG] Adding Component:', newComponent);
     setComponents(prev => [...prev, newComponent]);
   };
   
   const updateComponentPosition = (instanceId: string, position: { x: number, y: number }) => {
-    setComponents(prev => prev.map(c => c.instanceId === instanceId ? { ...c, ...position } : c));
+    setComponents(prev => prev.map(c => {
+      if (c.instanceId === instanceId) {
+        console.log(`[DEBUG] Updating position for ${instanceId}:`, position);
+        return { ...c, ...position };
+      }
+      return c;
+    }));
   };
 
   const updateConnection = (wireId: string, props: Partial<Wire>) => {
@@ -106,31 +113,37 @@ export default function Home() {
           const spec = getSpec(op.component.type);
           if (spec) {
             const newComp = createComponentObject(op.component, spec);
+            console.log('[DEBUG] AI MOD: ADD', newComp);
             setComponents(prev => [...prev, newComp]);
           }
           break;
         }
         case 'remove': {
+          console.log('[DEBUG] AI MOD: REMOVE', op.componentId);
           setComponents(prev => prev.filter(c => c.instanceId !== op.componentId));
           setConnections(prev => prev.filter(c => c.startComponentId !== op.componentId && c.endComponentId !== op.componentId));
           break;
         }
         case 'update': {
+          console.log('[DEBUG] AI MOD: UPDATE', op.componentId, op.properties);
           setComponents(prev => prev.map(c => c.instanceId === op.componentId ? { ...c, ...op.properties } : c));
           break;
         }
         case 'connect': {
-          setConnections(prev => [...prev, {
+           const newConnection = {
             id: op.connection.id,
             startComponentId: op.connection.from.componentId,
             startPinId: op.connection.from.pin,
             endComponentId: op.connection.to.componentId,
             endPinId: op.connection.to.pin,
             color: op.connection.color,
-          }]);
+          };
+          console.log('[DEBUG] AI MOD: CONNECT', newConnection);
+          setConnections(prev => [...prev, newConnection]);
           break;
         }
         case 'disconnect': {
+          console.log('[DEBUG] AI MOD: DISCONNECT', op.connectionId);
           setConnections(prev => prev.filter(c => c.id !== op.connectionId));
           break;
         }
@@ -179,6 +192,7 @@ export default function Home() {
       setConnections([]);
       setSelectedComponentId(null);
       const { components: positionedComponents, connections: positionedConnections } = applyLayout(schematic);
+      console.log('[DEBUG] Final components after layout:', positionedComponents);
       setComponents(positionedComponents);
       setConnections(positionedConnections);
       showStatus('Schematic generated!', 'success');
@@ -186,6 +200,7 @@ export default function Home() {
   };
   
   const intelligentLayout = (componentsToLayout: any[]) => {
+    console.log('[DEBUG] Running intelligent layout for:', componentsToLayout);
     const groups: {
         power: any[],
         boards: any[],
@@ -204,15 +219,15 @@ export default function Home() {
 
     componentsToLayout.forEach(comp => {
         const type = comp.libraryComponentId;
-        if (type.includes('battery') || type.includes('power')) {
+        if (type.includes('power') || type.includes('battery')) {
             groups.power.push(comp);
         } else if (type.includes('arduino')) {
             groups.boards.push(comp);
-        } else if (type.includes('button') || type.includes('sensor') || type.includes('potentiometer')) {
+        } else if (type.includes('input') || type.includes('button') || type.includes('potentiometer')) {
             groups.input.push(comp);
-        } else if (type.includes('resistor') || type.includes('capacitor')) {
+        } else if (type.includes('passive') || type.includes('resistor')) {
             groups.processing.push(comp);
-        } else if (type.includes('led') || type.includes('motor')) {
+        } else if (type.includes('output') || type.includes('led')) {
             groups.output.push(comp);
         } else {
             groups.other.push(comp);
@@ -230,6 +245,7 @@ export default function Home() {
         group.forEach((comp, i) => {
             comp.x = x;
             comp.y = startY + (i * verticalSpacing);
+            console.log(`[DEBUG] Positioning ${comp.instanceId} at {x: ${comp.x}, y: ${comp.y}}`);
         });
     };
 
@@ -247,6 +263,7 @@ export default function Home() {
             groups.input.forEach((comp, i) => {
                 comp.x = startX + (i * 120);
                 comp.y = centerY - 200;
+                 console.log(`[DEBUG] Positioning ${comp.instanceId} at {x: ${comp.x}, y: ${comp.y}}`);
             });
         }
         currentX += horizontalSpacing + 50;
@@ -300,7 +317,7 @@ export default function Home() {
   }
 
   const createComponentObject = (compData: any, spec: any): CanvasComponent => {
-      return {
+      const component = {
           instanceId: compData.id,
           libraryComponentId: compData.type,
           x: compData.position.x,
@@ -312,6 +329,8 @@ export default function Home() {
           color: compData.properties?.color || spec?.defaultColor,
           value: compData.properties?.value || spec?.defaultValue,
       };
+      console.log('[DEBUG] Created Component Object:', component);
+      return component;
   }
 
   const backupProject = React.useCallback(() => {
