@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { Check, Sparkles, ArrowRight } from 'lucide-react';
+import { Textarea } from './ui/textarea';
 
 interface AiPromptProps {
   onPromptSubmit: (prompt: string) => Promise<void>;
@@ -54,8 +55,8 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
     setIsEnhanced(false);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       handleSubmit(e);
     }
     if (isEnhanced) {
@@ -68,9 +69,9 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
       <style jsx>{`
         .prompt-container {
           position: absolute;
-          bottom: 2rem; /* 32px */
+          top: 50%;
           left: 50%;
-          transform: translateX(-50%);
+          transform: translate(-50%, -50%);
           width: 100%;
           max-width: 42rem; /* 672px */
           padding: 0 1rem;
@@ -90,7 +91,7 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
           border-color: hsl(var(--primary));
         }
         .prompt-input {
-            height: 52px;
+            height: 156px;
         }
         .icon-button {
           padding: 0.5rem;
@@ -172,46 +173,47 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
       `}</style>
       <div className="prompt-container">
         <div className="prompt-box">
-          <form onSubmit={handleSubmit} className="flex items-center p-1">
-            <input
+          <form onSubmit={handleSubmit} className="flex items-start p-1">
+            <Textarea
               id="prompt-input"
-              type="text"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent prompt-input"
-              placeholder="Describe your Arduino circuit..."
+              className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent prompt-input resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
+              placeholder="Describe your Arduino circuit... (Ctrl+Enter to submit)"
               disabled={isLoading}
             />
-            <button
-              onClick={handleEnhancePrompt}
-              className="icon-button enhance-button group relative"
-              type="button"
-              aria-label="Enhance prompt"
-              disabled={isLoading}
-            >
-                {isEnhanced ? (
-                    <Check className="text-green-600" />
+            <div className="flex flex-col gap-2 p-1">
+                <button
+                onClick={handleEnhancePrompt}
+                className="icon-button enhance-button group relative"
+                type="button"
+                aria-label="Enhance prompt"
+                disabled={isLoading}
+                >
+                    {isEnhanced ? (
+                        <Check className="text-green-600" />
+                    ) : (
+                        <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
+                    )}
+                <div className="tooltip">
+                    Enhance Prompt
+                    <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1 w-0 h-0 border-4 border-transparent border-t-gray-800"></div>
+                </div>
+                </button>
+                <button
+                type="submit"
+                className="icon-button generate-button"
+                disabled={isLoading}
+                aria-label="Generate schematic"
+                >
+                {isLoading ? (
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary-foreground"></div>
                 ) : (
-                    <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
+                    <ArrowRight />
                 )}
-              <div className="tooltip">
-                Enhance Prompt
-                <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1 w-0 h-0 border-4 border-transparent border-t-gray-800"></div>
-              </div>
-            </button>
-            <button
-              type="submit"
-              className="icon-button generate-button"
-              disabled={isLoading}
-              aria-label="Generate schematic"
-            >
-              {isLoading ? (
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary-foreground"></div>
-              ) : (
-                <ArrowRight />
-              )}
-            </button>
+                </button>
+            </div>
           </form>
         </div>
       </div>
