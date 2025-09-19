@@ -85,11 +85,11 @@ export default function Home() {
   };
 
   const handleAiPrompt = async (prompt: string) => {
-    showStatus('Generating schematic...', 'working');
+    showStatus('Generating schematic...', 'working', 5000);
     const { schematic, error } = await getAiSchematic(prompt);
 
     if (error || !schematic) {
-        showStatus(error || 'An unknown error occurred.', 'error');
+        showStatus(error || 'An unknown error occurred.', 'error', 5000);
         return;
     }
 
@@ -347,7 +347,16 @@ export default function Home() {
     import: '↑',
     info: 'ℹ',
     working: '⚡',
-    error: '✕'
+    error: '⚠'
+  };
+
+  const statusColors: Record<StatusType, string> = {
+    success: '#10B981',
+    export: '#6B7280',
+    import: '#6B7280',
+    info: '#6B7280',
+    working: '#3B82F6',
+    error: '#EF4444'
   };
 
   return (
@@ -366,6 +375,8 @@ export default function Home() {
         .status-message {
           animation-duration: 0.2s;
           animation-timing-function: ease-out;
+          max-width: 400px;
+          box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
 
         .status-message.visible {
@@ -422,7 +433,7 @@ export default function Home() {
                 )}
               >
                  <div className="bg-white border border-gray-200 rounded-lg shadow-sm px-3 py-2 flex items-center gap-2">
-                    <span className="status-icon">{statusIcons[status.type]}</span>
+                    <span className="status-icon" style={{color: statusColors[status.type]}}>{statusIcons[status.type]}</span>
                     <span className="status-text text-sm text-gray-700">{status.message}</span>
                 </div>
               </div>
@@ -438,7 +449,7 @@ export default function Home() {
               onSelectComponent={setSelectedComponentId}
               onDeleteComponent={deleteComponent}
             />
-            <AiPrompt onPromptSubmit={handleAiPrompt} />
+            <AiPrompt onPromptSubmit={handleAiPrompt} showStatus={showStatus} />
           </div>
 
           <div className={cn(

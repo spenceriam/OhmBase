@@ -1,20 +1,37 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Check, Sparkles, ArrowRight } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Sparkles, ArrowRight, LoaderCircle } from 'lucide-react';
 import { Textarea } from './ui/textarea';
+import { enhancePrompt } from '@/app/actions';
+import { cn } from '@/lib/utils';
 
 interface AiPromptProps {
   onPromptSubmit: (prompt: string) => Promise<void>;
+  showStatus: (message: string, type: 'success' | 'error' | 'info' | 'working' | 'export' | 'import', duration?: number) => void;
 }
 
-export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
+export default function AiPrompt({ onPromptSubmit, showStatus }: AiPromptProps) {
   const [prompt, setPrompt] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [isEnhanced, setIsEnhanced] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [isEnhancing, setIsEnhancing] = useState(false);
 
-  const handleEnhancePrompt = () => {
-    if (!prompt.trim() || isLoading) {
+  const typeOut = useCallback((text: string) => {
+    let i = 0;
+    setPrompt('');
+    const interval = setInterval(() => {
+      if (i < text.length) {
+        setPrompt(prev => prev + text.charAt(i));
+        i++;
+      } else {
+        clearInterval(interval);
+      }
+    }, 20);
+  }, []);
+
+  const handleEnhancePrompt = async () => {
+    const originalPrompt = prompt.trim();
+    if (!originalPrompt || isEnhancing || isGenerating) {
       const input = document.getElementById('prompt-input');
       if (input) {
         input.style.animation = 'shake 0.3s';
@@ -23,44 +40,37 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
       return;
     }
 
-    let enhanced = prompt;
-
-    if (!enhanced.toLowerCase().includes('arduino')) {
-      enhanced = 'Arduino Uno with ' + enhanced;
+    setIsEnhancing(true);
+    
+    try {
+      const result = await enhancePrompt(originalPrompt);
+      if (result.error || !result.enhancedPrompt) {
+        throw new Error(result.error || 'Enhancement failed to return a valid prompt.');
+      }
+      typeOut(result.enhancedPrompt);
+    } catch (error) {
+      console.error('Enhancement failed:', error);
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+      showStatus(errorMessage, 'error', 5000);
+    } finally {
+      setIsEnhancing(false);
     }
-    enhanced = enhanced
-      .replace(/\bled\b/gi, 'red LED with 220Ω series resistor')
-      .replace(/\bbutton\b/gi, 'push button with 10kΩ pull-down resistor')
-      .replace(/\bservo\b/gi, 'servo motor on PWM pin')
-      .replace(/pin (\d+)/gi, 'digital pin D$1');
-    if (!enhanced.includes('ground') && !enhanced.includes('GND')) {
-      enhanced += ' with proper ground connections';
-    }
-    if (!enhanced.includes('power') && !enhanced.includes('battery') && !enhanced.includes('USB')) {
-      enhanced += ' powered via USB';
-    }
-
-    setPrompt(enhanced);
-    setIsEnhanced(true);
   };
   
-  const handleSubmit = async (e: React.FormEvent | Event) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!prompt.trim() || isLoading) return;
+    if (!prompt.trim() || isGenerating || isEnhancing) return;
 
-    setIsLoading(true);
+    setIsGenerating(true);
     await onPromptSubmit(prompt);
-    setIsLoading(false);
+    setIsGenerating(false);
     setPrompt('');
-    setIsEnhanced(false);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-      handleSubmit(e);
-    }
-    if (isEnhanced) {
-        setIsEnhanced(false);
+       e.preventDefault();
+       handleSubmit(e as any);
     }
   };
 
@@ -73,7 +83,7 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
           left: 50%;
           transform: translate(-50%, -50%);
           width: 100%;
-          max-width: 42rem; /* 672px */
+          max-width: 42rem;
           padding: 0 1rem;
           z-index: 50;
         }
@@ -104,10 +114,14 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
           align-items: center;
           justify-content: center;
         }
-        .icon-button:hover {
+        .icon-button:hover:not(:disabled) {
           background: #f3f4f6;
         }
-        .enhance-button:hover .sparkle-icon {
+        .icon-button:disabled {
+          cursor: not-allowed;
+          opacity: 0.6;
+        }
+        .enhance-button:hover:not(:disabled) .sparkle-icon {
           color: #9333ea;
         }
         .generate-button {
@@ -115,7 +129,7 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
           color: hsl(var(--primary-foreground));
           margin-left: 0.5rem;
         }
-        .generate-button:hover {
+        .generate-button:hover:not(:disabled) {
           background-color: hsl(var(--primary) / 0.9);
         }
         .tooltip {
@@ -151,10 +165,18 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
           25% { transform: translateX(-5px); }
           75% { transform: translateX(5px); }
         }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .animate-spin {
+          animation: spin 1s linear infinite;
+        }
         @media (max-width: 640px) {
           .prompt-container {
             bottom: 1rem;
-            padding: 0 0.5rem;
+            top: auto;
+            transform: translateX(-50%);
           }
           .prompt-box {
             border-radius: 0.5rem;
@@ -163,11 +185,6 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
         @media (min-width: 641px) and (max-width: 1024px) {
           .prompt-container {
             max-width: 36rem;
-          }
-        }
-        @media (min-width: 1025px) {
-          .prompt-container {
-            max-width: 48rem;
           }
         }
       `}</style>
@@ -180,8 +197,8 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
               onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={handleKeyDown}
               className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent prompt-input resize-none border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
-              placeholder="Describe your Arduino circuit... (Ctrl+Enter to submit)"
-              disabled={isLoading}
+              placeholder="Describe your Arduino circuit..."
+              disabled={isGenerating || isEnhancing}
             />
             <div className="flex flex-col gap-2 p-1">
                 <button
@@ -189,10 +206,10 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
                 className="icon-button enhance-button group relative"
                 type="button"
                 aria-label="Enhance prompt"
-                disabled={isLoading}
+                disabled={isGenerating || isEnhancing}
                 >
-                    {isEnhanced ? (
-                        <Check className="text-green-600" />
+                    {isEnhancing ? (
+                        <LoaderCircle className="animate-spin" />
                     ) : (
                         <Sparkles className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
                     )}
@@ -204,11 +221,11 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
                 <button
                 type="submit"
                 className="icon-button generate-button"
-                disabled={isLoading}
+                disabled={isGenerating || isEnhancing || !prompt.trim()}
                 aria-label="Generate schematic"
                 >
-                {isLoading ? (
-                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary-foreground"></div>
+                {isGenerating ? (
+                    <LoaderCircle className="animate-spin"/>
                 ) : (
                     <ArrowRight />
                 )}
