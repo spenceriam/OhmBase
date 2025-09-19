@@ -108,17 +108,20 @@ AVAILABLE COMPONENTS:
 - power: power/battery_9v
 - passive: passive/resistor
 
-EXAMPLE: For "LED on pin 13":
+EXAMPLE: For "Arduino UNO powered by 9V battery connected to VIN and GND, with red LED on D12 through 220Ω resistor":
 {
   "components": [
-    {"id": "U1", "type": "boards/arduino_uno", "position": {"x": 500, "y": 400}, "rotation": 0, "properties": {}},
-    {"id": "R1", "type": "passive/resistor", "position": {"x": 750, "y": 400}, "rotation": 0, "properties": {"value": "220Ω"}},
-    {"id": "LED1", "type": "output/led", "position": {"x": 950, "y": 400}, "rotation": 0, "properties": {"color": "#DC3545"}}
+    { "id": "U1", "type": "boards/arduino_uno", "position": {"x": 500, "y": 400}, "rotation": 0 },
+    { "id": "BAT1", "type": "power/battery_9v", "position": {"x": 200, "y": 400}, "rotation": 0 },
+    { "id": "R1", "type": "passive/resistor", "position": {"x": 750, "y": 400}, "rotation": 0, "properties": {"value": "220Ω"} },
+    { "id": "LED1", "type": "output/led", "position": {"x": 950, "y": 400}, "rotation": 0, "properties": {"color": "#DC3545"} }
   ],
   "connections": [
-    {"id": "w1", "from": {"componentId": "U1", "pin": "D13"}, "to": {"componentId": "R1", "pin": "1"}, "color": "#0066CC"},
-    {"id": "w2", "from": {"componentId": "R1", "pin": "2"}, "to": {"componentId": "LED1", "pin": "anode"}, "color": "#0066CC"},
-    {"id": "w3", "from": {"componentId": "LED1", "pin": "cathode"}, "to": {"componentId": "U1", "pin": "GND"}, "color": "#000000"}
+    { "id": "w1", "from": {"componentId": "BAT1", "pin": "positive"}, "to": {"componentId": "U1", "pin": "VIN"}, "color": "#DC3545" },
+    { "id": "w2", "from": {"componentId": "BAT1", "pin": "negative"}, "to": {"componentId": "U1", "pin": "GND"}, "color": "#000000" },
+    { "id": "w3", "from": {"componentId": "U1", "pin": "D12"}, "to": {"componentId": "R1", "pin": "1"}, "color": "#0066CC" },
+    { "id": "w4", "from": {"componentId": "R1", "pin": "2"}, "to": {"componentId": "LED1", "pin": "anode"}, "color": "#0066CC" },
+    { "id": "w5", "from": {"componentId": "LED1", "pin": "cathode"}, "to": {"componentId": "U1", "pin": "GND"}, "color": "#000000" }
   ]
 }
 
