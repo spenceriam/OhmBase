@@ -21,14 +21,14 @@ export const componentLibrary: ComponentLibrary = {
         power: ['5V', '3.3V', 'GND', 'GND', 'VIN', 'RESET', 'AREF'],
       },
       pinPositions: {
-        'D0': { x: 100, y: 124 },
-        'D1': { x: 100, y: 104 },
-        'D2': { x: 100, y: 84 },
-        'D3': { x: 100, y: 64 },
-        'D4': { x: 100, y: 44 },
-        'D5': { x: 100, y: 24 },
-        'D6': { x: 100, y: 4 },
-        'D7': { x: 100, y: -16 },
+        'D0': { x: 92, y: 124 },
+        'D1': { x: 92, y: 104 },
+        'D2': { x: 92, y: 84 },
+        'D3': { x: 92, y: 64 },
+        'D4': { x: 92, y: 44 },
+        'D5': { x: 92, y: 24 },
+        'D6': { x: 92, y: 4 },
+        'D7': { x: 92, y: -16 },
         'D8': { x: 92, y: -36 },
         'D9': { x: 92, y: -56 },
         'D10': { x: 92, y: -76 },
@@ -49,12 +49,10 @@ export const componentLibrary: ComponentLibrary = {
         'RESET': { x: -92, y: 74 },
         'AREF': { x: -92, y: 94 }
       },
-      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24" fill="#495057">
-        <rect x="4" y="6" width="16" height="12" rx="2" fill="#2A7F7E" stroke="#1A4A4A"/>
-        <rect x="6" y="8" width="12" height="4" fill="#1A4A4A"/>
-        <circle cx="8" cy="15" r="1" fill="#C0C0C0"/>
-        <circle cx="12" cy="15" r="1" fill="#C0C0C0"/>
-        <circle cx="16" cy="15" r="1" fill="#C0C0C0"/>
+      paletteSvg: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="5" width="16" height="14" rx="2" fill="#2A7F7E" stroke="#1A4A4A"/>
+        <rect x="5" y="7" width="10" height="4" fill="#C0C0C0"/>
+        <rect x="5" y="13" width="6" height="2" fill="#1A4A4A"/>
       </svg>`,
        svg: (props: any) => `
         <g id="${props.id}" data-type="arduino_uno">
@@ -64,30 +62,46 @@ export const componentLibrary: ComponentLibrary = {
           <rect x="-95" y="-50" width="25" height="30" fill="#000000" stroke="#303030" stroke-width="1" rx="3"/>
           <text x="0" y="-100" text-anchor="middle" font-size="20" font-weight="bold" fill="white">ARDUINO</text>
           <text x="0" y="-80" text-anchor="middle" font-size="16" fill="white">UNO</text>
-          ${[0,1,2,3,4,5,6,7].map(i => `
+          
+          ${[0,1,2,3,4,5,6,7,8,9,10,11,12,13].map(i => `
             <rect x="85" y="${120 - (i * 20)}" width="15" height="8" fill="#1A1A1A" stroke="#000000"/>
-            <circle cx="92" cy="${124 - (i * 20)}" r="3" fill="#C0C0C0" class="pin" data-pin="D${i}"/>
+            <circle cx="92" cy="${124 - (i * 20)}" r="2" fill="#C0C0C0" class="pin" data-pin="D${i}"/>
             <text x="80" y="${127 - (i * 20)}" text-anchor="end" font-size="8" fill="white">D${i}</text>
           `).join('')}
-           ${[8,9,10,11,12,13].map(i => `
-            <rect x="70" y="${-120 + (i-8) * 20}" width="15" height="8" fill="#1A1A1A" stroke="#000000"/>
-            <circle cx="77" cy="${-116 + (i-8) * 20}" r="3" fill="#C0C0C0" class="pin" data-pin="D${i}"/>
-            <text x="65" y="${-113 + (i-8) * 20}" text-anchor="end" font-size="8" fill="white">D${i}</text>
-          `).join('')}
+          
           ${[0,1,2,3,4,5].map(i => `
             <rect x="-100" y="${40 + (i * 20)}" width="15" height="8" fill="#1A1A1A" stroke="#000000"/>
-            <circle cx="-92" cy="${44 + (i * 20)}" r="3" fill="#C0C0C0" class="pin" data-pin="A${i}"/>
+            <circle cx="-92" cy="${44 + (i * 20)}" r="2" fill="#C0C0C0" class="pin" data-pin="A${i}"/>
             <text x="-85" y="${47 + (i * 20)}" text-anchor="start" font-size="8" fill="white">A${i}</text>
           `).join('')}
+          
           <rect x="-100" y="-30" width="15" height="8" fill="#1A1A1A"/>
-          <circle cx="-92" cy="-26" r="3" fill="#C0C0C0" class="pin" data-pin="VIN"/>
+          <circle cx="-92" cy="-26" r="2" fill="#C0C0C0" class="pin" data-pin="VIN"/>
           <text x="-85" y="-23" text-anchor="start" font-size="8" fill="white">VIN</text>
+          
           <rect x="-100" y="-10" width="15" height="8" fill="#1A1A1A"/>
-          <circle cx="-92" cy="-6" r="3" fill="#C0C0C0" class="pin" data-pin="GND"/>
+          <circle cx="-92" cy="-6" r="2" fill="#C0C0C0" class="pin" data-pin="GND"/>
           <text x="-85" y="-3" text-anchor="start" font-size="8" fill="white">GND</text>
+          
           <rect x="-100" y="10" width="15" height="8" fill="#1A1A1A"/>
-          <circle cx="-92" cy="14" r="3" fill="#C0C0C0" class="pin" data-pin="GND2"/>
+          <circle cx="-92" cy="14" r="2" fill="#C0C0C0" class="pin" data-pin="GND2"/>
           <text x="-85" y="17" text-anchor="start" font-size="8" fill="white">GND</text>
+
+          <rect x="-100" y="30" width="15" height="8" fill="#1A1A1A"/>
+          <circle cx="-92" cy="34" r="2" fill="#C0C0C0" class="pin" data-pin="5V"/>
+          <text x="-85" y="37" text-anchor="start" font-size="8" fill="white">5V</text>
+
+          <rect x="-100" y="50" width="15" height="8" fill="#1A1A1A"/>
+          <circle cx="-92" cy="54" r="2" fill="#C0C0C0" class="pin" data-pin="3.3V"/>
+          <text x="-85" y="57" text-anchor="start" font-size="6" fill="white">3.3V</text>
+          
+          <rect x="-100" y="70" width="15" height="8" fill="#1A1A1A"/>
+          <circle cx="-92" cy="74" r="2" fill="#C0C0C0" class="pin" data-pin="RESET"/>
+          <text x="-85" y="77" text-anchor="start" font-size="6" fill="white">RST</text>
+          
+          <rect x="-100" y="90" width="15" height="8" fill="#1A1A1A"/>
+          <circle cx="-92" cy="94" r="2" fill="#C0C0C0" class="pin" data-pin="AREF"/>
+          <text x="-85" y="97" text-anchor="start" font-size="6" fill="white">AREF</text>
         </g>
       `,
     },
@@ -104,9 +118,9 @@ export const componentLibrary: ComponentLibrary = {
         '1': {x: -30, y: 0},
         '2': {x: 30, y: 0}
       },
-      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
-        <rect x="8" y="8" width="8" height="8" rx="2" fill="#606060" stroke="#000000"/>
-        <circle cx="12" cy="12" r="3" fill="#FF0000"/>
+      paletteSvg: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="6" fill="#FF0000" stroke="#800000"/>
+        <rect x="7" y="7" width="10" height="10" rx="2" stroke="#606060" fill="none" stroke-width="2"/>
       </svg>`,
       svg: (props: any) => `
         <g id="${props.id}" data-type="button">
@@ -133,10 +147,9 @@ export const componentLibrary: ComponentLibrary = {
         'WIPER': {x: 25, y: 45},
         'GND': {x: 40, y: 45}
       },
-      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="8" fill="none" stroke="#495057" stroke-width="2"/>
-        <circle cx="12" cy="12" r="4" fill="#6C757D"/>
-        <line x1="12" y1="8" x2="12" y2="4" stroke="#495057" stroke-width="2"/>
+      paletteSvg: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="8" fill="#E9ECEF" stroke="#ADB5BD"/>
+        <line x1="12" y1="12" x2="18" y2="6" stroke="#495057" stroke-width="2" stroke-linecap="round"/>
       </svg>`,
       svg: `<g transform="translate(25, 25)">
               <circle cx="0" cy="0" r="20" fill="#F8F9FA" stroke="#DEE2E6" stroke-width="2"/>
@@ -159,9 +172,9 @@ export const componentLibrary: ComponentLibrary = {
       },
       colors: ['#DC3545', '#28A745', '#0066CC', '#FD7E14', '#FFFFFF'],
       defaultColor: '#DC3545',
-      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
-          <path d="M 8,8 L 16,8 L 12,14 Z" fill="red" fill-opacity="0.7" stroke="#000000" stroke-width="1"/>
-          <line x1="8" y1="14" x2="16" y2="14" stroke="#000000" stroke-width="1.5"/>
+      paletteSvg: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M 8 16 L 16 16 L 12 8 Z" fill="#DC3545" stroke="#000000" stroke-width="1.5" />
+        <line x1="8" y1="16" x2="16" y2="16" stroke-width="2" stroke="#000000"/>
       </svg>`,
       svg: (props: any) => `
         <g id="${props.id}" data-type="led">
@@ -192,10 +205,10 @@ export const componentLibrary: ComponentLibrary = {
         'positive': {x: -9, y: -45},
         'negative': {x: 9, y: -45}
       },
-      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
-        <rect x="8" y="6" width="8" height="12" rx="1" fill="#303030" stroke="#000000"/>
-        <rect x="9" y="4" width="2" height="2" fill="#FF0000"/>
-        <rect x="13" y="4" width="2" height="2" fill="#000000"/>
+      paletteSvg: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="7" y="6" width="10" height="12" rx="1" fill="#303030" stroke="#000000"/>
+        <rect x="8" y="4" width="3" height="2" fill="#FF0000"/>
+        <rect x="13" y="4" width="3" height="2" fill="#000000"/>
       </svg>`,
       svg: (props: any) => `
         <g id="${props.id}" data-type="battery_9v">
@@ -225,10 +238,8 @@ export const componentLibrary: ComponentLibrary = {
       },
       values: ['220Ω', '1kΩ', '10kΩ'],
       defaultValue: '220Ω',
-      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24">
-        <line x1="4" y1="12" x2="8" y2="12" stroke="#000000" stroke-width="2"/>
-        <rect x="8" y="10" width="8" height="4" fill="#D2B48C" stroke="#000000"/>
-        <line x1="16" y1="12" x2="20" y2="12" stroke="#000000" stroke-width="2"/>
+      paletteSvg: `<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="5" y="10" width="14" height="4" fill="#D2B48C" stroke="#000000" stroke-width="1"/>
       </svg>`,
       svg: (props: any) => `
         <g id="${props.id}" data-type="resistor">

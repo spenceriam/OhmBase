@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -17,18 +18,18 @@ const DraggableComponent = ({ component, category }: { component: LibraryCompone
     <div
       draggable
       onDragStart={handleDragStart}
-      className="flex items-center gap-4 p-2 rounded-md border border-border bg-card hover:bg-accent cursor-grab transition-all duration-200 ease-custom-bezier"
+      className="flex items-center p-3 mb-2 rounded-md border border-gray-200 bg-white hover:border-blue-500 hover:shadow-md cursor-grab transition-all duration-200"
       title={`Drag to add ${component.spec.name}`}
     >
-      <div className="flex-shrink-0 w-12 h-12 flex items-center justify-center bg-background rounded-md p-1 border">
+      <div className="flex-shrink-0 w-6 h-6 mr-3 flex items-center justify-center">
         <SvgWrapper 
           svgString={component.spec.paletteSvg || component.spec.svg} 
-          width={40}
-          height={40}
-          className="max-w-full max-h-full"
+          width={24}
+          height={24}
+          className="max-w-full max-h-full object-contain"
         />
       </div>
-      <span className="text-sm font-medium text-foreground">{component.spec.name}</span>
+      <span className="text-sm font-medium text-gray-700">{component.spec.name}</span>
     </div>
   );
 };
@@ -37,7 +38,7 @@ export default function LeftSidebar() {
   const categories = Object.keys(componentLibrary) as ComponentCategory[];
 
   return (
-    <aside className="col-start-1 row-start-2 border-r border-border p-4 flex flex-col gap-4 bg-card">
+    <aside className="w-64 col-start-1 row-start-2 border-r border-border p-4 flex flex-col gap-4 bg-card">
       <h2 className="font-headline text-lg font-bold px-2 pt-2 text-foreground">Components</h2>
       <ScrollArea className="flex-grow">
         <Accordion type="multiple" defaultValue={categories} className="w-full">
