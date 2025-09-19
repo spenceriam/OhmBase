@@ -1,23 +1,26 @@
 'use client';
 
 import React, { useState } from 'react';
-import { cn } from '@/lib/utils';
 
 interface AiPromptProps {
   onPromptSubmit: (prompt: string) => Promise<void>;
 }
 
 const SparkleIcon = (props: React.SVGProps<SVGSVGElement>) => (
-  <svg
+    <svg
     width="20"
     height="20"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
     strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
     {...props}
   >
-    <path d="M12 2L14.09 8.36L21 9.27L16.18 13.78L17.64 20.64L12 17.27L6.36 20.64L7.82 13.78L3 9.27L9.91 8.36L12 2Z" />
+    <path d="M12 3L9.5 8.5L4 11L9.5 13.5L12 19L14.5 13.5L20 11L14.5 8.5L12 3Z"/>
+    <path d="M5 3v4"/>
+    <path d="M19 17v4"/>
   </svg>
 );
 
@@ -121,7 +124,7 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
         .prompt-box:focus-within {
           box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 
                       0 4px 6px -2px rgba(0, 0, 0, 0.05);
-          border-color: #3b82f6;
+          border-color: hsl(var(--primary));
         }
         .icon-button {
           padding: 0.5rem;
@@ -141,12 +144,12 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
           color: #9333ea;
         }
         .generate-button {
-          background: #2563eb;
-          color: white;
+          background: hsl(var(--primary));
+          color: hsl(var(--primary-foreground));
           margin-left: 0.5rem;
         }
         .generate-button:hover {
-          background: #1d4ed8;
+          background-color: hsl(var(--primary) / 0.9);
         }
         .tooltip {
           position: absolute;
@@ -204,6 +207,17 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
       <div className="prompt-container">
         <div className="prompt-box">
           <form onSubmit={handleSubmit} className="flex items-center p-1">
+            
+            <input
+              id="prompt-input"
+              type="text"
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="flex-1 px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none bg-transparent"
+              placeholder="Describe your Arduino circuit..."
+              disabled={isLoading}
+            />
             <button
               onClick={handleEnhancePrompt}
               className="icon-button enhance-button group relative"
@@ -211,22 +225,12 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
               aria-label="Enhance prompt"
               disabled={isLoading}
             >
-              <SparkleIcon className="sparkle-icon text-gray-500 group-hover:text-purple-600 transition-colors" />
+              <SparkleIcon className="sparkle-icon text-muted-foreground group-hover:text-purple-600 transition-colors" />
               <div className="tooltip">
                 Enhance Prompt
                 <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1 w-0 h-0 border-4 border-transparent border-t-gray-800"></div>
               </div>
             </button>
-            <input
-              id="prompt-input"
-              type="text"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={handleKeyDown}
-              className="flex-1 px-3 py-2 text-gray-900 placeholder-gray-500 focus:outline-none bg-transparent"
-              placeholder="Describe your Arduino circuit..."
-              disabled={isLoading}
-            />
             <button
               type="submit"
               className="icon-button generate-button"
@@ -234,7 +238,7 @@ export default function AiPrompt({ onPromptSubmit }: AiPromptProps) {
               aria-label="Generate schematic"
             >
               {isLoading ? (
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-primary-foreground"></div>
               ) : (
                 <ArrowRightIcon />
               )}
