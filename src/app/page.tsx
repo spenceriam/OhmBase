@@ -237,7 +237,7 @@ export default function Home() {
         </Header>
 
         <aside className={cn(
-          "z-20 fixed md:static top-[60px] left-0 h-[calc(100vh-60px)] w-64 md:w-auto bg-background md:bg-card border-r transition-transform duration-300 ease-in-out",
+          "z-20 fixed md:static top-[60px] left-0 h-[calc(100vh-60px)] w-64 md:w-auto bg-card border-r-borderLight transition-transform duration-300 ease-in-out",
           "md:col-start-1 md:row-start-2 md:flex",
           isLeftSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         )}>
