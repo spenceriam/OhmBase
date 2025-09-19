@@ -200,27 +200,22 @@ export const componentLibrary: ComponentLibrary = {
         main: ['positive', 'negative']
       },
       pinPositions: {
-        'positive': { x: 12.5, y: 0 },
-        'negative': { x: 47.5, y: 0 }
+        'positive': { x: -5, y: -45 },
+        'negative': { x: 5, y: -45 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="10" height="8" fill="#303030"/><rect x="16" y="10" width="2" height="4" fill="#303030"/></svg>`,
       svg: (props: any) => `
         <g data-type="battery_9v">
-          <rect x="0" y="10" width="60" height="100" 
-                fill="#303030" stroke="#000000" stroke-width="2" rx="4"/>
-          
-          <rect x="5" y="15" width="50" height="30" fill="#FFB300"/>
-          <text x="30" y="35" text-anchor="middle" font-size="20" fill="#000" font-weight="bold">9V</text>
-          
-          <rect x="5" y="0" width="15" height="10" fill="#FF0000"/>
-          <circle cx="12.5" cy="0" r="3" fill="#FFD700" class="pin-connector" data-pin="positive"/>
-          <text x="12" y="-5" text-anchor="middle" font-size="12" fill="#FF0000" font-weight="bold">+</text>
-          
-          <rect x="40" y="0" width="15" height="10" fill="#000000"/>
-          <circle cx="47.5" cy="0" r="3" fill="#FFD700" class="pin-connector" data-pin="negative"/>
-          <text x="48" y="-5" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">−</text>
-          
-          <text x="30" y="120" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">9V Battery</text>
+          <rect x="-25" y="-35" width="50" height="70" 
+            fill="#4A4A4A" stroke="#2A2A2A" stroke-width="2" rx="5"/>
+          <text x="0" y="0" text-anchor="middle" font-size="14" fill="white" font-weight="bold">9V</text>
+          <rect x="-8" y="-45" width="6" height="10" fill="#FF0000" stroke="#000000"/>
+          <circle cx="-5" cy="-45" r="3" fill="#FFD700" class="pin-connector" data-pin="positive"/>
+          <text x="-15" y="-43" font-size="10" fill="#FF0000" font-weight="bold">+</text>
+          <rect x="2" y="-45" width="6" height="10" fill="#000000" stroke="#000000"/>
+          <circle cx="5" cy="-45" r="3" fill="#FFD700" class="pin-connector" data-pin="negative"/>
+          <text x="12" y="-43" font-size="10" fill="#000000" font-weight="bold">-</text>
+          <text x="0" y="50" text-anchor="middle" font-size="10" fill="#000">9V Battery</text>
         </g>
       `
     },
@@ -265,5 +260,3 @@ export const componentLibrary: ComponentLibrary = {
     },
   },
 };
-
-    
