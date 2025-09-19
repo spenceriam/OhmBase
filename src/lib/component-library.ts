@@ -13,81 +13,87 @@ export const componentLibrary: ComponentLibrary = {
   boards: {
     arduino_uno: {
       name: 'Arduino Uno',
-      width: 200,
-      height: 280,
+      width: 220,
+      height: 300,
       pins: {
         digital: ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13'],
         analog: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'],
-        power: ['5V', '3.3V', 'GND', 'VIN', 'RESET', 'AREF'],
+        power: ['5V', '3.3V', 'GND', 'VIN'],
       },
       pinPositions: {
-        'D0': { x: 90, y: 125 }, 'D1': { x: 90, y: 107 }, 'D2': { x: 90, y: 89 }, 'D3': { x: 90, y: 71 }, 
-        'D4': { x: 90, y: 53 }, 'D5': { x: 90, y: 35 }, 'D6': { x: 90, y: 17 }, 'D7': { x: 90, y: -1 },
-        'D8': { x: 90, y: -19 }, 'D9': { x: 90, y: -37 }, 'D10': { x: 90, y: -55 }, 'D11': { x: 90, y: -73 },
-        'D12': { x: 90, y: -91 }, 'D13': { x: 90, y: -109 },
-        'A0': { x: -90, y: 25 }, 'A1': { x: -90, y: 45 }, 'A2': { x: -90, y: 65 }, 
-        'A3': { x: -90, y: 85 }, 'A4': { x: -90, y: 105 }, 'A5': { x: -90, y: 125 },
-        'VIN': { x: -90, y: -5 }, 'GND': { x: -90, y: -25 }, '5V': { x: -90, y: -45 },
-        '3.3V': { x: -90, y: 5 }, 'RESET': { x: -90, y: 15 }, 'AREF': { x: -90, y: -65 }
+        'D0': { x: 100, y: 135 },
+        'D1': { x: 100, y: 115 },
+        'D2': { x: 100, y: 95 },
+        'D3': { x: 100, y: 75 },
+        'D4': { x: 100, y: 55 },
+        'D5': { x: 100, y: 35 },
+        'D6': { x: 100, y: 15 },
+        'D7': { x: 100, y: -5 },
+        'D8': { x: 100, y: -25 },
+        'D9': { x: 100, y: -45 },
+        'D10': { x: 100, y: -65 },
+        'D11': { x: 100, y: -85 },
+        'D12': { x: 100, y: -105 },
+        'D13': { x: 100, y: -125 },
+        'A0': { x: -100, y: 55 },
+        'A1': { x: -100, y: 75 },
+        'A2': { x: -100, y: 95 },
+        'A3': { x: -100, y: 115 },
+        'A4': { x: -100, y: 135 },
+        'A5': { x: -100, y: 155 },
+        '5V': { x: -100, y: -15 },
+        '3.3V': { x: -100, y: 5 },
+        'GND': { x: -100, y: 25 },
+        'VIN': { x: -100, y: 45 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#2A7F7E" stroke="#1A4A4A"/><rect x="6" y="8" width="12" height="3" fill="#1A4A4A"/></svg>`,
       svg: (props: any) => `
         <g id="${props.id}" transform="translate(${props.x}, ${props.y})" data-type="arduino_uno">
-          <rect x="-100" y="-140" width="200" height="280" fill="#2A6B7C" stroke="#1A4A4A" stroke-width="2" rx="8"/>
-          <rect x="-100" y="-100" width="40" height="60" fill="#C0C0C0" stroke="#808080" stroke-width="2"/>
-          <text x="-80" y="-70" font-size="8" fill="#000">USB</text>
-          <circle cx="-75" cy="-20" r="12" fill="#000000" stroke="#333" stroke-width="2"/>
-          <text x="0" y="-100" text-anchor="middle" font-size="18" fill="white" font-weight="bold">ARDUINO</text>
-          <text x="0" y="-80" text-anchor="middle" font-size="14" fill="white">UNO</text>
+          <rect x="-110" y="-150" width="220" height="300" fill="#2A7F7E" stroke="#1A4A4A" stroke-width="2" rx="8"/>
+          <rect x="-110" y="-130" width="40" height="55" fill="#C0C0C0" stroke="#808080" stroke-width="2"/>
+          <text x="-90" y="-103" font-size="8" fill="#505050">USB</text>
+          <rect x="-110" y="-60" width="30" height="35" fill="#000000" stroke="#303030" stroke-width="2" rx="4"/>
+          <text x="0" y="-110" text-anchor="middle" font-size="22" font-weight="bold" fill="white">ARDUINO</text>
+          <text x="0" y="-85" text-anchor="middle" font-size="18" fill="white">UNO</text>
           
           ${[...Array(14)].map((_, i) => `
             <g>
-              <rect x="80" y="${-114 + (i * 18)}" width="20" height="10" fill="#000000" stroke="#333"/>
-              <text x="75" y="${-106 + (i * 18)}" text-anchor="end" font-size="10" fill="white" font-weight="bold">D${13-i}</text>
-              <circle cx="90" cy="${-109 + (i * 18)}" r="3" fill="#FFD700" class="pin-connector" data-pin="D${13-i}"/>
+              <rect x="90" y="${-130 + (i * 20)}" width="20" height="10" fill="#1A1A1A" stroke="#000000"/>
+              <circle cx="100" cy="${-125 + (i * 20)}" r="3" fill="#FFD700" class="pin-connector" data-pin="D${13 - i}"/>
+              <text x="85" y="${-122 + (i * 20)}" text-anchor="end" font-size="10" fill="white" font-weight="bold">D${13-i}</text>
             </g>
           `).join('')}
-
+          
           ${[...Array(6)].map((_, i) => `
-          <g>
-            <rect x="-100" y="${20 + (i * 20)}" width="20" height="10" fill="#000000"/>
-            <text x="-75" y="${28 + (i * 20)}" font-size="10" fill="white">A${i}</text>
-            <circle cx="-90" cy="${25 + (i * 20)}" r="3" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
-          </g>
+            <g>
+              <rect x="-110" y="${50 + (i * 20)}" width="20" height="10" fill="#1A1A1A" stroke="#000000"/>
+              <circle cx="-100" cy="${55 + (i * 20)}" r="3" fill="#FFD700" class="pin-connector" data-pin="A${i}"/>
+              <text x="-85" y="${58 + (i * 20)}" text-anchor="start" font-size="10" fill="white" font-weight="bold">A${i}</text>
+            </g>
           `).join('')}
           
           <g>
-            <rect x="-100" y="-50" width="20" height="10" fill="#000000"/>
-            <text x="-75" y="-42" font-size="10" fill="white">5V</text>
-            <circle cx="-90" cy="-45" r="3" fill="#FFD700" class="pin-connector" data-pin="5V"/>
+            <rect x="-110" y="-20" width="20" height="10" fill="#1A1A1A"/>
+            <circle cx="-100" cy="-15" r="3" fill="#FFD700" class="pin-connector" data-pin="5V"/>
+            <text x="-85" y="-12" text-anchor="start" font-size="10" fill="white">5V</text>
           </g>
           <g>
-            <rect x="-100" y="-30" width="20" height="10" fill="#000000"/>
-            <text x="-75" y="-22" font-size="10" fill="white">GND</text>
-            <circle cx="-90" cy="-25" r="3" fill="#FFD700" class="pin-connector" data-pin="GND"/>
+            <rect x="-110" y="0" width="20" height="10" fill="#1A1A1A"/>
+            <circle cx="-100" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="3.3V"/>
+            <text x="-85" y="8" text-anchor="start" font-size="9" fill="white">3.3V</text>
           </g>
           <g>
-            <rect x="-100" y="-10" width="20" height="10" fill="#000000"/>
-            <text x="-75" y="-2" font-size="10" fill="white">VIN</text>
-            <circle cx="-90" cy="-5" r="3" fill="#FFD700" class="pin-connector" data-pin="VIN"/>
-          </g>
-           <g>
-            <rect x="-100" y="0" width="20" height="10" fill="#000000"/>
-            <text x="-75" y="8" font-size="8" fill="white">3.3V</text>
-            <circle cx="-90" cy="5" r="3" fill="#FFD700" class="pin-connector" data-pin="3.3V"/>
-          </g>
-           <g>
-            <rect x="-100" y="10" width="20" height="10" fill="#000000"/>
-            <text x="-75" y="18" font-size="8" fill="white">RST</text>
-            <circle cx="-90" cy="15" r="3" fill="#FFD700" class="pin-connector" data-pin="RESET"/>
+            <rect x="-110" y="20" width="20" height="10" fill="#1A1A1A"/>
+            <circle cx="-100" cy="25" r="3" fill="#FFD700" class="pin-connector" data-pin="GND"/>
+            <text x="-85" y="28" text-anchor="start" font-size="10" fill="white">GND</text>
           </g>
           <g>
-            <rect x="-100" y="-70" width="20" height="10" fill="#000000"/>
-            <text x="-75" y="-62" font-size="8" fill="white">AREF</text>
-            <circle cx="-90" cy="-65" r="3" fill="#FFD700" class="pin-connector" data-pin="AREF"/>
+            <rect x="-110" y="40" width="20" height="10" fill="#1A1A1A"/>
+            <circle cx="-100" cy="45" r="3" fill="#FFD700" class="pin-connector" data-pin="VIN"/>
+            <text x="-85" y="48" text-anchor="start" font-size="10" fill="white">VIN</text>
           </g>
           
-          <text x="0" y="160" text-anchor="middle" font-size="12" fill="white" font-weight="bold">Arduino UNO</text>
+          <text x="0" y="165" text-anchor="middle" font-size="12" fill="#000" font-weight="bold">Arduino UNO</text>
         </g>
       `,
     },
