@@ -223,6 +223,11 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     };
   }, [components]);
 
+  const calculateManhattanPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}) => {
+    const midX = startPos.x + (endPos.x - startPos.x) / 2;
+    return `M ${startPos.x} ${startPos.y} L ${midX} ${startPos.y} L ${midX} ${endPos.y} L ${endPos.x} ${endPos.y}`;
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).tagName.toLowerCase() === 'input') return;
@@ -263,7 +268,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
             
             if (!startPos || !endPos) return null;
 
-            const path = `M ${startPos.x} ${startPos.y} L ${endPos.x} ${endPos.y}`;
+            const path = calculateManhattanPath(startPos, endPos);
 
             return (
               <path
@@ -272,6 +277,8 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 stroke={wire.color}
                 strokeWidth="2"
                 fill="none"
+                strokeLinejoin="round"
+                strokeLinecap="round"
                 className="animate-draw"
                 style={{ 
                     animationDelay: `${i * 0.05}s`, 
