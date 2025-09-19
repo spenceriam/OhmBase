@@ -224,6 +224,8 @@ export default function Home() {
         if (specData) {
             const newComp = createComponentObject(compData, specData.spec, specData.type);
             initialComponents.push(newComp);
+        } else {
+            console.error(`Component spec not found for type: ${compData.type}. Component ${compData.id} will not be rendered.`);
         }
     });
 
@@ -242,6 +244,7 @@ export default function Home() {
   }
 
   const getSpec = (type: string): { spec: any; type: string } | null => {
+      if (!type) return null;
       // First, try a direct lookup with category/id
       const [category, id] = type.split('/');
       if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
@@ -262,20 +265,34 @@ export default function Home() {
   }
 
   const createComponentObject = (compData: any, spec: any, fullType: string): CanvasComponent => {
-      const component = {
-          instanceId: compData.id,
-          libraryComponentId: fullType,
-          x: compData.position.x,
-          y: compData.position.y,
-          width: spec?.width || 100,
-          height: spec?.height || 100,
-          name: spec?.name || 'Unknown',
-          rotation: compData.rotation || 0,
-          color: compData.properties?.color || spec?.defaultColor,
-          value: compData.properties?.value || spec?.defaultValue,
+    if (!compData) {
+      console.error("createComponentObject received undefined compData");
+      // Create a fallback object to avoid crashing
+      const fallbackId = `comp_${Date.now()}`;
+      return {
+          instanceId: fallbackId,
+          libraryComponentId: 'unknown/unknown',
+          x: 0, y: 0, width: 50, height: 50,
+          name: 'Unknown',
+          rotation: 0,
       };
-      console.log('[DEBUG] Created Component Object:', component);
-      return component;
+    }
+      
+    const safeComponent = {
+        instanceId: compData.id || `comp_${Date.now()}`,
+        libraryComponentId: fullType || 'unknown/unknown',
+        x: compData.position?.x || 0,
+        y: compData.position?.y || 0,
+        width: spec?.width || 100,
+        height: spec?.height || 100,
+        name: spec?.name || 'Unknown',
+        rotation: compData.rotation || 0,
+        color: compData.properties?.color || spec?.defaultColor,
+        value: compData.properties?.value || spec?.defaultValue,
+    };
+    
+    console.log('[DEBUG] Created Component Object:', safeComponent);
+    return safeComponent;
   }
 
   const backupProject = React.useCallback(() => {
