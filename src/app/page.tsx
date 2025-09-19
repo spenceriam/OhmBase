@@ -130,12 +130,83 @@ export default function Home() {
     showStatus(hasComponents ? 'Schematic updated!' : 'Schematic generated!', 'success');
   };
   
-  const intelligentLayout = (componentsToLayout: any[]) => {
-    const positioned = componentsToLayout.map(comp => {
-      const { x, y } = comp.position || { x: 0, y: 0 };
-      return { ...comp, x, y };
-    });
-    return positioned;
+  const calculateSmartLayout = (componentsToLayout: CanvasComponent[]) => {
+      const CANVAS_WIDTH = 1400;
+      const CANVAS_HEIGHT = 800;
+      const MARGIN = 100;
+  
+      const groups: Record<string, CanvasComponent[]> = {
+          power: [],
+          boards: [],
+          input: [],
+          passive: [],
+          output: [],
+          other: []
+      };
+  
+      componentsToLayout.forEach(comp => {
+          const category = comp.libraryComponentId.split('/')[0] as keyof typeof componentLibrary;
+          if (groups[category]) {
+              groups[category].push(comp);
+          } else {
+              groups.other.push(comp);
+          }
+      });
+  
+      const zones = {
+          power: { x: MARGIN, width: 200 },
+          boards: { x: 350, width: 250 },
+          input: { x: 650, width: 150 },
+          passive: { x: 850, width: 150 },
+          output: { x: 1050, width: 250 }
+      };
+  
+      const positionedComponents: CanvasComponent[] = [];
+  
+      groups.power.forEach((comp, i) => {
+          comp.x = zones.power.x + zones.power.width / 2;
+          comp.y = CANVAS_HEIGHT / 2 + (i - (groups.power.length - 1) / 2) * 120;
+          positionedComponents.push(comp);
+      });
+  
+      groups.boards.forEach((comp, i) => {
+          comp.x = zones.boards.x + zones.boards.width / 2;
+          comp.y = CANVAS_HEIGHT / 2 + (i - (groups.boards.length - 1) / 2) * 350;
+          positionedComponents.push(comp);
+      });
+  
+      groups.input.forEach((comp, i) => {
+          const cols = Math.ceil(Math.sqrt(groups.input.length));
+          const col = i % cols;
+          const row = Math.floor(i / cols);
+          comp.x = zones.input.x + (col * 80);
+          comp.y = 150 + (row * 100);
+          positionedComponents.push(comp);
+      });
+  
+      groups.passive.forEach((comp, i) => {
+          const spacing = Math.min(100, (CANVAS_HEIGHT - 200) / (groups.passive.length + 1));
+          comp.x = zones.passive.x;
+          comp.y = MARGIN + spacing * (i + 1);
+          positionedComponents.push(comp);
+      });
+  
+      groups.output.forEach((comp, i) => {
+          const cols = Math.ceil(groups.output.length / 4);
+          const col = Math.floor(i / 4);
+          const row = i % 4;
+          comp.x = zones.output.x + (col * 100);
+          comp.y = 200 + (row * 150);
+          positionedComponents.push(comp);
+      });
+
+      groups.other.forEach((comp, i) => {
+          comp.x = CANVAS_WIDTH - MARGIN;
+          comp.y = CANVAS_HEIGHT / 2 + (i * 100);
+          positionedComponents.push(comp);
+      });
+  
+      return positionedComponents;
   };
   
   const applyLayout = (schematic: { components: any[], connections: any[] }) => {
@@ -151,7 +222,7 @@ export default function Home() {
         }
     });
 
-    const positionedComponents = intelligentLayout(initialComponents);
+    const positionedComponents = calculateSmartLayout(initialComponents);
 
     const positionedConnections = schematic.connections.map(c => ({
         id: c.id,
@@ -168,15 +239,20 @@ export default function Home() {
   const getSpec = (type: string): { spec: any; type: string } | null => {
       if (!type) return null;
       const [category, id] = type.split('/');
+      
+      // Direct lookup with category/id
       if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
         return { spec: componentLibrary[category as keyof typeof componentLibrary][id], type };
       }
+      
+      // Fallback search if no category is provided
       for (const cat of Object.keys(componentLibrary)) {
         if (componentLibrary[cat as keyof typeof componentLibrary][type]) {
           const fullType = `${cat}/${type}`;
           return { spec: componentLibrary[cat as keyof typeof componentLibrary][type], type: fullType };
         }
       }
+      
       console.warn(`[WARN] getSpec: Component spec not found for type: ${type}`);
       return null;
   }
