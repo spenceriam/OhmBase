@@ -33,17 +33,19 @@ export const componentLibrary: ComponentLibrary = {
         const id = props.id || 'arduino_uno';
         
         let digitalPins = '';
+        const digitalPinYPositions = [120, 102, 84, 66, 48, 30, 12, -6, -24, -42, -60, -78, -96, -114];
         for (let i = 0; i < 14; i++) {
-          const pinY = 120 - (i * 20);
+          const pinY = digitalPinYPositions[i];
+          const pinNum = 13 - i;
           digitalPins += 
             '<rect x="85" y="' + pinY + '" width="15" height="8" fill="#1A1A1A"/>' +
-            '<circle cx="92" cy="' + (pinY + 4) + '" r="2" fill="#FFD700" data-pin="D' + i + '"/>' +
-            '<text x="80" y="' + (pinY + 7) + '" text-anchor="end" font-size="8" fill="white">D' + i + '</text>';
+            '<circle cx="92" cy="' + (pinY + 4) + '" r="2" fill="#FFD700" data-pin="D' + pinNum + '"/>' +
+            '<text x="80" y="' + (pinY + 7) + '" text-anchor="end" font-size="8" fill="white">D' + pinNum + '</text>';
         }
         
         let analogPins = '';
         for (let i = 0; i < 6; i++) {
-          const pinY = 64 - (i * 18);
+          const pinY = 64 + (i * 18);
            analogPins += 
             '<rect x="-100" y="' + pinY + '" width="15" height="8" fill="#1A1A1A"/>' +
             '<circle cx="-92" cy="' + (pinY + 4) + '" r="2" fill="#FFD700" data-pin="A' + i + '"/>' +
@@ -84,9 +86,9 @@ export const componentLibrary: ComponentLibrary = {
           '<circle cx="-92" cy="24" r="2" fill="#FFD700" data-pin="GND"/>' +
           '<text x="-85" y="27" text-anchor="start" font-size="8" fill="white">GND</text>' +
           
-          '<rect x="-100" y="44" width="15" height="8" fill="#1A1A1A"/>' +
-          '<circle cx="-92" cy="48" r="2" fill="#FFD700" data-pin="5V"/>' +
-          '<text x="-85" y="51" text-anchor="start" font-size="8" fill="white">5V</text>' +
+          '<rect x="-100" y="40" width="15" height="8" fill="#1A1A1A"/>' +
+          '<circle cx="-92" cy="44" r="2" fill="#FFD700" data-pin="5V"/>' +
+          '<text x="-85" y="47" text-anchor="start" font-size="8" fill="white">5V</text>' +
           
           '<rect x="-100" y="118" width="15" height="8" fill="#1A1A1A"/>' +
           '<circle cx="-92" cy="122" r="2" fill="#FFD700" data-pin="3.3V"/>' +
@@ -153,22 +155,23 @@ export const componentLibrary: ComponentLibrary = {
         main: ['anode', 'cathode']
       },
       pinPositions: {
-        'anode': { x: 0, y: -25 },
-        'cathode': { x: 0, y: 25 }
+        'anode': { x: 0, y: -12 },
+        'cathode': { x: 0, y: 12 }
       },
       colors: ['#DC3545', '#28A745', '#0066CC', '#FD7E14', '#FFFFFF'],
       defaultColor: '#DC3545',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FF0000" opacity="0.8"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
       svg: (props: any = {}) => {
         const color = props.color || '#DC3545';
-        return `
-        <g transform="translate(${props.x || 0}, ${props.y || 0})" id="${props.id}">
-            <circle cx="0" cy="0" r="12" fill="${color}" opacity="0.8"/>
-            <circle cx="0" cy="-12" r="3" fill="#FFD700" data-pin="anode"/>
-            <circle cx="0" cy="12" r="3" fill="#FFD700" data-pin="cathode"/>
-            <text x="20" y="0" font-size="10">LED</text>
-        </g>
-        `;
+        const x = props.x || 0;
+        const y = props.y || 0;
+        const id = props.id || 'led';
+        return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
+            '<circle cx="0" cy="0" r="12" fill="' + color + '" opacity="0.8"/>' +
+            '<circle cx="0" cy="-12" r="3" fill="#FFD700" data-pin="anode"/>' +
+            '<circle cx="0" cy="12" r="3" fill="#FFD700" data-pin="cathode"/>' +
+            '<text x="20" y="0" font-size="10">LED</text>' +
+        '</g>';
       }
     },
   },
@@ -181,19 +184,39 @@ export const componentLibrary: ComponentLibrary = {
         main: ['positive', 'negative']
       },
       pinPositions: {
-        'positive': { x: -6, y: -47 },
-        'negative': { x: 6, y: -47 }
+        'positive': { x: -7, y: -50 },
+        'negative': { x: 8, y: -50 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="10" height="8" fill="#4A5568"/><rect x="16" y="10" width="2" height="4" fill="#2D3748"/></svg>`,
       svg: (props: any = {}) => {
-        return `
-          <g transform="translate(${props.x || 0}, ${props.y || 0})" id="${props.id}">
-            <rect x="-30" y="-45" width="60" height="90" fill="#4A4A4A" stroke="#000" stroke-width="2"/>
-            <text x="0" y="0" text-anchor="middle" fill="white" font-size="14">9V</text>
-            <circle cx="-5" cy="-45" r="3" fill="#FFD700" data-pin="positive"/>
-            <circle cx="5" cy="-45" r="3" fill="#FFD700" data-pin="negative"/>
-          </g>
-        `;
+        const x = props.x || 0;
+        const y = props.y || 0;
+        const id = props.id || 'battery_9v';
+        return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
+          // Battery body
+          '<rect x="-25" y="-40" width="50" height="80" fill="#4A4A4A" stroke="#2A2A2A" stroke-width="2" rx="4"/>' +
+          
+          // Top terminals holder
+          '<rect x="-20" y="-45" width="40" height="10" fill="#2A2A2A"/>' +
+          
+          // Positive terminal (smaller snap)
+          '<rect x="-10" y="-48" width="6" height="6" fill="#B87333" stroke="#000"/>' +
+          '<circle cx="-7" cy="-50" r="2" fill="#FFD700" data-pin="positive"/>' +
+          '<text x="-7" y="-55" text-anchor="middle" font-size="10" fill="#FF0000" font-weight="bold">+</text>' +
+          
+          // Negative terminal (larger snap)
+          '<rect x="4" y="-48" width="8" height="6" fill="#808080" stroke="#000"/>' +
+          '<circle cx="8" cy="-50" r="2" fill="#FFD700" data-pin="negative"/>' +
+          '<text x="8" y="-55" text-anchor="middle" font-size="10" fill="#000" font-weight="bold">−</text>' +
+          
+          // Battery label
+          '<rect x="-15" y="-10" width="30" height="20" fill="#000" rx="2"/>' +
+          '<text x="0" y="3" text-anchor="middle" font-size="16" fill="#FFD700" font-weight="bold">9V</text>' +
+          
+          // Brand text (optional)
+          '<text x="0" y="25" text-anchor="middle" font-size="8" fill="#CCC">BATTERY</text>' +
+          
+        '</g>';
       }
     },
   },
@@ -214,16 +237,16 @@ export const componentLibrary: ComponentLibrary = {
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><path d="M 4,12 L 6,12 L 7,16 L 9,8 L 11,16 L 13,8 L 15,16 L 17,12 L 20,12" fill="none" stroke="#8B4513" stroke-width="2"/></svg>`,
       svg: (props: any = {}) => {
         const value = props.value || '220Ω';
-        return `
-          <g transform="translate(${props.x || 0}, ${props.y || 0})" id="${props.id}">
-            <line x1="-30" y1="0" x2="30" y2="0" stroke="#8B4513" stroke-width="2"/>
-            <path d="M -20,0 L -15,-5 L -10,5 L -5,-5 L 0,5 L 5,-5 L 10,5 L 15,-5 L 20,0" 
-                  fill="none" stroke="#8B4513" stroke-width="2"/>
-            <text x="0" y="-10" text-anchor="middle" font-size="10">${value}</text>
-            <circle cx="-30" cy="0" r="3" fill="#FFD700" data-pin="pin1"/>
-            <circle cx="30" cy="0" r="3" fill="#FFD700" data-pin="pin2"/>
-          </g>
-        `;
+        const x = props.x || 0;
+        const y = props.y || 0;
+        const id = props.id || 'resistor';
+        return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
+          '<line x1="-30" y1="0" x2="30" y2="0" stroke="#8B4513" stroke-width="2"/>' +
+          '<path d="M -20,0 L -15,-5 L -10,5 L -5,-5 L 0,5 L 5,-5 L 10,5 L 15,-5 L 20,0" fill="none" stroke="#8B4513" stroke-width="2"/>' +
+          '<text x="0" y="-10" text-anchor="middle" font-size="10">' + value + '</text>' +
+          '<circle cx="-30" cy="0" r="3" fill="#FFD700" data-pin="pin1"/>' +
+          '<circle cx="30" cy="0" r="3" fill="#FFD700" data-pin="pin2"/>' +
+        '</g>';
       }
     },
   },
