@@ -66,11 +66,11 @@ const prompt = ai.definePrompt({
 
 CRITICAL RULES:
 1. Arduino UNO has pins D0-D13 (digital), A0-A5 (analog), 5V, 3.3V, GND, VIN
-2. LEDs ALWAYS need resistors (typically 220Ω) in series
-3. Resistor pins are named "pin1" and "pin2" (NOT "1" and "2")
-4. LED pins are named "anode" and "cathode"
-5. Button pins are named "1", "2"
-6. Battery pins are named "positive" and "negative"
+2. LEDs ALWAYS need resistors (typically 220Ω) in series.
+3. Resistor pins are named "pin1" and "pin2". DO NOT USE "1" or "2".
+4. LED pins are named "anode" and "cathode".
+5. Button pins are named "1", "2".
+6. Battery pins are named "positive" and "negative".
 
 COMPONENT PLACEMENT RULES:
 - Arduino at center (x: 600, y: 400)
@@ -147,7 +147,7 @@ REQUIRED OUTPUT FORMAT EXAMPLE (for "Arduino with a red LED on pin 13"):
 }
 
 CRITICAL REMINDERS:
-- Resistor pins MUST be "pin1" and "pin2".
+- Resistor pins MUST be "pin1" and "pin2". This is non-negotiable.
 - Always add safety components (resistors for LEDs, pull-down resistors for buttons).
 - Pin names must match exactly (case-sensitive).
 - Generate coordinates that create a logical left-to-right flow.
