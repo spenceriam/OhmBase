@@ -213,7 +213,6 @@ export default function Home() {
         positionGroup(groups.other, currentX);
     }
 
-    // This was the bug: The function was not returning the modified components.
     return componentsToLayout;
   };
   
@@ -243,11 +242,14 @@ export default function Home() {
   }
 
   const getSpec = (type: string): { spec: any; type: string } | null => {
+      // First, try a direct lookup with category/id
       const [category, id] = type.split('/');
       if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
         return { spec: componentLibrary[category as keyof typeof componentLibrary][id], type };
       }
 
+      // If that fails, search all categories for a matching id.
+      // This handles cases where the AI provides `battery_9v` instead of `power/battery_9v`.
       for (const cat of Object.keys(componentLibrary)) {
         if (componentLibrary[cat as keyof typeof componentLibrary][type]) {
           const fullType = `${cat}/${type}`;
