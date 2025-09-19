@@ -231,18 +231,48 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     return position;
   }, [components]);
 
-  const calculateManhattanPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}) => {
+  const calculateSmartPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}, allComponents: CanvasComponent[], wireIndex: number) => {
+    const offset = wireIndex * 4;
+    
+    if (Math.abs(startPos.y - endPos.y) < 5) return `M ${startPos.x} ${startPos.y} L ${endPos.x} ${endPos.y}`;
+    if (Math.abs(startPos.x - endPos.x) < 5) return `M ${startPos.x} ${startPos.y} L ${endPos.x} ${endPos.y}`;
+
     const midX = startPos.x + (endPos.x - startPos.x) * 0.6;
-    return `M ${startPos.x} ${startPos.y} L ${midX} ${startPos.y} L ${midX} ${endPos.y} L ${endPos.x} ${endPos.y}`;
+    
+    const obstacleInPath = allComponents.some(comp => {
+      const compX = comp.x;
+      const compY = comp.y;
+      const buffer = 50; // Boundary around component
+      
+      const isObstacle = (compX > Math.min(startPos.x, midX) - buffer && 
+              compX < Math.max(startPos.x, midX) + buffer &&
+              compY > Math.min(startPos.y, endPos.y) - buffer && 
+              compY < Math.max(startPos.y, endPos.y) + buffer);
+
+      // Don't consider start/end components as obstacles for their own wires
+      return isObstacle && (comp.x !== startPos.x) && (comp.x !== endPos.x);
+    });
+
+    if (obstacleInPath) {
+      const detourY = startPos.y < endPos.y ? startPos.y - 50 - offset : startPos.y + 50 + offset;
+      return `M ${startPos.x} ${startPos.y} 
+              L ${startPos.x + 30} ${startPos.y}
+              L ${startPos.x + 30} ${detourY}
+              L ${endPos.x - 30} ${detourY}
+              L ${endPos.x - 30} ${endPos.y}
+              L ${endPos.x} ${endPos.y}`;
+    }
+
+    return `M ${startPos.x} ${startPos.y} L ${midX + offset} ${startPos.y} L ${midX + offset} ${endPos.y} L ${endPos.x} ${endPos.y}`;
   };
 
   const zoom = viewBox.w / 1400;
 
   return (
-    <div className="flex-1 w-full h-full bg-white touch-none p-4" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
+    <div className="flex-1 w-full h-full bg-white touch-none" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
       <svg
         ref={svgRef}
-        className="w-full h-full border border-gray-200 rounded-md shadow-sm"
+        className="w-full h-full border border-gray-200 rounded-md shadow-inner"
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onWheel={handleWheel}
@@ -263,7 +293,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
             
             if (!startPos || !endPos) return null;
 
-            const path = calculateManhattanPath(startPos, endPos);
+            const path = calculateSmartPath(startPos, endPos, components, i);
 
             return (
               <path
