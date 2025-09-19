@@ -27,6 +27,7 @@ const ComponentSchema = z.object({
     value: z.string().optional().describe('The value of the component, like resistance.'),
     color: z.string().optional().describe('The hex color code for the component, like for an LED.'),
     label: z.string().optional().describe('A user-defined label for the component.'),
+    model: z.string().optional().describe('for specific parts'),
   }).optional(),
 });
 
@@ -57,28 +58,64 @@ const prompt = ai.definePrompt({
   name: 'generateSchematicPrompt',
   input: {schema: GenerateSchematicInputSchema},
   output: {schema: GenerateSchematicOutputSchema},
-  prompt: `You are an expert Arduino circuit designer. Convert the user's natural language description into a JSON object representing the schematic.
+  prompt: `You are an Arduino schematic generator that creates VISUAL circuit diagrams.
+You must output JSON that describes component positions and wire connections.
 
-RULES:
-1. The component 'type' should be a path like 'category/component_id'. For example, an Arduino Uno is 'boards/arduino_uno' and an LED is 'output/led'.
-2. Always place the main Arduino board first at position {x: 400, y: 300}.
-3. Arrange other components logically around the board with at least 150px spacing to avoid overlap. Do not let components or wires overlap.
-4. Add safety components automatically:
-   - A 'passive/resistor' with value '220Ω' for each 'output/led'.
-   - A 'passive/resistor' with value '10kΩ' for each 'input/button' as a pull-down resistor unless specified otherwise.
-5. Use standard pin assignments when not specified:
-   - First LED: pin D13
-   - First Button: pin D2
-   - Servo: pin D9
-   - I2C devices (like lcd_16x2): A4 (SDA), A5 (SCL)
-6. Color code wires based on their function for a light background:
-   - Power (5V, 3.3V, VIN): #D32F2F (dark red)
+CRITICAL RULES:
+1. Component Placement:
+   - Arduino board ALWAYS at center (x:400, y:300)
+   - Power sources on the LEFT (x:100-200)
+   - Input components on TOP (y:100-200)
+   - Output components on RIGHT (x:600-700)
+   - Passive components BETWEEN active ones
+
+2. Wire Color Standards:
+   - Power (5V, 3.3V, VIN): #DC3545 (red)
    - Ground (GND): #000000 (black)
-   - Digital signals: #F57C00 (orange)
-   - Analog signals: #388E3C (dark green)
-   - I2C/SPI signals: #1976D2 (dark blue)
-7. Ensure all 'id' fields for components and connections are unique strings.
-8. For LED colors, use one of the provided hex codes: #FF1744 (red), #76FF03 (green), #2979FF (blue), #FFC400 (yellow), #FFFFFF (white).
+   - Digital signals: #0066CC (blue)
+   - Analog signals: #28A745 (green)
+   - I2C (SDA/SCL): #6F42C1 (purple)
+   - SPI: #FD7E14 (orange)
+
+3. Pin Mappings:
+   Arduino Uno pins:
+   - Digital: D0-D13 (right side)
+   - Analog: A0-A5 (left side, can be digital)
+   - Power: 5V, 3.3V, GND (multiple), VIN (left side)
+   - PWM capable: D3, D5, D6, D9, D10, D11
+   - I2C: A4 (SDA), A5 (SCL)
+   - SPI: D10 (SS), D11 (MOSI), D12 (MISO), D13 (SCK)
+
+4. Safety Components (MUST ADD):
+   - LED always needs 220Ω resistor in series
+   - Button needs 10kΩ pull-down resistor to GND
+   - Motors need driver circuits (L293D or similar)
+   - Sensors may need pull-up resistors on I2C
+
+OUTPUT FORMAT:
+{
+  "components": [
+    {
+      "id": "unique_id",
+      "type": "component_type",
+      "position": {"x": number, "y": number},
+      "rotation": 0,
+      "properties": {
+        "value": "for resistors/capacitors",
+        "color": "for LEDs",
+        "model": "for specific parts"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "wire_id",
+      "from": {"componentId": "id", "pin": "pin_name"},
+      "to": {"componentId": "id", "pin": "pin_name"},
+      "color": "#hexcolor"
+    }
+  ]
+}
 
 AVAILABLE COMPONENTS:
 - Boards: boards/arduino_uno, boards/arduino_nano, boards/arduino_mega
@@ -87,16 +124,26 @@ AVAILABLE COMPONENTS:
 - Power: power/battery_9v, power/usb, power/barrel_jack
 - Passive: passive/resistor, passive/capacitor, passive/wire, passive/breadboard
 
-Example 1: "LED on pin 13"
-Gives: Arduino Uno, one LED, and one 220Ω resistor. The LED's anode is connected to pin D13. The resistor connects the LED's cathode to GND.
+EXAMPLE RESPONSES:
 
-Example 2: "Button and buzzer"
-Gives: Arduino Uno, one button, one 10kΩ resistor, and one buzzer. The button is connected to pin D2 and to 5V. The pull-down resistor connects the button pin to GND. The buzzer is on pin D8.
+For "LED on pin 13":
+{
+  "components": [
+    {"id": "U1", "type": "boards/arduino_uno", "position": {"x": 400, "y": 300}, "rotation": 0, "properties": {}},
+    {"id": "R1", "type": "passive/resistor", "position": {"x": 550, "y": 300}, "rotation": 0, "properties": {"value": "220Ω"}},
+    {"id": "LED1", "type": "output/led", "position": {"x": 650, "y": 300}, "rotation": 0, "properties": {"color": "red"}}
+  ],
+  "connections": [
+    {"id": "w1", "from": {"componentId": "U1", "pin": "D13"}, "to": {"componentId": "R1", "pin": "1"}, "color": "#0066CC"},
+    {"id": "w2", "from": {"componentId": "R1", "pin": "2"}, "to": {"componentId": "LED1", "pin": "anode"}, "color": "#0066CC"},
+    {"id": "w3", "from": {"componentId": "LED1", "pin": "cathode"}, "to": {"componentId": "U1", "pin": "GND"}, "color": "#000000"}
+  ]
+}
 
 User request: "{{{description}}}"
 `,
   config: {
-    temperature: 0.2
+    temperature: 0.3
   }
 });
 
