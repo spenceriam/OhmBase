@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import './mobile.css';
+import { WireContextMenu, type WireColorMenuState } from '@/components/wire-context-menu';
 
 type StatusType = 'success' | 'export' | 'import' | 'info' | 'working' | 'error';
 
@@ -30,6 +31,7 @@ export default function Home() {
   const [isLeftSidebarOpen, setIsLeftSidebarOpen] = React.useState(true);
   const [isProjectModalOpen, setIsProjectModalOpen] = React.useState(false);
   const [status, setStatus] = React.useState<StatusState>({ message: '', type: 'info', visible: false });
+  const [wireColorMenu, setWireColorMenu] = React.useState<WireColorMenuState>({ visible: false, x: 0, y: 0, wireId: null });
   const svgRef = React.useRef<SVGSVGElement>(null);
   const statusTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
@@ -74,6 +76,10 @@ export default function Home() {
   
   const updateComponentProperty = (instanceId: string, props: Partial<Omit<CanvasComponent, 'instanceId' | 'libraryComponentId'>>) => {
      setComponents(prev => prev.map(c => c.instanceId === instanceId ? { ...c, ...props } : c));
+  }
+
+  const updateConnection = (wireId: string, props: Partial<Wire>) => {
+    setConnections(prev => prev.map(c => c.id === wireId ? { ...c, ...props } : c));
   }
   
   const deleteComponent = (instanceId: string) => {
@@ -326,6 +332,18 @@ export default function Home() {
     reader.readAsText(file);
     event.target.value = ''; // Reset input for next use
   }, [restoreProject, components.length, showStatus]);
+
+  const handleWireContextMenu = (e: React.MouseEvent, wireId: string) => {
+    e.preventDefault();
+    setWireColorMenu({ visible: true, x: e.clientX, y: e.clientY, wireId });
+  };
+
+  const handleWireColorChange = (color: string) => {
+    if (wireColorMenu.wireId) {
+      updateConnection(wireColorMenu.wireId, { color });
+    }
+    setWireColorMenu({ visible: false, x: 0, y: 0, wireId: null });
+  };
   
   React.useEffect(() => {
     const handleResize = () => {
@@ -448,6 +466,7 @@ export default function Home() {
               onUpdateComponentPosition={updateComponentPosition}
               onSelectComponent={setSelectedComponentId}
               onDeleteComponent={deleteComponent}
+              onWireContextMenu={handleWireContextMenu}
             />
             <AiPrompt onPromptSubmit={handleAiPrompt} showStatus={showStatus} />
           </div>
@@ -467,6 +486,12 @@ export default function Home() {
             />
           </div>
         </div>
+
+        <WireContextMenu
+          {...wireColorMenu}
+          onSelectColor={handleWireColorChange}
+          onClose={() => setWireColorMenu({ ...wireColorMenu, visible: false })}
+        />
 
         {isProjectModalOpen && (
            <div id="project-modal" className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">

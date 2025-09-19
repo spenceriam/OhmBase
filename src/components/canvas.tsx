@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useRef, useState, useEffect, useCallback, forwardRef } from 'react';
@@ -14,6 +15,7 @@ interface CanvasProps {
   onUpdateComponentPosition: (instanceId: string, position: { x: number; y: number }) => void;
   onSelectComponent: (instanceId: string | null) => void;
   onDeleteComponent: (instanceId: string) => void;
+  onWireContextMenu: (e: React.MouseEvent, wireId: string) => void;
 }
 
 const GRID_SIZE = 20;
@@ -26,6 +28,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   onUpdateComponentPosition,
   onSelectComponent,
   onDeleteComponent,
+  onWireContextMenu,
 }, ref) => {
   const internalSvgRef = useRef<SVGSVGElement>(null);
   const svgRef = (ref as React.RefObject<SVGSVGElement>) || internalSvgRef;
@@ -207,19 +210,23 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 
     const cx = component.width / 2;
     const cy = component.height / 2;
-    const px = pinLocalPos.x - cx;
-    const py = pinLocalPos.y - cy;
+    const px = pinLocalPos.x;
+    const py = pinLocalPos.y;
     
     const angle = (component.rotation || 0) * Math.PI / 180;
     const cosA = Math.cos(angle);
     const sinA = Math.sin(angle);
     
-    const newPx = px * cosA - py * sinA;
-    const newPy = px * sinA + py * cosA;
+    // Adjust local pin position based on component's dimensions for rotation
+    const adjustedPx = px - cx;
+    const adjustedPy = py - cy;
+    
+    const rotatedPx = adjustedPx * cosA - adjustedPy * sinA;
+    const rotatedPy = adjustedPx * sinA + adjustedPy * cosA;
 
     return {
-      x: component.x + newPx + cx,
-      y: component.y + newPy + cy,
+      x: component.x + rotatedPx + cx,
+      y: component.y + rotatedPy + cy,
     };
   }, [components]);
 
@@ -227,20 +234,6 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     const midX = startPos.x + (endPos.x - startPos.x) / 2;
     return `M ${startPos.x} ${startPos.y} L ${midX} ${startPos.y} L ${midX} ${endPos.y} L ${endPos.x} ${endPos.y}`;
   };
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).tagName.toLowerCase() === 'input') return;
-        
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (selectedComponentId) {
-          onDeleteComponent(selectedComponentId);
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedComponentId, onDeleteComponent]);
 
   const zoom = viewBox.w / 1200;
 
@@ -279,7 +272,8 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 fill="none"
                 strokeLinejoin="round"
                 strokeLinecap="round"
-                className="animate-draw"
+                className="animate-draw cursor-pointer"
+                onContextMenu={(e) => onWireContextMenu(e, wire.id)}
                 style={{ 
                     animationDelay: `${i * 0.05}s`, 
                     strokeDasharray: 500, 
