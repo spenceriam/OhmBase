@@ -33,7 +33,6 @@ AVAILABLE COMPONENTS:
 - resistor: Resistor (common values: 220Ω, 1kΩ, 10kΩ)
 - button: Push button
 - battery_9v: 9V battery
-- battery_coin: 3V coin cell battery
 - potentiometer: 10kΩ potentiometer
 - servo: Servo motor
 
