@@ -48,7 +48,7 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#2A7F7E" stroke="#1A4A4A"/><rect x="6" y="8" width="12" height="3" fill="#1A4A4A"/></svg>`,
       svg: (props: any) => `
-        <g id="${props.id}" transform="translate(${props.x}, ${props.y})" data-type="arduino_uno">
+        <g data-type="arduino_uno">
           <rect x="-110" y="-150" width="220" height="300" fill="#2A7F7E" stroke="#1A4A4A" stroke-width="2" rx="8"/>
           <rect x="-110" y="-130" width="40" height="55" fill="#C0C0C0" stroke="#808080" stroke-width="2"/>
           <text x="-90" y="-103" font-size="8" fill="#505050">USB</text>
@@ -115,7 +115,7 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="#606060"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
       svg: (props: any) => `
-        <g id="${props.id}" data-type="button">
+        <g data-type="button">
           <rect x="5" y="5" width="40" height="40" fill="#606060" stroke="#000000" stroke-width="1.5" rx="4"/>
           <circle cx="25" cy="25" r="12" fill="#FF0000" stroke="#800000" stroke-width="1"/>
           <circle cx="25" cy="25" r="8" fill="#FF6666"/>
@@ -166,7 +166,7 @@ export const componentLibrary: ComponentLibrary = {
       defaultColor: '#DC3545',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FF0000" opacity="0.8"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
       svg: (props: any) => `
-        <g id="${props.id}" transform="translate(${props.x}, ${props.y})" data-type="led">
+        <g data-type="led">
           <path d="M -15,-15 L 15,-15 L 0,15 Z"
                 fill="${props?.color || 'red'}" fill-opacity="0.7"
                 stroke="#000000" stroke-width="2"/>
@@ -205,7 +205,7 @@ export const componentLibrary: ComponentLibrary = {
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="10" height="8" fill="#303030"/><rect x="16" y="10" width="2" height="4" fill="#303030"/></svg>`,
       svg: (props: any) => `
-        <g id="${props.id}" data-type="battery_9v">
+        <g data-type="battery_9v">
           <rect x="0" y="10" width="60" height="100" 
                 fill="#303030" stroke="#000000" stroke-width="2" rx="4"/>
           
@@ -241,7 +241,7 @@ export const componentLibrary: ComponentLibrary = {
       defaultValue: '220Ω',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="10" width="12" height="4" fill="#D2B48C" stroke="#8B4513"/></svg>`,
       svg: (props: any) => `
-        <g id="${props.id}" transform="translate(${props.x}, ${props.y})" data-type="resistor">
+        <g data-type="resistor">
           <rect x="-25" y="-10" width="50" height="20" 
                 fill="#D4A76A" stroke="#8B6F2F" stroke-width="2" rx="2"/>
           <rect x="-18" y="-10" width="5" height="20" fill="#FF0000"/>
@@ -265,3 +265,5 @@ export const componentLibrary: ComponentLibrary = {
     },
   },
 };
+
+    
