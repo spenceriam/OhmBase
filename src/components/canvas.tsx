@@ -16,6 +16,7 @@ interface CanvasProps {
   onDeleteComponent: (instanceId: string) => void;
   onWireContextMenu: (e: React.MouseEvent, wireId: string) => void;
   onAddWire: (wire: Omit<Wire, 'id'>) => void;
+  onDeleteWire?: (wireId: string) => void;
   onComponentContextMenu?: (e: React.MouseEvent, componentId: string) => void;
 }
 
@@ -37,6 +38,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   onDeleteComponent,
   onWireContextMenu,
   onAddWire,
+  onDeleteWire,
   onComponentContextMenu,
 }, ref) => {
   const internalSvgRef = useRef<SVGSVGElement>(null);
@@ -48,6 +50,29 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [selectedPin, setSelectedPin] = useState<PinSelectionState | null>(null);
   const lastTouchDistance = useRef(0);
+
+  // Utility function to get wires connected to a specific pin
+  const getConnectedWires = useCallback((componentId: string, pinId: string): Wire[] => {
+    return connections.filter(wire => 
+      (wire.startComponentId === componentId && wire.startPinId === pinId) ||
+      (wire.endComponentId === componentId && wire.endPinId === pinId)
+    );
+  }, [connections]);
+
+  // Check if a pin has any connections
+  const isPinConnected = useCallback((componentId: string, pinId: string): boolean => {
+    return getConnectedWires(componentId, pinId).length > 0;
+  }, [getConnectedWires]);
+
+  // Get the other end of a wire connection
+  const getWireOtherEnd = useCallback((wire: Wire, componentId: string, pinId: string) => {
+    if (wire.startComponentId === componentId && wire.startPinId === pinId) {
+      return { componentId: wire.endComponentId, pinId: wire.endPinId };
+    } else if (wire.endComponentId === componentId && wire.endPinId === pinId) {
+      return { componentId: wire.startComponentId, pinId: wire.startPinId };
+    }
+    return null;
+  }, []);
 
   const getSVGPoint = useCallback((clientX: number, clientY: number, gridSnap: boolean = true) => {
     const svg = svgRef.current;
@@ -324,6 +349,20 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   const handlePinClick = useCallback((e: React.MouseEvent<SVGCircleElement>, componentId: string, pinId: string) => {
     e.stopPropagation();
 
+    // Check if this pin has existing connections
+    const connectedWires = getConnectedWires(componentId, pinId);
+    const isConnected = connectedWires.length > 0;
+
+    // Handle Ctrl/Cmd + click for disconnection
+    if ((e.ctrlKey || e.metaKey) && isConnected && onDeleteWire) {
+      // Disconnect all wires from this pin
+      connectedWires.forEach(wire => {
+        onDeleteWire(wire.id);
+      });
+      setSelectedPin(null);
+      return;
+    }
+
     if (selectedPin) {
       // Second pin clicked - create wire connection
       const pinPosition = getPinPosition(componentId, pinId);
@@ -331,6 +370,14 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 
       // Check if trying to connect same pin or same component
       if (selectedPin.componentId === componentId && selectedPin.pinId === pinId) {
+        setSelectedPin(null);
+        return;
+      }
+
+      // If clicking on a connected pin, offer to disconnect first
+      if (isConnected) {
+        // For now, just show a warning - could be enhanced with a dialog
+        console.warn(`Pin ${componentId}:${pinId} already has connections. Use Ctrl+click to disconnect first.`);
         setSelectedPin(null);
         return;
       }
@@ -347,17 +394,27 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
       onAddWire(wire);
       setSelectedPin(null);
     } else {
-      // First pin clicked - select it
+      // First pin clicked - select it or show connection options
       const pinPosition = getPinPosition(componentId, pinId);
       if (!pinPosition) return;
 
-      setSelectedPin({
-        componentId,
-        pinId,
-        position: pinPosition
-      });
+      if (isConnected) {
+        // Connected pin clicked - show visual feedback and enable reconnection
+        setSelectedPin({
+          componentId,
+          pinId,
+          position: pinPosition
+        });
+      } else {
+        // Empty pin clicked - start new connection
+        setSelectedPin({
+          componentId,
+          pinId,
+          position: pinPosition
+        });
+      }
     }
-  }, [selectedPin, getPinPosition, onAddWire, determineWireColor]);
+  }, [selectedPin, getPinPosition, onAddWire, onDeleteWire, getConnectedWires, determineWireColor]);
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (isDraggingComponent) {
@@ -620,9 +677,18 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                       const isSelected = selectedPin &&
                         selectedPin.componentId === component.instanceId &&
                         selectedPin.pinId === pinId;
+                      
+                      const isConnected = isPinConnected(component.instanceId, pinId);
 
-                      // Determine pin color based on pin type for better visual feedback
-                      const pinColor = getPinColor(component, pinId, spec);
+                      // Determine pin color based on connection state and pin type
+                      let pinColor;
+                      if (isSelected) {
+                        pinColor = "#FF0000"; // Red for selected
+                      } else if (isConnected) {
+                        pinColor = "#FF8C00"; // Orange for connected pins
+                      } else {
+                        pinColor = getPinColor(component, pinId, spec); // Default color for available pins
+                      }
 
                       return (
                         <g key={pinId}>
@@ -645,8 +711,8 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                             cx={pinPosition.x}
                             cy={pinPosition.y}
                             r={4 / zoom}
-                            fill={isSelected ? "#FF6B6B" : pinColor}
-                            stroke={isSelected ? "#FF0000" : "#FFD700"}
+                            fill={pinColor}
+                            stroke={isSelected ? "#FF0000" : (isConnected ? "#FF4500" : "#FFD700")}
                             strokeWidth={1 / zoom}
                             style={{ cursor: 'crosshair' }}
                             onClick={(e) => handlePinClick(e, component.instanceId, pinId)}

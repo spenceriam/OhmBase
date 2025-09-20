@@ -12,6 +12,7 @@ export interface WireColorMenuState {
 
 interface WireContextMenuProps extends WireColorMenuState {
   onSelectColor: (color: string) => void;
+  onDeleteWire?: (wireId: string) => void;
   onClose: () => void;
 }
 
@@ -30,7 +31,9 @@ export const WireContextMenu: React.FC<WireContextMenuProps> = ({
   visible,
   x,
   y,
+  wireId,
   onSelectColor,
+  onDeleteWire,
   onClose,
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
@@ -96,6 +99,23 @@ export const WireContextMenu: React.FC<WireContextMenuProps> = ({
           <span>{name}</span>
         </div>
       ))}
+      
+      {/* Wire deletion option */}
+      {onDeleteWire && wireId && (
+        <>
+          <hr className="my-1 border-gray-200" />
+          <div
+            className="flex items-center gap-2 px-3 py-1.5 text-sm cursor-pointer hover:bg-red-50 rounded-sm text-red-600"
+            onClick={() => {
+              onDeleteWire(wireId);
+              onClose();
+            }}
+          >
+            <span className="w-5 h-1 inline-block">🗑️</span>
+            <span>Delete Wire</span>
+          </div>
+        </>
+      )}
     </div>
   );
 };
