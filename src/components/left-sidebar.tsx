@@ -4,7 +4,7 @@
 import React from 'react';
 import { componentLibrary } from '@/lib/component-library';
 import type { LibraryComponent, ComponentCategory } from '@/lib/types';
-import { ScrollArea } from './ui/scroll-area';
+import { SmartScrollArea } from './ui/smart-scroll-area';
 import { SvgWrapper } from './svg-wrapper';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -104,7 +104,12 @@ export default function LeftSidebar({ isCollapsed, setIsCollapsed }: LeftSidebar
           </button>
         </div>
 
-        <ScrollArea className="h-[calc(100vh-56px)]">
+        <SmartScrollArea 
+          className="h-[calc(100vh-56px)]"
+          threshold={30}
+          smartScrollbar={true}
+          showScrollIndicator={true}
+        >
           <div className="p-3">
             {isCollapsed ? (
               <div className="space-y-4">
@@ -139,7 +144,7 @@ export default function LeftSidebar({ isCollapsed, setIsCollapsed }: LeftSidebar
               </div>
             )}
           </div>
-        </ScrollArea>
+        </SmartScrollArea>
       </aside>
     </>
   );
