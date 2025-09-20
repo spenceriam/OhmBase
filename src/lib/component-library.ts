@@ -154,7 +154,7 @@ export const componentLibrary: ComponentLibrary = {
         main: ['anode', 'cathode']
       },
       pinPositions: {
-        'anode': { x: -5, y: 20 },
+        'anode': { x: -5, y: 22 },
         'cathode': { x: 5, y: 20 }
       },
       colors: ['#DC3545', '#28A745', '#0066CC', '#FFC107', '#FFFFFF', '#FD7E14', '#6F42C1', '#17A2B8'],
@@ -180,11 +180,13 @@ export const componentLibrary: ComponentLibrary = {
             '<ellipse cx="-3" cy="-5" rx="4" ry="3" fill="rgba(255,255,255,0.3)" opacity="0.6"/>' +
 
             // LED legs/pins extending from bottom
-            '<line x1="-5" y1="15" x2="-5" y2="20" stroke="#666" stroke-width="2"/>' +
+            // Anode (positive) lead - longer for real-world accuracy
+            '<line x1="-5" y1="15" x2="-5" y2="22" stroke="#666" stroke-width="2"/>' +
+            // Cathode (negative) lead - shorter for real-world accuracy  
             '<line x1="5" y1="15" x2="5" y2="20" stroke="#666" stroke-width="2"/>' +
 
             // Pin connection points
-            '<circle cx="-5" cy="20" r="2" fill="#FFD700" data-pin="anode"/>' +
+            '<circle cx="-5" cy="22" r="2" fill="#FFD700" data-pin="anode"/>' +
             '<circle cx="5" cy="20" r="2" fill="#FFD700" data-pin="cathode"/>' +
 
             // Component label
