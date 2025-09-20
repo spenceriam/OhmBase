@@ -201,6 +201,106 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     return position;
   }, [components]);
 
+  const determineWireColor = useCallback((startComponentId: string, startPinId: string, endComponentId: string, endPinId: string) => {
+    const startComponent = components.find(c => c.instanceId === startComponentId);
+    const endComponent = components.find(c => c.instanceId === endComponentId);
+
+    if (!startComponent || !endComponent) return '#FF0000'; // Default to red
+
+    // Get component specs
+    const startSpec = getComponentSpec(startComponent);
+    const endSpec = getComponentSpec(endComponent);
+
+    if (!startSpec || !endSpec) return '#FF0000';
+
+    // Check if either pin is a ground pin
+    const startPinType = getPinType(startComponent, startPinId, startSpec);
+    const endPinType = getPinType(endComponent, endPinId, endSpec);
+
+    if (startPinType === 'ground' || endPinType === 'ground') {
+      return '#000000'; // Black for ground connections
+    }
+
+    // Check if either pin is a power pin (5V, 3.3V, VIN)
+    if (['5V', '3.3V', 'VIN'].includes(startPinId) || ['5V', '3.3V', 'VIN'].includes(endPinId)) {
+      return '#FF0000'; // Red for power connections
+    }
+
+    // Check if either pin is a power pin based on pin type
+    if (startPinType === 'power' || endPinType === 'power') {
+      return '#FF0000'; // Red for power connections
+    }
+
+    // Default to blue for signal connections
+    return '#0066CC'; // Blue for signal connections
+  }, [components]);
+
+  const getComponentSpec = useCallback((component: CanvasComponent) => {
+    const [category, id] = component.libraryComponentId.split('/');
+    if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
+      return componentLibrary[category as keyof typeof componentLibrary][id];
+    }
+    for (const cat of Object.keys(componentLibrary)) {
+      if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
+        return componentLibrary[cat as keyof typeof componentLibrary][id];
+      }
+    }
+    return null;
+  }, []);
+
+  const getPinType = useCallback((component: CanvasComponent, pinId: string, spec: any) => {
+    // Check if it's a power pin
+    if (['5V', '3.3V', 'VIN'].includes(pinId)) {
+      return 'power';
+    }
+
+    // Check if it's a ground pin
+    if (['GND', 'GND_1', 'GND_2'].includes(pinId)) {
+      return 'ground';
+    }
+
+    // Check analog pins (typically signal)
+    if (pinId.startsWith('A')) {
+      return 'signal';
+    }
+
+    // Check digital pins (typically signal)
+    if (pinId.startsWith('D')) {
+      return 'signal';
+    }
+
+    // Check component-specific pins
+    if (spec && spec.pins) {
+      for (const [category, pins] of Object.entries(spec.pins)) {
+        if (Array.isArray(pins) && pins.includes(pinId)) {
+          if (category === 'power') return 'power';
+          if (category === 'main' && ['positive', 'negative'].includes(pinId)) {
+            return pinId === 'positive' ? 'power' : 'ground';
+          }
+          if (category === 'main' && ['VCC', 'GND'].includes(pinId)) {
+            return pinId === 'VCC' ? 'power' : 'ground';
+          }
+        }
+      }
+    }
+
+    return 'signal'; // Default
+  }, []);
+
+  const getPinColor = useCallback((component: CanvasComponent, pinId: string, spec: any) => {
+    const pinType = getPinType(component, pinId, spec);
+
+    switch (pinType) {
+      case 'power':
+        return '#FF6B6B'; // Light red for power pins
+      case 'ground':
+        return '#666666'; // Dark gray for ground pins
+      case 'signal':
+      default:
+        return '#FFD700'; // Gold for signal pins
+    }
+  }, [getPinType]);
+
   const handlePinClick = useCallback((e: React.MouseEvent<SVGCircleElement>, componentId: string, pinId: string) => {
     e.stopPropagation();
 
@@ -215,13 +315,13 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         return;
       }
 
-      // Create wire connection
+      // Create wire connection with automatic color assignment
       const wire: Omit<Wire, 'id'> = {
         startComponentId: selectedPin.componentId,
         startPinId: selectedPin.pinId,
         endComponentId: componentId,
         endPinId: pinId,
-        color: '#FF0000' // Default color, can be changed later via context menu
+        color: determineWireColor(selectedPin.componentId, selectedPin.pinId, componentId, pinId)
       };
 
       onAddWire(wire);
@@ -237,7 +337,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         position: pinPosition
       });
     }
-  }, [selectedPin, getPinPosition, onAddWire]);
+  }, [selectedPin, getPinPosition, onAddWire, determineWireColor]);
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (isDraggingComponent) {
@@ -358,7 +458,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   const zoom = viewBox.w / 1600;
 
   return (
-    <div className="flex-1 w-full h-full bg-white touch-none" onMouseUp={handleMouseUp} style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
+    <div className="flex-1 w-full h-full bg-white touch-none" style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
       <svg
         ref={svgRef}
         id="schematic-canvas"
@@ -408,6 +508,19 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         </g>
         
         <g id="components">
+            {/* Preview wire during pin selection */}
+            {selectedPin && (
+              <path
+                d={`M ${selectedPin.position.x} ${selectedPin.position.y} L ${selectedPin.position.x + 50} ${selectedPin.position.y}`}
+                stroke="#888888"
+                strokeWidth="2"
+                strokeDasharray="5,5"
+                fill="none"
+                opacity="0.7"
+                className="wire-preview"
+              />
+            )}
+
             {components.map((component, index) => {
               if (!component || !component.libraryComponentId) {
                 console.warn('Skipping rendering of invalid component data:', component);
@@ -472,19 +585,49 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                         selectedPin.componentId === component.instanceId &&
                         selectedPin.pinId === pinId;
 
+                      // Determine pin color based on pin type for better visual feedback
+                      const pinColor = getPinColor(component, pinId, spec);
+
                       return (
-                        <circle
-                          key={pinId}
-                          className="pin-connector"
-                          cx={pinPosition.x}
-                          cy={pinPosition.y}
-                          r={4 / zoom}
-                          fill={isSelected ? "#FF6B6B" : "transparent"}
-                          stroke={isSelected ? "#FF0000" : "transparent"}
-                          strokeWidth={1 / zoom}
-                          style={{ cursor: 'crosshair' }}
-                          onClick={(e) => handlePinClick(e, component.instanceId, pinId)}
-                        />
+                        <g key={pinId}>
+                          {/* Outer glow for selected pins */}
+                          {isSelected && (
+                            <circle
+                              cx={pinPosition.x}
+                              cy={pinPosition.y}
+                              r={8 / zoom}
+                              fill="none"
+                              stroke="#FF6B6B"
+                              strokeWidth={2 / zoom}
+                              opacity="0.5"
+                            />
+                          )}
+
+                          {/* Main pin circle */}
+                          <circle
+                            className="pin-connector"
+                            cx={pinPosition.x}
+                            cy={pinPosition.y}
+                            r={4 / zoom}
+                            fill={isSelected ? "#FF6B6B" : pinColor}
+                            stroke={isSelected ? "#FF0000" : "#FFD700"}
+                            strokeWidth={1 / zoom}
+                            style={{ cursor: 'crosshair' }}
+                            onClick={(e) => handlePinClick(e, component.instanceId, pinId)}
+                          />
+
+                          {/* Pin label for better identification */}
+                          <text
+                            x={pinPosition.x + (8 / zoom)}
+                            y={pinPosition.y + (2 / zoom)}
+                            fontSize={8 / zoom}
+                            fill="#333"
+                            textAnchor="start"
+                            style={{ pointerEvents: 'none' }}
+                          >
+                            {pinId}
+                          </text>
+                        </g>
                       );
                     })}
                     {selectedComponentId === component.instanceId && (
