@@ -188,13 +188,17 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   };
 
   const handleMouseDownOnCanvas = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
+    if (e.button === 1 || e.button === 0) {
+        // Start panning for middle-click OR left-click on empty canvas
         setIsPanning(true);
         setPanStart({ x: e.clientX, y: e.clientY });
         e.currentTarget.style.cursor = 'grabbing';
-    } else if (e.button === 0) {
-        onSelectComponent(null);
-        setSelectedPin(null); // Clear pin selection when clicking on empty canvas
+        
+        // Also deselect components when left-clicking on empty canvas
+        if (e.button === 0) {
+            onSelectComponent(null);
+            setSelectedPin(null); // Clear pin selection when clicking on empty canvas
+        }
     }
   };
 
@@ -434,6 +438,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     setIsDraggingComponent(null);
     if(isPanning) {
         setIsPanning(false);
+        // Reset cursor to default grab cursor
         e.currentTarget.style.cursor = 'grab';
     }
   };
