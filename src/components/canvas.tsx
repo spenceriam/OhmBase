@@ -223,32 +223,25 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   
   const getPinPosition = useCallback((componentId: string, pinId: string) => {
     const component = components.find(c => c.instanceId === componentId);
-    console.log(`[DEBUG] getPinPosition: Looking for component ${componentId}, found:`, !!component);
-
     if (!component) {
-        console.error(`[DEBUG] getPinPosition: Component with ID ${componentId} not found. Available components:`, components.map(c => c.instanceId));
+        console.error(`[DEBUG] getPinPosition: Component with ID ${componentId} not found.`);
         return null;
     }
 
     let spec;
     const [category, id] = component.libraryComponentId.split('/');
-    console.log(`[DEBUG] getPinPosition: Component ${componentId} has libraryComponentId: ${component.libraryComponentId}, category: ${category}, id: ${id}`);
 
     if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
       spec = componentLibrary[category as keyof typeof componentLibrary][id];
-      console.log(`[DEBUG] getPinPosition: Found spec directly in category ${category}`);
     } else {
-      console.log(`[DEBUG] getPinPosition: Direct lookup failed, trying fallback`);
       for (const cat of Object.keys(componentLibrary)) {
         if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
           spec = componentLibrary[cat as keyof typeof componentLibrary][id];
-          console.log(`[DEBUG] getPinPosition: Found spec in fallback category ${cat}`);
           break;
         }
       }
     }
 
-    console.log(`[DEBUG] getPinPosition: Spec found:`, !!spec, 'Available pins:', spec ? Object.keys(spec.pinPositions) : 'none');
     if (!spec || !spec.pinPositions[pinId]) {
         console.error(`[DEBUG] getPinPosition: Pin ${pinId} not found on component spec ${component.libraryComponentId}. Available pins:`, spec ? Object.keys(spec.pinPositions) : 'none');
         return null;
@@ -327,12 +320,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
             const startPos = getPinPosition(wire.startComponentId, wire.startPinId);
             const endPos = getPinPosition(wire.endComponentId, wire.endPinId);
 
-            console.log(`[DEBUG] Wire ${wire.id}: startPos=${JSON.stringify(startPos)}, endPos=${JSON.stringify(endPos)}`);
-
-            if (!startPos || !endPos) {
-              console.error(`[DEBUG] Wire ${wire.id} missing position: startPos=${!!startPos}, endPos=${!!endPos}`);
-              return null;
-            }
+            if (!startPos || !endPos) return null;
 
             const path = calculateSmartPath(startPos, endPos, components, i);
 
@@ -359,7 +347,6 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         
         <g id="components">
             {components.map((component, index) => {
-              console.log("[RENDER] Full component object:", component);
               if (!component || !component.libraryComponentId) {
                 console.warn('Skipping rendering of invalid component data:', component);
                 return null;
@@ -374,36 +361,33 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 
               if (!spec) {
                 for (const cat of Object.keys(componentLibrary)) {
-                  if (componentLibrary[cat as keyof typeof componentLibrary][component.libraryComponentId]) {
-                    spec = componentLibrary[cat as keyof typeof componentLibrary][component.libraryComponentId];
+                  if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
+                    spec = componentLibrary[cat as keyof typeof componentLibrary][id];
                     break;
                   }
                 }
               }
-              
+
               if(!spec) {
                 console.warn(`Component spec not found for ${component.libraryComponentId}.`);
                 return null;
               }
-              
+
               if (typeof spec.svg !== 'function') {
                 console.warn(`Component spec for ${component.libraryComponentId} has an invalid svg property.`);
                 return null;
               }
 
               const svgProps = {
-                x: component.x, 
-                y: component.y, 
-                id: component.instanceId, 
-                color: component.color, 
+                x: component.x,
+                y: component.y,
+                id: component.instanceId,
+                color: component.color,
                 value: component.value,
                 rotation: component.rotation,
               };
 
-              console.log("[RENDER] Calling render with:", svgProps);
               const svgString = spec.svg(svgProps);
-              console.log("[RENDER] SVG result length:", svgString ? svgString.length : 'null');
-              console.log("[RENDER] First 200 chars of SVG:", svgString ? svgString.substring(0, 200) : 'null');
 
               return (
                 <g
@@ -469,6 +453,11 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         }
         .component {
           cursor: move;
+          z-index: 10;
+        }
+
+        .component svg {
+          z-index: 10;
         }
         .pin-connector {
           cursor: crosshair;

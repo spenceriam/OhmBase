@@ -13,8 +13,8 @@ export const componentLibrary: ComponentLibrary = {
   boards: {
     arduino_uno: {
       name: 'Arduino Uno',
-      width: 220,
-      height: 300,
+      width: 300,
+      height: 350,
       pins: {
         digital: ['D0', 'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8', 'D9', 'D10', 'D11', 'D12', 'D13'],
         analog: ['A0', 'A1', 'A2', 'A3', 'A4', 'A5'],
@@ -42,12 +42,12 @@ export const componentLibrary: ComponentLibrary = {
           const pinY = digitalPinYPositions[pinName];
           digitalPins += 
             '<rect x="85" y="' + (pinY - 4) + '" width="15" height="8" fill="#1A1A1A"/>' +
-            '<circle cx="92.5" cy="' + pinY + '" r="2" fill="#FFD700" data-pin="' + pinName + '"/>' +
+            '<circle cx="92.5" cy="' + pinY + '" r="1.5" fill="#FFD700" data-pin="' + pinName + '"/>' +
             '<text x="80" y="' + (pinY + 3) + '" text-anchor="end" font-size="8" fill="white">' + pinName + '</text>';
         }
         digitalPins +=
             '<rect x="85" y="' + (digitalPinYPositions['GND'] - 4) + '" width="15" height="8" fill="#1A1A1A"/>' +
-            '<circle cx="92.5" cy="' + digitalPinYPositions['GND'] + '" r="2" fill="#FFD700" data-pin="GND"/>' +
+            '<circle cx="92.5" cy="' + digitalPinYPositions['GND'] + '" r="1.5" fill="#FFD700" data-pin="GND"/>' +
             '<text x="80" y="' + (digitalPinYPositions['GND'] + 3) + '" text-anchor="end" font-size="8" fill="white">GND</text>';
 
 
@@ -58,7 +58,7 @@ export const componentLibrary: ComponentLibrary = {
           const pinY = analogPinYPositions[pinName];
            analogPins += 
             '<rect x="-100" y="' + (pinY - 4) + '" width="15" height="8" fill="#1A1A1A"/>' +
-            '<circle cx="-92.5" cy="' + pinY + '" r="2" fill="#FFD700" data-pin="' + pinName + '"/>' +
+            '<circle cx="-92.5" cy="' + pinY + '" r="1.5" fill="#FFD700" data-pin="' + pinName + '"/>' +
             '<text x="-85" y="' + (pinY + 3) + '" text-anchor="start" font-size="8" fill="white">' + pinName + '</text>';
         }
 
@@ -68,7 +68,7 @@ export const componentLibrary: ComponentLibrary = {
             const pinY = powerPinYPositions[pinName];
             powerPins +=
                 '<rect x="-100" y="' + (pinY - 4) + '" width="15" height="8" fill="#1A1A1A"/>' +
-                '<circle cx="-92.5" cy="' + pinY + '" r="2" fill="#FFD700" data-pin="' + pinName + '"/>' +
+                '<circle cx="-92.5" cy="' + pinY + '" r="1.5" fill="#FFD700" data-pin="' + pinName + '"/>' +
                 '<text x="-85" y="' + (pinY + 3) + '" text-anchor="start" font-size="8" fill="white">' + pinName.replace('_1','').replace('_2','') + '</text>';
         });
 
@@ -200,12 +200,12 @@ export const componentLibrary: ComponentLibrary = {
           
           // Positive terminal (smaller snap)
           '<rect x="-10" y="-48" width="6" height="6" fill="#B87333" stroke="#000"/>' +
-          '<circle cx="-7" cy="-50" r="2" fill="#FFD700" data-pin="positive"/>' +
+          '<circle cx="-7" cy="-50" r="1.5" fill="#FFD700" data-pin="positive"/>' +
           '<text x="-7" y="-55" text-anchor="middle" font-size="10" fill="#FF0000" font-weight="bold">+</text>' +
           
           // Negative terminal (larger snap)
           '<rect x="4" y="-48" width="8" height="6" fill="#808080" stroke="#000"/>' +
-          '<circle cx="8" cy="-50" r="2" fill="#FFD700" data-pin="negative"/>' +
+          '<circle cx="8" cy="-50" r="1.5" fill="#FFD700" data-pin="negative"/>' +
           '<text x="8" y="-55" text-anchor="middle" font-size="10" fill="#000" font-weight="bold">−</text>' +
           
           // Battery label
