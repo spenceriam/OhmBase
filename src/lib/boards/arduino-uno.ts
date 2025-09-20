@@ -298,6 +298,15 @@ export const ARDUINO_UNO_PINS: PinDefinition[] = [
   
   // Ground Pins (multiple GND pins available)
   {
+    id: 'GND',
+    label: 'GND',
+    type: 'ground',
+    categories: ['gnd'],
+    position: [200, 120],
+    available: true,
+    notes: 'Primary ground reference - AI-compatible pin name'
+  },
+  {
     id: 'GND1',
     label: 'GND',
     type: 'ground',

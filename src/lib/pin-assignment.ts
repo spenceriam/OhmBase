@@ -460,33 +460,83 @@ function addPowerConnections(
   board: any
 ): void {
   const powerPin = board.pins.find((p: PinDefinition) => p.id === '5V');
-  const groundPin = board.pins.find((p: PinDefinition) => p.id === 'GND1' || p.id === 'GND');
+  const vinPin = board.pins.find((p: PinDefinition) => p.id === 'VIN');
+  const groundPin = board.pins.find((p: PinDefinition) => p.id === 'GND' || p.id === 'GND1');
 
   for (const component of components) {
     const spec = getComponent(component.type);
     if (!spec) continue;
 
+    // Determine component-specific pin names and target board pins
+    const componentPowerPin = getComponentPowerPin(component.type);
+    const componentGroundPin = getComponentGroundPin(component.type);
+    const targetPowerPin = getTargetPowerPin(component.type, powerPin, vinPin);
+
     // Add power connection if component needs power
-    if (spec.pinGuidance.required.includes('power') && powerPin) {
+    if (spec.pinGuidance.required.includes('power') && componentPowerPin && targetPowerPin) {
       result.connections.push({
         id: `power_${component.id}`,
         fromComponent: component.id,
-        fromPin: 'vcc',
-        toPin: powerPin.id,
+        fromPin: componentPowerPin,
+        toPin: targetPowerPin.id,
         wireColor: 'red'
       });
     }
 
-    // Add ground connection if component needs ground
-    if (spec.pinGuidance.required.includes('ground') && groundPin) {
+    // Add ground connection if component needs ground  
+    if (spec.pinGuidance.required.includes('ground') && componentGroundPin && groundPin) {
       result.connections.push({
         id: `ground_${component.id}`,
         fromComponent: component.id,
-        fromPin: 'gnd',
+        fromPin: componentGroundPin,
         toPin: groundPin.id,
         wireColor: 'black'
       });
     }
+  }
+}
+
+/**
+ * Get the power pin name for different component types
+ */
+function getComponentPowerPin(componentType: string): string | null {
+  switch (componentType) {
+    case 'battery_9v':
+      return 'positive';
+    case 'led':
+    case 'button':
+    case 'potentiometer':
+      return 'vcc'; // Most components use vcc for power input
+    default:
+      return 'vcc'; // Default assumption
+  }
+}
+
+/**
+ * Get the ground pin name for different component types
+ */
+function getComponentGroundPin(componentType: string): string | null {
+  switch (componentType) {
+    case 'battery_9v':
+      return 'negative';
+    case 'led':
+      return 'cathode'; // LED ground is through cathode
+    case 'button':
+    case 'potentiometer':
+    default:
+      return 'gnd'; // Most components use gnd for ground connection
+  }
+}
+
+/**
+ * Get the appropriate board power pin for different component types
+ */
+function getTargetPowerPin(componentType: string, powerPin: any, vinPin: any): any | null {
+  switch (componentType) {
+    case 'battery_9v':
+      return vinPin; // Battery connects to VIN pin
+    default:
+      return powerPin; // Most components connect to 5V pin
   }
 }
 
