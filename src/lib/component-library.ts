@@ -177,44 +177,43 @@ export const componentLibrary: ComponentLibrary = {
   power: {
     battery_9v: {
       name: '9V Battery',
-      width: 60,
-      height: 120,
+      width: 80,
+      height: 140,
       pins: {
         main: ['positive', 'negative']
       },
       pinPositions: {
-        'positive': { x: -7, y: -50 },
-        'negative': { x: 8, y: -50 }
+        'positive': { x: -15, y: -60 },
+        'negative': { x: 15, y: -60 }
       },
-      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="10" height="8" fill="#4A5568"/><rect x="16" y="10" width="2" height="4" fill="#2D3748"/></svg>`,
+      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="12" height="10" fill="#4A5568" rx="2"/><line x1="6" y1="13" x2="4" y2="13" stroke="#808080" stroke-width="1.5" stroke-linecap="round"/><line x1="18" y1="13" x2="20" y2="13" stroke="#808080" stroke-width="1.5" stroke-linecap="round"/><circle cx="4" cy="13" r="1" fill="#FFD700"/><circle cx="20" cy="13" r="1" fill="#FFD700"/><text x="12" y="18" text-anchor="middle" font-size="6" fill="#FFF">9V</text></svg>`,
       svg: (props: any = {}) => {
         const x = props.x || 0;
         const y = props.y || 0;
         const id = props.id || 'battery_9v';
         return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
           // Battery body
-          '<rect x="-25" y="-40" width="50" height="80" fill="#4A4A4A" stroke="#2A2A2A" stroke-width="2" rx="4"/>' +
-          
-          // Top terminals holder
-          '<rect x="-20" y="-45" width="40" height="10" fill="#2A2A2A"/>' +
-          
-          // Positive terminal (smaller snap)
-          '<rect x="-10" y="-48" width="6" height="6" fill="#B87333" stroke="#000"/>' +
-          '<circle cx="-7" cy="-50" r="1.5" fill="#FFD700" data-pin="positive"/>' +
-          '<text x="-7" y="-55" text-anchor="middle" font-size="10" fill="#FF0000" font-weight="bold">+</text>' +
-          
-          // Negative terminal (larger snap)
-          '<rect x="4" y="-48" width="8" height="6" fill="#808080" stroke="#000"/>' +
-          '<circle cx="8" cy="-50" r="1.5" fill="#FFD700" data-pin="negative"/>' +
-          '<text x="8" y="-55" text-anchor="middle" font-size="10" fill="#000" font-weight="bold">−</text>' +
-          
+          '<rect x="-30" y="-50" width="60" height="100" fill="#4A4A4A" stroke="#2A2A2A" stroke-width="2" rx="6"/>' +
+
+          // Positive terminal lead (extending from left side)
+          '<line x1="-30" y1="-50" x2="-50" y2="-50" stroke="#808080" stroke-width="3" stroke-linecap="round"/>' +
+          '<rect x="-50" y="-53" width="6" height="6" fill="#B87333" stroke="#000"/>' +
+          '<circle cx="-47" cy="-50" r="1.5" fill="#FFD700" data-pin="positive"/>' +
+          '<text x="-47" y="-58" text-anchor="middle" font-size="8" fill="#FF0000" font-weight="bold">+</text>' +
+
+          // Negative terminal lead (extending from right side)
+          '<line x1="30" y1="-50" x2="50" y2="-50" stroke="#808080" stroke-width="3" stroke-linecap="round"/>' +
+          '<rect x="44" y="-53" width="8" height="6" fill="#808080" stroke="#000"/>' +
+          '<circle cx="47" cy="-50" r="1.5" fill="#FFD700" data-pin="negative"/>' +
+          '<text x="47" y="-58" text-anchor="middle" font-size="8" fill="#000" font-weight="bold">−</text>' +
+
           // Battery label
-          '<rect x="-15" y="-10" width="30" height="20" fill="#000" rx="2"/>' +
-          '<text x="0" y="3" text-anchor="middle" font-size="16" fill="#FFD700" font-weight="bold">9V</text>' +
-          
+          '<rect x="-20" y="-15" width="40" height="25" fill="#000" rx="2"/>' +
+          '<text x="0" y="0" text-anchor="middle" font-size="18" fill="#FFD700" font-weight="bold">9V</text>' +
+
           // Brand text (optional)
-          '<text x="0" y="25" text-anchor="middle" font-size="8" fill="#CCC">BATTERY</text>' +
-          
+          '<text x="0" y="30" text-anchor="middle" font-size="10" fill="#CCC">BATTERY</text>' +
+
         '</g>';
       }
     },
