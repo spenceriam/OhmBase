@@ -147,6 +147,11 @@ export default function Home() {
     }
   };
 
+  const deleteWire = (wireId: string) => {
+    setConnections(prev => prev.filter(c => c.id !== wireId));
+    showStatus('Wire disconnected', 'info', 2000);
+  };
+
   const handleAiPrompt = async (prompt: string) => {
     showStatus('Thinking...', 'working', 5000);
     const hasComponents = components.length > 0;
@@ -581,6 +586,7 @@ export default function Home() {
                 onDeleteComponent={deleteComponent}
                 onWireContextMenu={handleWireContextMenu}
                 onAddWire={addWire}
+                onDeleteWire={deleteWire}
                 onComponentContextMenu={handleComponentContextMenu}
               />
             </ComponentErrorBoundary>
@@ -597,6 +603,7 @@ export default function Home() {
         <WireContextMenu
           {...wireColorMenu}
           onSelectColor={handleWireColorChange}
+          onDeleteWire={deleteWire}
           onClose={() => setWireColorMenu({ ...wireColorMenu, visible: false })}
         />
 
