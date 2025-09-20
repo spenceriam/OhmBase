@@ -149,10 +149,14 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     // Check if click is within canvas boundaries
     if (e.clientX >= rect.left && e.clientX <= rect.right &&
         e.clientY >= rect.top && e.clientY <= rect.bottom) {
-      // Find the wire at this position
+      // Find the wire at this position - check both hit area and visible wire
       const wireElement = document.elementFromPoint(e.clientX, e.clientY);
-      if (wireElement && wireElement.classList.contains('wire')) {
-        const wireId = wireElement.id;
+      if (wireElement && (wireElement.classList.contains('wire') || wireElement.classList.contains('wire-hit-area'))) {
+        let wireId = wireElement.id;
+        // If we hit the hit-area, extract the actual wire ID
+        if (wireId.endsWith('-hit')) {
+          wireId = wireId.replace('-hit', '');
+        }
         onWireContextMenu(e, wireId);
       }
     }
@@ -503,22 +507,37 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
             const path = calculateSmartPath(startPos, endPos, components, i);
 
             return (
-              <path
-                key={wire.id}
-                d={path}
-                stroke={wire.color}
-                strokeWidth="3"
-                fill="none"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                className="animate-draw wire"
-                id={wire.id}
-                style={{
-                    animationDelay: `${i * 0.05}s`,
-                    strokeDasharray: 500,
-                    strokeDashoffset: 500
-                }}
-              />
+              <g key={wire.id}>
+                {/* Invisible wider hit area for better right-click detection */}
+                <path
+                  d={path}
+                  stroke="transparent"
+                  strokeWidth={Math.max(10, 10 / zoom)}
+                  fill="none"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  className="wire-hit-area"
+                  id={`${wire.id}-hit`}
+                  style={{ cursor: 'pointer' }}
+                />
+                {/* Visible wire with increased thickness */}
+                <path
+                  d={path}
+                  stroke={wire.color}
+                  strokeWidth={Math.max(5, 5 / zoom)}
+                  fill="none"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  className="animate-draw wire"
+                  id={wire.id}
+                  style={{
+                      animationDelay: `${i * 0.05}s`,
+                      strokeDasharray: 500,
+                      strokeDashoffset: 500,
+                      pointerEvents: 'none'
+                  }}
+                />
+              </g>
             );
           })}
         </g>
@@ -684,8 +703,13 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         }
 
         .wire:hover {
-          stroke-width: 4px;
           filter: brightness(1.2);
+          stroke-width: ${Math.max(7, 7 / zoom)}px;
+        }
+        
+        .wire-hit-area:hover + .wire {
+          filter: brightness(1.2);
+          stroke-width: ${Math.max(7, 7 / zoom)}px;
         }
         .component {
           cursor: move;
