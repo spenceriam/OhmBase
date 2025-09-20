@@ -26,6 +26,13 @@ interface PinSelectionState {
   position: { x: number; y: number };
 }
 
+interface WireEndpointEditState {
+  wireId: string;
+  endpointType: 'start' | 'end';
+  originalPosition: { x: number; y: number };
+  mousePosition: { x: number; y: number };
+}
+
 const GRID_SIZE = 20;
 
 const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
@@ -49,6 +56,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
   const [selectedPin, setSelectedPin] = useState<PinSelectionState | null>(null);
+  const [editingWireEndpoint, setEditingWireEndpoint] = useState<WireEndpointEditState | null>(null);
   const lastTouchDistance = useRef(0);
 
   // Utility function to get wires connected to a specific pin
@@ -187,7 +195,71 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     }
   };
 
+  const handleWireClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (e.button !== 0) return; // Only handle left click
+    
+    // Check for wire endpoint editing
+    const clickPosition = getSVGPoint(e.clientX, e.clientY);
+    const endpointEdit = detectWireEndpointClick(clickPosition, connections);
+    
+    if (endpointEdit) {
+      e.stopPropagation();
+      setEditingWireEndpoint({
+        ...endpointEdit,
+        mousePosition: clickPosition
+      });
+      return;
+    }
+  };
+
+  const detectWireEndpointClick = (clickPos: {x: number, y: number}, wires: Wire[]) => {
+    const ENDPOINT_CLICK_RADIUS = 12; // Pixels within endpoint to detect click
+    
+    for (const wire of wires) {
+      const startPos = getPinPosition(wire.startComponentId, wire.startPinId);
+      const endPos = getPinPosition(wire.endComponentId, wire.endPinId);
+      
+      if (!startPos || !endPos) continue;
+      
+      // Check if click is near start endpoint
+      const startDistance = Math.sqrt(
+        Math.pow(clickPos.x - startPos.x, 2) + Math.pow(clickPos.y - startPos.y, 2)
+      );
+      
+      if (startDistance <= ENDPOINT_CLICK_RADIUS) {
+        return {
+          wireId: wire.id,
+          endpointType: 'start' as const,
+          originalPosition: startPos
+        };
+      }
+      
+      // Check if click is near end endpoint
+      const endDistance = Math.sqrt(
+        Math.pow(clickPos.x - endPos.x, 2) + Math.pow(clickPos.y - endPos.y, 2)
+      );
+      
+      if (endDistance <= ENDPOINT_CLICK_RADIUS) {
+        return {
+          wireId: wire.id,
+          endpointType: 'end' as const,
+          originalPosition: endPos
+        };
+      }
+    }
+    
+    return null;
+  };
+
   const handleMouseDownOnCanvas = (e: React.MouseEvent<SVGSVGElement>) => {
+    // First check for wire endpoint editing on left click
+    if (e.button === 0) {
+      handleWireClick(e);
+      
+      // If we started editing a wire endpoint, don't do other actions  
+      if (editingWireEndpoint) return;
+    }
+
     if (e.button === 1 || e.button === 0) {
         // Start panning for middle-click OR left-click on empty canvas
         setIsPanning(true);
@@ -203,10 +275,15 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   };
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === 'Escape' && selectedPin) {
-      setSelectedPin(null);
+    if (e.key === 'Escape') {
+      if (selectedPin) {
+        setSelectedPin(null);
+      }
+      if (editingWireEndpoint) {
+        setEditingWireEndpoint(null);
+      }
     }
-  }, [selectedPin]);
+  }, [selectedPin, editingWireEndpoint]);
 
   useEffect(() => {
     document.addEventListener('keydown', handleKeyDown);
@@ -432,6 +509,11 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
       setViewBox(v => ({ ...v, x: v.x - dx * scale, y: v.y - dy * scale }));
       setPanStart({ x: e.clientX, y: e.clientY });
     }
+    if (editingWireEndpoint) {
+      // Update mouse position for wire endpoint editing preview
+      const { x, y } = getSVGPoint(e.clientX, e.clientY);
+      setEditingWireEndpoint(prev => prev ? { ...prev, mousePosition: { x, y } } : null);
+    }
   };
 
   const handleMouseUp = (e: React.MouseEvent<SVGSVGElement>) => {
@@ -441,6 +523,78 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         // Reset cursor to default grab cursor
         e.currentTarget.style.cursor = 'grab';
     }
+    if (editingWireEndpoint) {
+        // Handle wire endpoint drop
+        handleWireEndpointDrop(e);
+    }
+  };
+
+  const handleWireEndpointDrop = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!editingWireEndpoint) return;
+    
+    const dropPosition = getSVGPoint(e.clientX, e.clientY);
+    const targetPin = findPinAtPosition(dropPosition, components);
+    
+    if (targetPin) {
+      // Update the wire connection
+      const wireToUpdate = connections.find(w => w.id === editingWireEndpoint.wireId);
+      if (wireToUpdate && onDeleteWire && onAddWire) {
+        // Create new wire with updated endpoint
+        const newWire: Omit<Wire, 'id'> = {
+          startComponentId: editingWireEndpoint.endpointType === 'start' ? targetPin.componentId : wireToUpdate.startComponentId,
+          startPinId: editingWireEndpoint.endpointType === 'start' ? targetPin.pinId : wireToUpdate.startPinId,
+          endComponentId: editingWireEndpoint.endpointType === 'end' ? targetPin.componentId : wireToUpdate.endComponentId,
+          endPinId: editingWireEndpoint.endpointType === 'end' ? targetPin.pinId : wireToUpdate.endPinId,
+          color: wireToUpdate.color
+        };
+        
+        // Remove old wire and add new one
+        onDeleteWire(editingWireEndpoint.wireId);
+        onAddWire(newWire);
+      }
+    }
+    
+    // Clear editing state
+    setEditingWireEndpoint(null);
+  };
+
+  const findPinAtPosition = (position: { x: number; y: number }, allComponents: CanvasComponent[]) => {
+    const PIN_DROP_RADIUS = 15; // Pixels within pin to accept drop
+    
+    for (const component of allComponents) {
+      const spec = getComponentSpec(component);
+      if (!spec || !spec.pinPositions) continue;
+      
+      for (const pinId of Object.keys(spec.pinPositions)) {
+        const pinPosition = getPinPosition(component.instanceId, pinId);
+        if (!pinPosition) continue;
+        
+        const distance = Math.sqrt(
+          Math.pow(position.x - pinPosition.x, 2) + Math.pow(position.y - pinPosition.y, 2)
+        );
+        
+        if (distance <= PIN_DROP_RADIUS) {
+          return { componentId: component.instanceId, pinId };
+        }
+      }
+    }
+    
+    return null;
+  };
+
+  const getComponentSpec = (component: CanvasComponent) => {
+    const [category, id] = component.libraryComponentId.split('/');
+    if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
+      return componentLibrary[category as keyof typeof componentLibrary][id];
+    }
+    
+    // Fallback search
+    for (const cat of Object.keys(componentLibrary)) {
+      if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
+        return componentLibrary[cat as keyof typeof componentLibrary][id];
+      }
+    }
+    return null;
   };
   
   const handleTouchStart = (e: React.TouchEvent<SVGSVGElement>) => {
@@ -793,6 +947,44 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 className="wire-preview"
               />
             )}
+            
+            {/* Preview wire during endpoint editing */}
+            {editingWireEndpoint && (() => {
+              const editedWire = connections.find(w => w.id === editingWireEndpoint.wireId);
+              if (!editedWire) return null;
+              
+              const startPos = editingWireEndpoint.endpointType === 'start' 
+                ? editingWireEndpoint.mousePosition
+                : getPinPosition(editedWire.startComponentId, editedWire.startPinId);
+              const endPos = editingWireEndpoint.endpointType === 'end'
+                ? editingWireEndpoint.mousePosition  
+                : getPinPosition(editedWire.endComponentId, editedWire.endPinId);
+                
+              if (!startPos || !endPos) return null;
+              
+              return (
+                <g>
+                  {/* Preview wire path */}
+                  <path
+                    d={`M ${startPos.x} ${startPos.y} L ${endPos.x} ${endPos.y}`}
+                    stroke={editedWire.color}
+                    strokeWidth="3"
+                    strokeDasharray="8,4"
+                    fill="none"
+                    opacity="0.7"
+                  />
+                  {/* Highlight the endpoint being edited */}
+                  <circle
+                    cx={editingWireEndpoint.mousePosition.x}
+                    cy={editingWireEndpoint.mousePosition.y}
+                    r="6"
+                    fill="rgba(255, 107, 107, 0.5)"
+                    stroke="#FF6B6B"
+                    strokeWidth="2"
+                  />
+                </g>
+              );
+            })()}
 
             {components.map((component, index) => {
               if (!component || !component.libraryComponentId) {
