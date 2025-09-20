@@ -202,8 +202,8 @@ export const componentLibrary: ComponentLibrary = {
         main: ['positive', 'negative']
       },
       pinPositions: {
-        'positive': { x: -15, y: -60 },
-        'negative': { x: 15, y: -60 }
+        'positive': { x: -47, y: -50 },
+        'negative': { x: 47, y: -50 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="12" height="10" fill="#4A5568" rx="2"/><line x1="6" y1="13" x2="4" y2="13" stroke="#808080" stroke-width="1.5" stroke-linecap="round"/><line x1="18" y1="13" x2="20" y2="13" stroke="#808080" stroke-width="1.5" stroke-linecap="round"/><circle cx="4" cy="13" r="1" fill="#FFD700"/><circle cx="20" cy="13" r="1" fill="#FFD700"/><text x="12" y="18" text-anchor="middle" font-size="6" fill="#FFF">9V</text></svg>`,
       svg: (props: any = {}) => {
