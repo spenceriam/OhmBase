@@ -123,7 +123,7 @@ export default function Home() {
         components: components.map(({ instanceId, libraryComponentId, rotation, color, value }) => ({
             id: instanceId,
             type: libraryComponentId,
-            rotation,
+            rotation: rotation || 0,
             properties: { color, value }
         })),
         connections: connections.map(({ id, startComponentId, startPinId, endComponentId, endPinId, color }) => ({

@@ -29,8 +29,8 @@ const DraggableComponent = ({ component, category, isCollapsed }: DraggableCompo
           className="w-12 h-12 p-2 flex items-center justify-center bg-white hover:bg-gray-50 border border-gray-200 rounded-md transition-all hover:border-blue-500 cursor-grab active:cursor-grabbing"
           title={component.spec.name}
         >
-          <SvgWrapper 
-            svgString={component.spec.paletteSvg || component.spec.svg} 
+          <SvgWrapper
+            svgString={component.spec.paletteSvg || (typeof component.spec.svg === 'string' ? component.spec.svg : component.spec.svg({}))}
             width={28}
             height={28}
           />
@@ -52,8 +52,8 @@ const DraggableComponent = ({ component, category, isCollapsed }: DraggableCompo
       title={`Drag to add ${component.spec.name}`}
     >
       <div className="flex-shrink-0 w-8 h-8 mr-3 flex items-center justify-center">
-        <SvgWrapper 
-          svgString={component.spec.paletteSvg || component.spec.svg} 
+        <SvgWrapper
+          svgString={component.spec.paletteSvg || (typeof component.spec.svg === 'string' ? component.spec.svg : component.spec.svg({}))}
           width={28}
           height={28}
           className="max-w-full max-h-full object-contain"
