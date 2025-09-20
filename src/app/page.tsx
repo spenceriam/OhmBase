@@ -55,6 +55,36 @@ export default function Home() {
     }
   }, [isSidebarCollapsed]);
 
+  // Keyboard event handling for Delete key
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Delete key functionality
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        // Only delete if a component is selected and we're not in an input field
+        if (selectedComponentId && 
+            !(e.target instanceof HTMLInputElement) && 
+            !(e.target instanceof HTMLTextAreaElement) &&
+            !((e.target as Element)?.getAttribute('contenteditable') === 'true')) {
+          e.preventDefault();
+          deleteComponent(selectedComponentId);
+          showStatus('Component deleted', 'info', 2000);
+        }
+      }
+      
+      // Escape key to deselect
+      if (e.key === 'Escape') {
+        setSelectedComponentId(null);
+        setComponentColorMenu(prev => ({ ...prev, visible: false }));
+        setWireColorMenu(prev => ({ ...prev, visible: false }));
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedComponentId, deleteComponent, showStatus]);
+
   const projectState: ProjectState = React.useMemo(() => ({
     components,
     connections,
