@@ -18,7 +18,7 @@ const ComponentSchema = z.object({
     x: z.number(),
     y: z.number(),
   }).optional(),
-  rotation: z.number().describe('Rotation in degrees: 0, 90, 180, or 270.'),
+  rotation: z.number().optional().describe('Rotation in degrees: 0, 90, 180, or 270.'),
   properties: z.object({
     value: z.string().optional().describe('The value of the component, like resistance.'),
     color: z.string().optional().describe('The hex color code for the component, like for an LED.'),
