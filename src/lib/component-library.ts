@@ -149,7 +149,7 @@ export const componentLibrary: ComponentLibrary = {
     led: {
       name: 'LED',
       width: 50,
-      height: 60,
+      height: 45,
       pins: {
         main: ['anode', 'cathode']
       },
@@ -188,7 +188,7 @@ export const componentLibrary: ComponentLibrary = {
             '<circle cx="5" cy="20" r="2" fill="#FFD700" data-pin="cathode"/>' +
 
             // Component label
-            '<text x="0" y="35" text-anchor="middle" font-size="8" fill="#666">LED</text>' +
+            '<text x="0" y="30" text-anchor="middle" font-size="8" fill="#666">LED</text>' +
         '</g>';
       }
     },
