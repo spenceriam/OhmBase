@@ -38,6 +38,17 @@ export default function Home() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
   const [showResetConfirmation, setShowResetConfirmation] = React.useState(false);
 
+  // Status helper must be defined before effects that depend on it to avoid TDZ errors
+  const showStatus = React.useCallback((message: string, type: StatusType = 'info', duration: number = 3000) => {
+    if (statusTimeoutRef.current) {
+      clearTimeout(statusTimeoutRef.current);
+    }
+    setStatus({ message, type, visible: true });
+    statusTimeoutRef.current = setTimeout(() => {
+      setStatus(s => ({ ...s, visible: false }));
+    }, duration);
+  }, []);
+
   React.useEffect(() => {
     try {
       const savedState = localStorage.getItem('ohmbase_sidebar_collapsed');
@@ -133,15 +144,7 @@ export default function Home() {
     };
   }, [projectState, components.length, connections.length]);
 
-  const showStatus = React.useCallback((message: string, type: StatusType = 'info', duration: number = 3000) => {
-    if (statusTimeoutRef.current) {
-      clearTimeout(statusTimeoutRef.current);
-    }
-    setStatus({ message, type, visible: true });
-    statusTimeoutRef.current = setTimeout(() => {
-      setStatus(s => ({ ...s, visible: false }));
-    }, duration);
-  }, []);
+  
   
   const addComponent = (libraryComponent: LibraryComponent, position: { x: number, y: number }) => {
     const newComponent: CanvasComponent = {
