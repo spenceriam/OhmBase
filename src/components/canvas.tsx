@@ -553,7 +553,6 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         preserveAspectRatio="xMidYMid meet"
       >
-        <rect x={viewBox.x} y={viewBox.y} width={viewBox.w} height={viewBox.h} fill="white" stroke="red" strokeWidth="2" />
         <g id="connections">
           {connections.map((wire, i) => {
             const startPos = getPinPosition(wire.startComponentId, wire.startPinId);
