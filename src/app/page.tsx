@@ -98,6 +98,14 @@ export default function Home() {
   const updateConnection = (wireId: string, props: Partial<Wire>) => {
     setConnections(prev => prev.map(c => c.id === wireId ? { ...c, ...props } : c));
   }
+
+  const addWire = (wireData: Omit<Wire, 'id'>) => {
+    const newWire: Wire = {
+      ...wireData,
+      id: `wire-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+    };
+    setConnections(prev => [...prev, newWire]);
+  }
   
   const deleteComponent = (instanceId: string) => {
     setComponents(prev => prev.filter(c => c.instanceId !== instanceId));
@@ -506,7 +514,7 @@ export default function Home() {
               </div>
             </div>
             <ComponentErrorBoundary>
-              <Canvas 
+              <Canvas
                 ref={svgRef}
                 components={components}
                 connections={connections}
@@ -516,6 +524,7 @@ export default function Home() {
                 onSelectComponent={setSelectedComponentId}
                 onDeleteComponent={deleteComponent}
                 onWireContextMenu={handleWireContextMenu}
+                onAddWire={addWire}
               />
             </ComponentErrorBoundary>
 

@@ -15,6 +15,13 @@ interface CanvasProps {
   onSelectComponent: (instanceId: string | null) => void;
   onDeleteComponent: (instanceId: string) => void;
   onWireContextMenu: (e: React.MouseEvent, wireId: string) => void;
+  onAddWire: (wire: Omit<Wire, 'id'>) => void;
+}
+
+interface PinSelectionState {
+  componentId: string;
+  pinId: string;
+  position: { x: number; y: number };
 }
 
 const GRID_SIZE = 20;
@@ -28,6 +35,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   onSelectComponent,
   onDeleteComponent,
   onWireContextMenu,
+  onAddWire,
 }, ref) => {
   const internalSvgRef = useRef<SVGSVGElement>(null);
   const svgRef = (ref as React.RefObject<SVGSVGElement>) || internalSvgRef;
@@ -36,6 +44,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isPanning, setIsPanning] = useState(false);
   const [panStart, setPanStart] = useState({ x: 0, y: 0 });
+  const [selectedPin, setSelectedPin] = useState<PinSelectionState | null>(null);
   const lastTouchDistance = useRef(0);
 
   const getSVGPoint = useCallback((clientX: number, clientY: number, gridSnap: boolean = true) => {
@@ -140,8 +149,95 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         e.currentTarget.style.cursor = 'grabbing';
     } else if (e.button === 0) {
         onSelectComponent(null);
+        setSelectedPin(null); // Clear pin selection when clicking on empty canvas
     }
   };
+
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (e.key === 'Escape' && selectedPin) {
+      setSelectedPin(null);
+    }
+  }, [selectedPin]);
+
+  useEffect(() => {
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [handleKeyDown]);
+
+  const getPinPosition = useCallback((componentId: string, pinId: string) => {
+    const component = components.find(c => c.instanceId === componentId);
+    if (!component) {
+        console.error(`[DEBUG] getPinPosition: Component with ID ${componentId} not found.`);
+        return null;
+    }
+
+    let spec;
+    const [category, id] = component.libraryComponentId.split('/');
+
+    if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
+      spec = componentLibrary[category as keyof typeof componentLibrary][id];
+    } else {
+      for (const cat of Object.keys(componentLibrary)) {
+        if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
+          spec = componentLibrary[cat as keyof typeof componentLibrary][id];
+          break;
+        }
+      }
+    }
+
+    if (!spec || !spec.pinPositions[pinId]) {
+        console.error(`[DEBUG] getPinPosition: Pin ${pinId} not found on component spec ${component.libraryComponentId}. Available pins:`, spec ? Object.keys(spec.pinPositions) : 'none');
+        return null;
+    }
+
+    const pinLocalPos = spec.pinPositions[pinId];
+
+    const position = {
+      x: component.x + pinLocalPos.x,
+      y: component.y + pinLocalPos.y,
+    };
+    return position;
+  }, [components]);
+
+  const handlePinClick = useCallback((e: React.MouseEvent<SVGCircleElement>, componentId: string, pinId: string) => {
+    e.stopPropagation();
+
+    if (selectedPin) {
+      // Second pin clicked - create wire connection
+      const pinPosition = getPinPosition(componentId, pinId);
+      if (!pinPosition) return;
+
+      // Check if trying to connect same pin or same component
+      if (selectedPin.componentId === componentId && selectedPin.pinId === pinId) {
+        setSelectedPin(null);
+        return;
+      }
+
+      // Create wire connection
+      const wire: Omit<Wire, 'id'> = {
+        startComponentId: selectedPin.componentId,
+        startPinId: selectedPin.pinId,
+        endComponentId: componentId,
+        endPinId: pinId,
+        color: '#FF0000' // Default color, can be changed later via context menu
+      };
+
+      onAddWire(wire);
+      setSelectedPin(null);
+    } else {
+      // First pin clicked - select it
+      const pinPosition = getPinPosition(componentId, pinId);
+      if (!pinPosition) return;
+
+      setSelectedPin({
+        componentId,
+        pinId,
+        position: pinPosition
+      });
+    }
+  }, [selectedPin, getPinPosition, onAddWire]);
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (isDraggingComponent) {
@@ -221,40 +317,6 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     setIsPanning(false);
   };
   
-  const getPinPosition = useCallback((componentId: string, pinId: string) => {
-    const component = components.find(c => c.instanceId === componentId);
-    if (!component) {
-        console.error(`[DEBUG] getPinPosition: Component with ID ${componentId} not found.`);
-        return null;
-    }
-
-    let spec;
-    const [category, id] = component.libraryComponentId.split('/');
-
-    if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
-      spec = componentLibrary[category as keyof typeof componentLibrary][id];
-    } else {
-      for (const cat of Object.keys(componentLibrary)) {
-        if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
-          spec = componentLibrary[cat as keyof typeof componentLibrary][id];
-          break;
-        }
-      }
-    }
-
-    if (!spec || !spec.pinPositions[pinId]) {
-        console.error(`[DEBUG] getPinPosition: Pin ${pinId} not found on component spec ${component.libraryComponentId}. Available pins:`, spec ? Object.keys(spec.pinPositions) : 'none');
-        return null;
-    }
-    
-    const pinLocalPos = spec.pinPositions[pinId];
-
-    const position = {
-      x: component.x + pinLocalPos.x,
-      y: component.y + pinLocalPos.y,
-    };
-    return position;
-  }, [components]);
 
   const calculateSmartPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}, allComponents: CanvasComponent[], wireIndex: number) => {
     const offset = wireIndex * 4;
@@ -401,16 +463,30 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                     width={component.width}
                     height={component.height}
                   />
-                    {Array.from(Object.keys(spec.pinPositions)).map(pinId => (
-                      <circle
+                    {Array.from(Object.keys(spec.pinPositions)).map(pinId => {
+                      const pinPosition = {
+                        x: component.x + spec.pinPositions[pinId].x,
+                        y: component.y + spec.pinPositions[pinId].y
+                      };
+                      const isSelected = selectedPin &&
+                        selectedPin.componentId === component.instanceId &&
+                        selectedPin.pinId === pinId;
+
+                      return (
+                        <circle
                           key={pinId}
                           className="pin-connector"
-                          cx={component.x + spec.pinPositions[pinId].x}
-                          cy={component.y + spec.pinPositions[pinId].y}
+                          cx={pinPosition.x}
+                          cy={pinPosition.y}
                           r={4 / zoom}
-                          fill="transparent"
-                      />
-                  ))}
+                          fill={isSelected ? "#FF6B6B" : "transparent"}
+                          stroke={isSelected ? "#FF0000" : "transparent"}
+                          strokeWidth={1 / zoom}
+                          style={{ cursor: 'crosshair' }}
+                          onClick={(e) => handlePinClick(e, component.instanceId, pinId)}
+                        />
+                      );
+                    })}
                     {selectedComponentId === component.instanceId && (
                     <rect
                       x={-component.width/2 - (5/zoom)}
@@ -461,6 +537,14 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         }
         .pin-connector {
           cursor: crosshair;
+          transition: all 0.2s ease;
+        }
+
+        .pin-connector:hover {
+          fill: rgba(255, 107, 107, 0.3) !important;
+          stroke: #FF6B6B !important;
+          stroke-width: 1px;
+          r: 5px;
         }
       `}</style>
     </div>
