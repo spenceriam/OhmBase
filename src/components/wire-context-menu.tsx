@@ -51,11 +51,37 @@ export const WireContextMenu: React.FC<WireContextMenuProps> = ({
 
   if (!visible) return null;
 
+  // Get canvas boundaries for positioning
+  const canvas = document.getElementById('schematic-canvas');
+  const menuWidth = 120; // Approximate menu width
+  const menuHeight = 200; // Approximate menu height
+
+  let adjustedX = x;
+  let adjustedY = y;
+
+  if (canvas) {
+    const rect = canvas.getBoundingClientRect();
+
+    // Adjust position to stay within canvas boundaries
+    if (x + menuWidth > rect.right) {
+      adjustedX = x - menuWidth;
+    }
+    if (y + menuHeight > rect.bottom) {
+      adjustedY = y - menuHeight;
+    }
+    if (adjustedX < rect.left) {
+      adjustedX = rect.left;
+    }
+    if (adjustedY < rect.top) {
+      adjustedY = rect.top;
+    }
+  }
+
   return (
     <div
       ref={menuRef}
       className="fixed bg-white border border-gray-200 rounded-md shadow-lg p-1 z-50"
-      style={{ top: y, left: x }}
+      style={{ top: adjustedY, left: adjustedX }}
     >
       {Object.entries(WIRE_COLORS).map(([name, color]) => (
         <div

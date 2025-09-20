@@ -2,7 +2,7 @@
 'use client';
 
 import React from 'react';
-import { Download, Folder, Bot } from 'lucide-react';
+import { Download, Folder, Bot, HelpCircle } from 'lucide-react';
 import { Button } from './ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from './ui/tooltip';
 
@@ -41,6 +41,19 @@ export default function Header({ openProjectModal, downloadProjectAsPNG, childre
             </TooltipTrigger>
             <TooltipContent>
               <p>Project Management</p>
+            </TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Help">
+                <HelpCircle className="size-5" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p><strong>Canvas Controls:</strong><br/>
+              • Right-click wires to change color<br/>
+              • Shift+Right-click for normal browser menu<br/>
+              • Hover over wires to see they're interactive</p>
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
