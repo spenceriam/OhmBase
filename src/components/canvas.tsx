@@ -90,24 +90,32 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     e.preventDefault();
     const svg = svgRef.current;
     if (!svg) return;
-  
+
     const scaleFactor = 1.1;
     const zoomDirection = e.deltaY > 0 ? scaleFactor : 1 / scaleFactor;
-  
+
     if (e.ctrlKey || e.metaKey) {
-      // Zooming
-      const mousePoint = getSVGPoint(e.clientX, e.clientY, false);
-      setViewBox(prev => {
-        const newW = prev.w * zoomDirection;
-        const newH = prev.h * zoomDirection;
-        const newX = mousePoint.x - (mousePoint.x - prev.x) * zoomDirection;
-        const newY = mousePoint.y - (mousePoint.y - prev.y) * zoomDirection;
-        return { w: newW, h: newH, x: newX, y: newY };
-      });
-    } else {
-      // Panning
+      // Ctrl/Cmd + mouse wheel = Pan (scroll the canvas)
       const scale = viewBox.w / svg.clientWidth;
       setViewBox(v => ({ ...v, x: v.x + e.deltaX * scale, y: v.y + e.deltaY * scale }));
+    } else {
+      // Regular mouse wheel = Zoom in/out
+      const mousePoint = getSVGPoint(e.clientX, e.clientY, false);
+      setViewBox(prev => {
+        // Calculate new zoom level
+        const newW = prev.w * zoomDirection;
+        const newH = prev.h * zoomDirection;
+
+        // Add zoom constraints (min zoom: 0.1, max zoom: 5.0)
+        const constrainedW = Math.max(160, Math.min(newW, 8000)); // Min width 160, max width 8000
+        const constrainedH = Math.max(90, Math.min(newH, 4500)); // Maintain aspect ratio
+
+        // Calculate new viewBox position to zoom around mouse cursor
+        const newX = mousePoint.x - (mousePoint.x - prev.x) * (constrainedW / prev.w);
+        const newY = mousePoint.y - (mousePoint.y - prev.y) * (constrainedH / prev.h);
+
+        return { w: constrainedW, h: constrainedH, x: newX, y: newY };
+      });
     }
   };
   
