@@ -109,6 +109,30 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     setDragOffset({ x: startPos.x - component.x, y: startPos.y - component.y });
   };
 
+  const handleContextMenuOnCanvas = (e: React.MouseEvent<SVGSVGElement>) => {
+    // Check if Shift+Right-click (bypass for normal browser context menu)
+    if (e.shiftKey) {
+      return; // Allow normal browser context menu
+    }
+
+    e.preventDefault();
+
+    // Get canvas boundaries
+    const canvas = e.currentTarget;
+    const rect = canvas.getBoundingClientRect();
+
+    // Check if click is within canvas boundaries
+    if (e.clientX >= rect.left && e.clientX <= rect.right &&
+        e.clientY >= rect.top && e.clientY <= rect.bottom) {
+      // Find the wire at this position
+      const wireElement = document.elementFromPoint(e.clientX, e.clientY);
+      if (wireElement && wireElement.classList.contains('wire')) {
+        const wireId = wireElement.id;
+        onWireContextMenu(e, wireId);
+      }
+    }
+  };
+
   const handleMouseDownOnCanvas = (e: React.MouseEvent<SVGSVGElement>) => {
     if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
         setIsPanning(true);
@@ -293,6 +317,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onContextMenu={handleContextMenuOnCanvas}
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         preserveAspectRatio="xMidYMid meet"
       >
@@ -316,16 +341,16 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 key={wire.id}
                 d={path}
                 stroke={wire.color}
-                strokeWidth="2"
+                strokeWidth="3"
                 fill="none"
                 strokeLinejoin="round"
                 strokeLinecap="round"
                 className="animate-draw wire"
-                onContextMenu={(e) => onWireContextMenu(e, wire.id)}
-                style={{ 
-                    animationDelay: `${i * 0.05}s`, 
-                    strokeDasharray: 500, 
-                    strokeDashoffset: 500 
+                id={wire.id}
+                style={{
+                    animationDelay: `${i * 0.05}s`,
+                    strokeDasharray: 500,
+                    strokeDashoffset: 500
                 }}
               />
             );
@@ -436,6 +461,11 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         .wire {
           pointer-events: auto;
           cursor: pointer;
+        }
+
+        .wire:hover {
+          stroke-width: 4px;
+          filter: brightness(1.2);
         }
         .component {
           cursor: move;
