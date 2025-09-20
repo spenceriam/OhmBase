@@ -68,7 +68,7 @@ export const BATTERY_9V_ALKALINE: ComponentSpec = {
   ],
   
   pinGuidance: {
-    required: ['power'],
+    required: ['power', 'ground'],
     notes: [
       'Connect positive terminal to Arduino VIN pin',
       'Connect negative terminal to Arduino GND',
