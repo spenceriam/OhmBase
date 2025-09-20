@@ -154,7 +154,7 @@ export const componentLibrary: ComponentLibrary = {
         main: ['anode', 'cathode']
       },
       pinPositions: {
-        'anode': { x: -5, y: 22 },
+        'anode': { x: -5, y: 20 },
         'cathode': { x: 5, y: 20 }
       },
       colors: ['#DC3545', '#28A745', '#0066CC', '#FFC107', '#FFFFFF', '#FD7E14', '#6F42C1', '#17A2B8'],
@@ -180,13 +180,11 @@ export const componentLibrary: ComponentLibrary = {
             '<ellipse cx="-3" cy="-5" rx="4" ry="3" fill="rgba(255,255,255,0.3)" opacity="0.6"/>' +
 
             // LED legs/pins extending from bottom
-            // Anode (positive) lead - longer for real-world accuracy
-            '<line x1="-5" y1="15" x2="-5" y2="22" stroke="#666" stroke-width="2"/>' +
-            // Cathode (negative) lead - shorter for real-world accuracy  
+            '<line x1="-5" y1="15" x2="-5" y2="20" stroke="#666" stroke-width="2"/>' +
             '<line x1="5" y1="15" x2="5" y2="20" stroke="#666" stroke-width="2"/>' +
 
             // Pin connection points
-            '<circle cx="-5" cy="22" r="2" fill="#FFD700" data-pin="anode"/>' +
+            '<circle cx="-5" cy="20" r="2" fill="#FFD700" data-pin="anode"/>' +
             '<circle cx="5" cy="20" r="2" fill="#FFD700" data-pin="cathode"/>' +
 
             // Component label
@@ -204,10 +202,10 @@ export const componentLibrary: ComponentLibrary = {
         main: ['positive', 'negative']
       },
       pinPositions: {
-        'positive': { x: -47, y: -50 },
-        'negative': { x: 47, y: -50 }
+        'positive': { x: -15, y: -65 },
+        'negative': { x: 15, y: -65 }
       },
-      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="12" height="10" fill="#4A5568" rx="2"/><line x1="6" y1="13" x2="4" y2="13" stroke="#808080" stroke-width="1.5" stroke-linecap="round"/><line x1="18" y1="13" x2="20" y2="13" stroke="#808080" stroke-width="1.5" stroke-linecap="round"/><circle cx="4" cy="13" r="1" fill="#FFD700"/><circle cx="20" cy="13" r="1" fill="#FFD700"/><text x="12" y="18" text-anchor="middle" font-size="6" fill="#FFF">9V</text></svg>`,
+      paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="6" y="8" width="12" height="10" fill="#4A5568" rx="2"/><line x1="9" y1="8" x2="9" y2="6" stroke="#808080" stroke-width="1.5" stroke-linecap="round"/><line x1="15" y1="8" x2="15" y2="6" stroke="#808080" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="6" r="1" fill="#FFD700"/><circle cx="15" cy="6" r="1" fill="#FFD700"/><text x="12" y="18" text-anchor="middle" font-size="6" fill="#FFF">9V</text></svg>`,
       svg: (props: any = {}) => {
         const x = props.x || 0;
         const y = props.y || 0;
@@ -216,17 +214,17 @@ export const componentLibrary: ComponentLibrary = {
           // Battery body
           '<rect x="-30" y="-50" width="60" height="100" fill="#4A4A4A" stroke="#2A2A2A" stroke-width="2" rx="6"/>' +
 
-          // Positive terminal lead (extending from left side)
-          '<line x1="-30" y1="-50" x2="-50" y2="-50" stroke="#808080" stroke-width="3" stroke-linecap="round"/>' +
-          '<rect x="-50" y="-53" width="6" height="6" fill="#B87333" stroke="#000"/>' +
-          '<circle cx="-47" cy="-50" r="1.5" fill="#FFD700" data-pin="positive"/>' +
-          '<text x="-47" y="-58" text-anchor="middle" font-size="8" fill="#FF0000" font-weight="bold">+</text>' +
+          // Positive terminal lead (extending upward from top-left)
+          '<line x1="-15" y1="-50" x2="-15" y2="-65" stroke="#808080" stroke-width="3" stroke-linecap="round"/>' +
+          '<rect x="-18" y="-68" width="6" height="6" fill="#B87333" stroke="#000"/>' +
+          '<circle cx="-15" cy="-65" r="1.5" fill="#FFD700" data-pin="positive"/>' +
+          '<text x="-15" y="-72" text-anchor="middle" font-size="8" fill="#FF0000" font-weight="bold">+</text>' +
 
-          // Negative terminal lead (extending from right side)
-          '<line x1="30" y1="-50" x2="50" y2="-50" stroke="#808080" stroke-width="3" stroke-linecap="round"/>' +
-          '<rect x="44" y="-53" width="8" height="6" fill="#808080" stroke="#000"/>' +
-          '<circle cx="47" cy="-50" r="1.5" fill="#FFD700" data-pin="negative"/>' +
-          '<text x="47" y="-58" text-anchor="middle" font-size="8" fill="#000" font-weight="bold">−</text>' +
+          // Negative terminal lead (extending upward from top-right)
+          '<line x1="15" y1="-50" x2="15" y2="-65" stroke="#808080" stroke-width="3" stroke-linecap="round"/>' +
+          '<rect x="12" y="-68" width="6" height="6" fill="#808080" stroke="#000"/>' +
+          '<circle cx="15" cy="-65" r="1.5" fill="#FFD700" data-pin="negative"/>' +
+          '<text x="15" y="-72" text-anchor="middle" font-size="8" fill="#000" font-weight="bold">−</text>' +
 
           // Battery label
           '<rect x="-20" y="-15" width="40" height="25" fill="#000" rx="2"/>' +
