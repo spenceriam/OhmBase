@@ -12,6 +12,7 @@ import { componentLibrary } from '@/lib/component-library';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import './mobile.css';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { WireContextMenu, type WireColorMenuState } from '@/components/wire-context-menu';
 import ComponentContextMenu, { type ComponentColorMenuState } from '@/components/component-context-menu';
 import ComponentErrorBoundary from '@/components/error-boundary';
@@ -35,6 +36,7 @@ export default function Home() {
   const svgRef = React.useRef<SVGSVGElement>(null);
   const statusTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
+  const [showResetConfirmation, setShowResetConfirmation] = React.useState(false);
 
   React.useEffect(() => {
     try {
@@ -45,7 +47,22 @@ export default function Home() {
     } catch (error) {
       console.error("Could not load sidebar state from local storage", error);
     }
-  }, []);
+
+    // Auto-restore project state on page load
+    try {
+      const savedProject = localStorage.getItem('ohmbase_project_state');
+      if (savedProject) {
+        const projectData = JSON.parse(savedProject);
+        if (projectData && Array.isArray(projectData.components) && Array.isArray(projectData.connections)) {
+          setComponents(projectData.components);
+          setConnections(projectData.connections);
+          showStatus('Project restored from browser memory', 'info', 3000);
+        }
+      }
+    } catch (error) {
+      console.error("Could not restore project state from local storage", error);
+    }
+  }, [showStatus]);
 
   React.useEffect(() => {
     try {
@@ -89,6 +106,32 @@ export default function Home() {
     components,
     connections,
   }), [components, connections]);
+
+  // Auto-save project state to localStorage (debounced)
+  const autoSaveTimeoutRef = React.useRef<NodeJS.Timeout>();
+  React.useEffect(() => {
+    // Clear existing timeout
+    if (autoSaveTimeoutRef.current) {
+      clearTimeout(autoSaveTimeoutRef.current);
+    }
+
+    // Only auto-save if we have components or connections
+    if (components.length > 0 || connections.length > 0) {
+      autoSaveTimeoutRef.current = setTimeout(() => {
+        try {
+          localStorage.setItem('ohmbase_project_state', JSON.stringify(projectState));
+        } catch (error) {
+          console.error("Could not auto-save project state to local storage", error);
+        }
+      }, 1000); // 1 second debounce
+    }
+
+    return () => {
+      if (autoSaveTimeoutRef.current) {
+        clearTimeout(autoSaveTimeoutRef.current);
+      }
+    };
+  }, [projectState, components.length, connections.length]);
 
   const showStatus = React.useCallback((message: string, type: StatusType = 'info', duration: number = 3000) => {
     if (statusTimeoutRef.current) {
@@ -151,6 +194,35 @@ export default function Home() {
     setConnections(prev => prev.filter(c => c.id !== wireId));
     showStatus('Wire disconnected', 'info', 2000);
   };
+
+  const clearCanvas = React.useCallback(() => {
+    // Clear all canvas state
+    setComponents([]);
+    setConnections([]);
+    setSelectedComponentId(null);
+    setComponentColorMenu({ visible: false, x: 0, y: 0, componentId: null });
+    setWireColorMenu({ visible: false, x: 0, y: 0, wireId: null });
+    
+    // Clear localStorage project state
+    try {
+      localStorage.removeItem('ohmbase_project_state');
+    } catch (error) {
+      console.error("Could not clear project state from local storage", error);
+    }
+    
+    showStatus('Canvas cleared', 'success', 3000);
+    setShowResetConfirmation(false);
+  }, [showStatus]);
+
+  const handleResetClick = React.useCallback(() => {
+    // Show confirmation dialog if there are components or connections
+    if (components.length > 0 || connections.length > 0) {
+      setShowResetConfirmation(true);
+    } else {
+      // Nothing to clear, just show message
+      showStatus('Canvas is already empty', 'info', 2000);
+    }
+  }, [components.length, connections.length, showStatus]);
 
   const handleAiPrompt = async (prompt: string) => {
     showStatus('Thinking...', 'working', 5000);
@@ -551,6 +623,7 @@ export default function Home() {
         <Header 
           openProjectModal={() => setIsProjectModalOpen(true)}
           downloadProjectAsPNG={downloadProjectAsPNG}
+          onResetCanvas={handleResetClick}
         />
         
         <div className="flex-1 flex overflow-hidden">
@@ -667,6 +740,28 @@ export default function Home() {
             </div>
           </div>
         )}
+
+        {/* Reset Confirmation Dialog */}
+        <AlertDialog open={showResetConfirmation} onOpenChange={setShowResetConfirmation}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Clear Canvas</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will permanently delete all components and wires from the canvas. 
+                This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction 
+                onClick={clearCanvas}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                Clear Canvas
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </>
   );
