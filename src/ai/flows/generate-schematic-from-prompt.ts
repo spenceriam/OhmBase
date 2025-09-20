@@ -73,7 +73,9 @@ IMPORTANT COMPONENT TYPES (use exactly these type names):
 - potentiometer: Potentiometer
 
 PIN NAMES BY COMPONENT (CRITICAL: USE EXACTLY):
-- arduino_uno: D0-D13, A0-A5, 5V, 3.3V, GND, VIN
+- arduino_uno: D0-D13, A0-A5, 5V, 3.3V, GND, GND_1, GND_2, VIN
+  * GND: Digital side ground pin (right side)
+  * GND_1, GND_2: Power/analog side ground pins (left side) - use for better layout
 - led: "anode", "cathode"
 - resistor: "pin1", "pin2"
 - battery_9v: "positive", "negative"
@@ -138,7 +140,7 @@ EXAMPLE OUTPUT for "Arduino with LED on pin 13 and button on pin 2":
     { "id": "w6", "from": {"componentId": "U1", "pin": "5V"}, "to": {"componentId": "BTN1", "pin": "1"}, "color": "#DC3545"},
     { "id": "w7", "from": {"componentId": "BTN1", "pin": "2"}, "to": {"componentId": "U1", "pin": "D2"}, "color": "#0066CC"},
     { "id": "w8", "from": {"componentId": "BTN1", "pin": "2"}, "to": {"componentId": "R2", "pin": "pin1"}, "color": "#0066CC"},
-    { "id": "w9", "from": {"componentId": "R2", "pin": "pin2"}, "to": {"componentId": "U1", "pin": "GND"}, "color": "#000000"}
+    { "id": "w9", "from": {"componentId": "R2", "pin": "pin2"}, "to": {"componentId": "U1", "pin": "GND_1"}, "color": "#000000"}
   ]
 }
 
