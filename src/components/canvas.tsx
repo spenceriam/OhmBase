@@ -199,24 +199,32 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   
   const getPinPosition = useCallback((componentId: string, pinId: string) => {
     const component = components.find(c => c.instanceId === componentId);
+    console.log(`[DEBUG] getPinPosition: Looking for component ${componentId}, found:`, !!component);
+
     if (!component) {
-        console.error(`[DEBUG] getPinPosition: Component with ID ${componentId} not found.`);
+        console.error(`[DEBUG] getPinPosition: Component with ID ${componentId} not found. Available components:`, components.map(c => c.instanceId));
         return null;
     }
-    
+
     let spec;
     const [category, id] = component.libraryComponentId.split('/');
+    console.log(`[DEBUG] getPinPosition: Component ${componentId} has libraryComponentId: ${component.libraryComponentId}, category: ${category}, id: ${id}`);
+
     if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
       spec = componentLibrary[category as keyof typeof componentLibrary][id];
+      console.log(`[DEBUG] getPinPosition: Found spec directly in category ${category}`);
     } else {
+      console.log(`[DEBUG] getPinPosition: Direct lookup failed, trying fallback`);
       for (const cat of Object.keys(componentLibrary)) {
-        if (componentLibrary[cat as keyof typeof componentLibrary][component.libraryComponentId]) {
-          spec = componentLibrary[cat as keyof typeof componentLibrary][component.libraryComponentId];
+        if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
+          spec = componentLibrary[cat as keyof typeof componentLibrary][id];
+          console.log(`[DEBUG] getPinPosition: Found spec in fallback category ${cat}`);
           break;
         }
       }
     }
-    
+
+    console.log(`[DEBUG] getPinPosition: Spec found:`, !!spec, 'Available pins:', spec ? Object.keys(spec.pinPositions) : 'none');
     if (!spec || !spec.pinPositions[pinId]) {
         console.error(`[DEBUG] getPinPosition: Pin ${pinId} not found on component spec ${component.libraryComponentId}. Available pins:`, spec ? Object.keys(spec.pinPositions) : 'none');
         return null;
@@ -293,8 +301,13 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
           {connections.map((wire, i) => {
             const startPos = getPinPosition(wire.startComponentId, wire.startPinId);
             const endPos = getPinPosition(wire.endComponentId, wire.endPinId);
-            
-            if (!startPos || !endPos) return null;
+
+            console.log(`[DEBUG] Wire ${wire.id}: startPos=${JSON.stringify(startPos)}, endPos=${JSON.stringify(endPos)}`);
+
+            if (!startPos || !endPos) {
+              console.error(`[DEBUG] Wire ${wire.id} missing position: startPos=${!!startPos}, endPos=${!!endPos}`);
+              return null;
+            }
 
             const path = calculateSmartPath(startPos, endPos, components, i);
 
