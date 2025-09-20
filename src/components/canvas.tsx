@@ -545,6 +545,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         onWheel={handleWheel}
         onMouseDown={handleMouseDownOnCanvas}
         onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
