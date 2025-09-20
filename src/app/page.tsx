@@ -13,6 +13,7 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import './mobile.css';
 import { WireContextMenu, type WireColorMenuState } from '@/components/wire-context-menu';
+import ComponentContextMenu, { type ComponentColorMenuState } from '@/components/component-context-menu';
 import ComponentErrorBoundary from '@/components/error-boundary';
 
 type StatusType = 'success' | 'export' | 'import' | 'info' | 'working' | 'error';
@@ -30,6 +31,7 @@ export default function Home() {
   const [isProjectModalOpen, setIsProjectModalOpen] = React.useState(false);
   const [status, setStatus] = React.useState<StatusState>({ message: '', type: 'info', visible: false });
   const [wireColorMenu, setWireColorMenu] = React.useState<WireColorMenuState>({ visible: false, x: 0, y: 0, wireId: null });
+  const [componentColorMenu, setComponentColorMenu] = React.useState<ComponentColorMenuState>({ visible: false, x: 0, y: 0, componentId: null });
   const svgRef = React.useRef<SVGSVGElement>(null);
   const statusTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState(false);
@@ -425,6 +427,30 @@ export default function Home() {
     setWireColorMenu({ visible: false, x: 0, y: 0, wireId: null });
   };
 
+  const handleComponentContextMenu = (e: React.MouseEvent, componentId: string) => {
+    e.preventDefault();
+    const component = components.find(c => c.instanceId === componentId);
+    if (!component) return;
+
+    const [category, id] = component.libraryComponentId.split('/');
+    const spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
+    const availableColors = spec?.colors || [];
+
+    setComponentColorMenu({
+      visible: true,
+      x: e.clientX,
+      y: e.clientY,
+      componentId,
+      availableColors
+    });
+  };
+
+  const handleComponentColorChange = (componentId: string, color: string) => {
+    setComponents(prev => prev.map(c =>
+      c.instanceId === componentId ? { ...c, color } : c
+    ));
+  };
+
   const promptMode = components.length > 0 ? 'modify' : 'create';
 
   const statusIcons: Record<StatusType, string> = {
@@ -525,6 +551,7 @@ export default function Home() {
                 onDeleteComponent={deleteComponent}
                 onWireContextMenu={handleWireContextMenu}
                 onAddWire={addWire}
+                onComponentContextMenu={handleComponentContextMenu}
               />
             </ComponentErrorBoundary>
 
@@ -541,6 +568,13 @@ export default function Home() {
           {...wireColorMenu}
           onSelectColor={handleWireColorChange}
           onClose={() => setWireColorMenu({ ...wireColorMenu, visible: false })}
+        />
+
+        <ComponentContextMenu
+          menuState={componentColorMenu}
+          onSelectColor={handleComponentColorChange}
+          onDeleteComponent={deleteComponent}
+          onClose={() => setComponentColorMenu({ ...componentColorMenu, visible: false })}
         />
 
         {isProjectModalOpen && (

@@ -16,6 +16,7 @@ interface CanvasProps {
   onDeleteComponent: (instanceId: string) => void;
   onWireContextMenu: (e: React.MouseEvent, wireId: string) => void;
   onAddWire: (wire: Omit<Wire, 'id'>) => void;
+  onComponentContextMenu?: (e: React.MouseEvent, componentId: string) => void;
 }
 
 interface PinSelectionState {
@@ -36,6 +37,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   onDeleteComponent,
   onWireContextMenu,
   onAddWire,
+  onComponentContextMenu,
 }, ref) => {
   const internalSvgRef = useRef<SVGSVGElement>(null);
   const svgRef = (ref as React.RefObject<SVGSVGElement>) || internalSvgRef;
@@ -116,6 +118,12 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     setIsDraggingComponent(component.instanceId);
     const startPos = getSVGPoint(e.clientX, e.clientY);
     setDragOffset({ x: startPos.x - component.x, y: startPos.y - component.y });
+  };
+
+  const handleContextMenuOnComponent = (e: React.MouseEvent<SVGGElement>, component: CanvasComponent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onComponentContextMenu?.(e, component.instanceId);
   };
 
   const handleContextMenuOnCanvas = (e: React.MouseEvent<SVGSVGElement>) => {
@@ -568,6 +576,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 <g
                   key={component.instanceId}
                   onMouseDown={(e) => handleMouseDownOnComponent(e, component)}
+                  onContextMenu={(e) => handleContextMenuOnComponent(e, component)}
                   className="component"
                   style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
                 >

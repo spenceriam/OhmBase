@@ -154,10 +154,10 @@ export const componentLibrary: ComponentLibrary = {
         main: ['anode', 'cathode']
       },
       pinPositions: {
-        'anode': { x: 0, y: -12 },
-        'cathode': { x: 0, y: 12 }
+        'anode': { x: -5, y: 20 },
+        'cathode': { x: 5, y: 20 }
       },
-      colors: ['#DC3545', '#28A745', '#0066CC', '#FD7E14', '#FFFFFF'],
+      colors: ['#DC3545', '#28A745', '#0066CC', '#FFC107', '#FFFFFF', '#FD7E14', '#6F42C1', '#17A2B8'],
       defaultColor: '#DC3545',
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#FF0000" opacity="0.8"/><circle cx="12" cy="12" r="4" fill="#FF0000"/></svg>`,
       svg: (props: any = {}) => {
@@ -165,11 +165,30 @@ export const componentLibrary: ComponentLibrary = {
         const x = props.x || 0;
         const y = props.y || 0;
         const id = props.id || 'led';
+
+        // Create a more realistic LED design
         return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
-            '<circle cx="0" cy="0" r="12" fill="' + color + '" opacity="0.8"/>' +
-            '<circle cx="0" cy="-12" r="3" fill="#FFD700" data-pin="anode"/>' +
-            '<circle cx="0" cy="12" r="3" fill="#FFD700" data-pin="cathode"/>' +
-            '<text x="20" y="0" font-size="10">LED</text>' +
+            // LED base/housing (cylindrical shape)
+            '<rect x="-8" y="-5" width="16" height="20" fill="#2A2A2A" stroke="#1A1A1A" stroke-width="1" rx="8"/>' +
+
+            // LED lens/reflector (dome shape)
+            '<ellipse cx="0" cy="0" rx="10" ry="8" fill="' + color + '" opacity="0.9"/>' +
+            '<ellipse cx="0" cy="-2" rx="8" ry="6" fill="' + color + '" opacity="0.7"/>' +
+            '<ellipse cx="0" cy="-3" rx="6" ry="4" fill="' + color + '" opacity="0.5"/>' +
+
+            // LED highlight (specular reflection)
+            '<ellipse cx="-3" cy="-5" rx="4" ry="3" fill="rgba(255,255,255,0.3)" opacity="0.6"/>' +
+
+            // LED legs/pins extending from bottom
+            '<line x1="-5" y1="15" x2="-5" y2="20" stroke="#666" stroke-width="2"/>' +
+            '<line x1="5" y1="15" x2="5" y2="20" stroke="#666" stroke-width="2"/>' +
+
+            // Pin connection points
+            '<circle cx="-5" cy="20" r="2" fill="#FFD700" data-pin="anode"/>' +
+            '<circle cx="5" cy="20" r="2" fill="#FFD700" data-pin="cathode"/>' +
+
+            // Component label
+            '<text x="0" y="35" text-anchor="middle" font-size="8" fill="#666">LED</text>' +
         '</g>';
       }
     },
