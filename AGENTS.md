@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-OhmBase (formerly "Firebase Studio" and "Arduinomatic") is an Arduino schematic design application built with Next.js, featuring AI-powered schematic generation using Google's Gemini AI. The app allows users to:
+OhmBase (formerly "Arduinomatic") is an Arduino schematic design application built with Next.js, featuring AI-powered schematic generation using Google's Gemini AI. The app allows users to:
 
 - Generate Arduino schematics from natural language descriptions using AI
 - Drag and drop components from a categorized component library
