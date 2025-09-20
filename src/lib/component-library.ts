@@ -154,8 +154,8 @@ export const componentLibrary: ComponentLibrary = {
         main: ['anode', 'cathode']
       },
       pinPositions: {
-        'anode': { x: -5, y: 32 },
-        'cathode': { x: 5, y: 30 }
+        'anode': { x: -5, y: 35 },
+        'cathode': { x: 5, y: 32 }
       },
       colors: ['#DC3545', '#28A745', '#0066CC', '#FFC107', '#FFFFFF', '#FD7E14', '#6F42C1', '#17A2B8'],
       defaultColor: '#DC3545',
@@ -179,18 +179,18 @@ export const componentLibrary: ComponentLibrary = {
             // LED highlight (specular reflection)
             '<ellipse cx="-4" cy="-8" rx="5" ry="4" fill="rgba(255,255,255,0.3)" opacity="0.6"/>' +
 
-            // LED legs/pins extending from bottom - much longer leads
-            // Anode (positive) lead - longer for real-world accuracy (17 units long)
-            '<line x1="-5" y1="18" x2="-5" y2="32" stroke="#666" stroke-width="2"/>' +
-            // Cathode (negative) lead - shorter for real-world accuracy (15 units long)  
-            '<line x1="5" y1="18" x2="5" y2="30" stroke="#666" stroke-width="2"/>' +
+            // LED legs/pins extending from bottom - much longer leads (builds on existing improvements)
+            // Anode (positive) lead - even longer for better connection visibility (20 units long)
+            '<line x1="-5" y1="18" x2="-5" y2="35" stroke="#666" stroke-width="2"/>' +
+            // Cathode (negative) lead - longer than current for better visibility (17 units long)  
+            '<line x1="5" y1="18" x2="5" y2="32" stroke="#666" stroke-width="2"/>' +
 
             // Pin connection points
-            '<circle cx="-5" cy="32" r="2" fill="#FFD700" data-pin="anode"/>' +
-            '<circle cx="5" cy="30" r="2" fill="#FFD700" data-pin="cathode"/>' +
+            '<circle cx="-5" cy="35" r="2" fill="#FFD700" data-pin="anode"/>' +
+            '<circle cx="5" cy="32" r="2" fill="#FFD700" data-pin="cathode"/>' +
 
             // Component label - moved down to accommodate longer leads
-            '<text x="0" y="42" text-anchor="middle" font-size="8" fill="#666">LED</text>' +
+            '<text x="0" y="45" text-anchor="middle" font-size="8" fill="#666">LED</text>' +
         '</g>';
       }
     },
