@@ -98,6 +98,11 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     return transformed;
   }, [svgRef]);
 
+  // Compute current zoom factor relative to the base canvas size
+  const getCurrentZoom = useCallback(() => {
+    return viewBox.w / 1600;
+  }, [viewBox.w]);
+
   const handleDrop = (e: React.DragEvent<SVGSVGElement>) => {
     e.preventDefault();
     const componentData = e.dataTransfer.getData('application/json');
@@ -213,7 +218,8 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   };
 
   const detectWireEndpointClick = (clickPos: {x: number, y: number}, wires: Wire[]) => {
-    const ENDPOINT_CLICK_RADIUS = 12; // Pixels within endpoint to detect click
+    // Scale detection radius by zoom so endpoints remain easy to pick at all zoom levels
+    const ENDPOINT_CLICK_RADIUS = Math.max(10, 12 / getCurrentZoom());
     
     for (const wire of wires) {
       const startPos = getPinPosition(wire.startComponentId, wire.startPinId);
@@ -559,7 +565,8 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   };
 
   const findPinAtPosition = (position: { x: number; y: number }, allComponents: CanvasComponent[]) => {
-    const PIN_DROP_RADIUS = 15; // Pixels within pin to accept drop
+    // Scale the drop radius with zoom so pins remain usable
+    const PIN_DROP_RADIUS = Math.max(10, 15 / getCurrentZoom());
     
     for (const component of allComponents) {
       const spec = getComponentSpec(component);
@@ -582,20 +589,6 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     return null;
   };
 
-  const getComponentSpec = (component: CanvasComponent) => {
-    const [category, id] = component.libraryComponentId.split('/');
-    if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
-      return componentLibrary[category as keyof typeof componentLibrary][id];
-    }
-    
-    // Fallback search
-    for (const cat of Object.keys(componentLibrary)) {
-      if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
-        return componentLibrary[cat as keyof typeof componentLibrary][id];
-      }
-    }
-    return null;
-  };
   
   const handleTouchStart = (e: React.TouchEvent<SVGSVGElement>) => {
     if (e.touches.length === 2) {
@@ -654,143 +647,94 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   };
   
 
-  // Wire segment tracking for collision detection
+  // Wire segment tracking for collision detection and reservation
   const usedWireSegments = useRef<Array<{x1: number, y1: number, x2: number, y2: number}>>([]);
 
-  const calculateSmartPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}, allComponents: CanvasComponent[], wireIndex: number) => {
-    // Reset wire segments tracking on first wire of each render
-    if (wireIndex === 0) {
-      usedWireSegments.current = [];
+  // Utility: round to grid
+  const snapGrid = (v: number) => Math.round(v / GRID_SIZE) * GRID_SIZE;
+
+  // Determine pin exit orientation by proximity to component edges
+  const getPinOrientation = (spec: any, pinId: string): 'left' | 'right' | 'top' | 'bottom' => {
+    const pos = spec?.pinPositions?.[pinId];
+    if (!pos || typeof spec?.width !== 'number' || typeof spec?.height !== 'number') {
+      return 'right';
     }
-
-    // Try multiple routing strategies and pick the best one
-    const strategies = [
-      () => tryDirectRoute(startPos, endPos),
-      () => tryLShapedRoute(startPos, endPos, 'horizontal-first'),
-      () => tryLShapedRoute(startPos, endPos, 'vertical-first'),  
-      () => tryDetourRoute(startPos, endPos, allComponents, 'above'),
-      () => tryDetourRoute(startPos, endPos, allComponents, 'below'),
-      () => tryDetourRoute(startPos, endPos, allComponents, 'left'),
-      () => tryDetourRoute(startPos, endPos, allComponents, 'right')
-    ];
-
-    for (const strategy of strategies) {
-      const result = strategy();
-      if (result && !hasWireCollision(result.segments)) {
-        // Store the segments for future collision detection
-        usedWireSegments.current.push(...result.segments);
-        return result.path;
-      }
-    }
-
-    // Fallback: use original algorithm with better spacing
-    const smartOffset = calculateDynamicOffset(startPos, endPos, wireIndex);
-    const fallbackPath = createFallbackPath(startPos, endPos, smartOffset);
-    usedWireSegments.current.push(...pathToSegments(fallbackPath));
-    return fallbackPath;
+    const halfW = spec.width / 2;
+    const halfH = spec.height / 2;
+    const distLeft = Math.abs(pos.x + halfW);
+    const distRight = Math.abs(halfW - pos.x);
+    const distTop = Math.abs(pos.y + halfH);
+    const distBottom = Math.abs(halfH - pos.y);
+    const min = Math.min(distLeft, distRight, distTop, distBottom);
+    if (min === distLeft) return 'left';
+    if (min === distRight) return 'right';
+    if (min === distTop) return 'top';
+    return 'bottom';
   };
 
-  const tryDirectRoute = (start: {x:number, y:number}, end: {x:number, y:number}) => {
-    // Direct line - only for very close points
-    if (Math.abs(start.x - end.x) < 10 && Math.abs(start.y - end.y) < 10) {
-      const path = `M ${start.x} ${start.y} L ${end.x} ${end.y}`;
-      return {
-        path,
-        segments: [{x1: start.x, y1: start.y, x2: end.x, y2: end.y}]
-      };
-    }
-    return null;
-  };
-
-  const tryLShapedRoute = (start: {x:number, y:number}, end: {x:number, y:number}, direction: 'horizontal-first' | 'vertical-first') => {
-    let path: string;
-    let segments: Array<{x1: number, y1: number, x2: number, y2: number}>;
-
-    if (direction === 'horizontal-first') {
-      // Go horizontal first, then vertical
-      path = `M ${start.x} ${start.y} L ${end.x} ${start.y} L ${end.x} ${end.y}`;
-      segments = [
-        {x1: start.x, y1: start.y, x2: end.x, y2: start.y},
-        {x1: end.x, y1: start.y, x2: end.x, y2: end.y}
-      ];
-    } else {
-      // Go vertical first, then horizontal  
-      path = `M ${start.x} ${start.y} L ${start.x} ${end.y} L ${end.x} ${end.y}`;
-      segments = [
-        {x1: start.x, y1: start.y, x2: start.x, y2: end.y},
-        {x1: start.x, y1: end.y, x2: end.x, y2: end.y}
-      ];
-    }
-
-    return { path, segments };
-  };
-
-  const tryDetourRoute = (start: {x:number, y:number}, end: {x:number, y:number}, allComponents: CanvasComponent[], direction: 'above' | 'below' | 'left' | 'right') => {
-    const DETOUR_DISTANCE = 40;
-    const COMPONENT_BUFFER = 60;
-    
-    let detourPoint: {x: number, y: number};
-    
-    switch (direction) {
-      case 'above':
-        detourPoint = {x: start.x + (end.x - start.x) * 0.5, y: Math.min(start.y, end.y) - DETOUR_DISTANCE};
-        break;
-      case 'below':
-        detourPoint = {x: start.x + (end.x - start.x) * 0.5, y: Math.max(start.y, end.y) + DETOUR_DISTANCE};
-        break;
+  // Compute an escape point offset straight out of the component
+  const getEscapePoint = (point: {x:number, y:number}, orientation: 'left'|'right'|'top'|'bottom', distance = GRID_SIZE * 2) => {
+    switch (orientation) {
       case 'left':
-        detourPoint = {x: Math.min(start.x, end.x) - DETOUR_DISTANCE, y: start.y + (end.y - start.y) * 0.5};
-        break;
+        return { x: point.x - distance, y: point.y };
       case 'right':
-        detourPoint = {x: Math.max(start.x, end.x) + DETOUR_DISTANCE, y: start.y + (end.y - start.y) * 0.5};
-        break;
+        return { x: point.x + distance, y: point.y };
+      case 'top':
+        return { x: point.x, y: point.y - distance };
+      case 'bottom':
+      default:
+        return { x: point.x, y: point.y + distance };
     }
+  };
 
-    // Check if detour route conflicts with components
-    const hasComponentConflict = allComponents.some(comp => {
-      const distToDetour = Math.sqrt(Math.pow(comp.x - detourPoint.x, 2) + Math.pow(comp.y - detourPoint.y, 2));
-      return distToDetour < COMPONENT_BUFFER;
-    });
+  // Check if two axis-aligned line segments intersect or are within spacing
+  const axisAlignedIntersect = (a: {x1:number,y1:number,x2:number,y2:number}, b: {x1:number,y1:number,x2:number,y2:number}) => {
+    const isAVert = a.x1 === a.x2;
+    const isAHoriz = a.y1 === a.y2;
+    const isBVert = b.x1 === b.x2;
+    const isBHoriz = b.y1 === b.y2;
+    if (!(isAVert || isAHoriz) || !(isBVert || isBHoriz)) return false;
 
-    if (hasComponentConflict) return null;
+    const overlap = (min1: number, max1: number, min2: number, max2: number) => Math.max(min1, min2) <= Math.min(max1, max2);
 
-    const path = `M ${start.x} ${start.y} L ${detourPoint.x} ${detourPoint.y} L ${end.x} ${end.y}`;
-    const segments = [
-      {x1: start.x, y1: start.y, x2: detourPoint.x, y2: detourPoint.y},
-      {x1: detourPoint.x, y1: detourPoint.y, x2: end.x, y2: end.y}
-    ];
-
-    return { path, segments };
+    if (isAHoriz && isBHoriz) {
+      if (a.y1 !== b.y1) return false;
+      const aMinX = Math.min(a.x1, a.x2), aMaxX = Math.max(a.x1, a.x2);
+      const bMinX = Math.min(b.x1, b.x2), bMaxX = Math.max(b.x1, b.x2);
+      return overlap(aMinX, aMaxX, bMinX, bMaxX);
+    }
+    if (isAVert && isBVert) {
+      if (a.x1 !== b.x1) return false;
+      const aMinY = Math.min(a.y1, a.y2), aMaxY = Math.max(a.y1, a.y2);
+      const bMinY = Math.min(b.y1, b.y2), bMaxY = Math.max(b.y1, b.y2);
+      return overlap(aMinY, aMaxY, bMinY, bMaxY);
+    }
+    // One vertical, one horizontal
+    const v = isAVert ? a : b;
+    const h = isAHoriz ? a : b;
+    const hMinX = Math.min(h.x1, h.x2), hMaxX = Math.max(h.x1, h.x2);
+    const vMinY = Math.min(v.y1, v.y2), vMaxY = Math.max(v.y1, v.y2);
+    return (v.x1 >= hMinX && v.x1 <= hMaxX) && (h.y1 >= vMinY && h.y1 <= vMaxY);
   };
 
   const hasWireCollision = (newSegments: Array<{x1: number, y1: number, x2: number, y2: number}>) => {
-    const WIRE_SPACING = 15; // Minimum distance between wire segments
-    
+    const WIRE_SPACING = GRID_SIZE / 2; // Minimum distance between wire segments
     return usedWireSegments.current.some(existingSegment => {
       return newSegments.some(newSegment => {
+        // First check exact axis-aligned intersection/overlap
+        if (axisAlignedIntersect(existingSegment, newSegment)) return true;
+        // Then check proximity by endpoint-to-segment distance as a buffer
         return getSegmentDistance(existingSegment, newSegment) < WIRE_SPACING;
       });
     });
   };
 
   const getSegmentDistance = (seg1: {x1: number, y1: number, x2: number, y2: number}, seg2: {x1: number, y1: number, x2: number, y2: number}) => {
-    // Calculate minimum distance between two line segments
     const points1 = [{x: seg1.x1, y: seg1.y1}, {x: seg1.x2, y: seg1.y2}];
     const points2 = [{x: seg2.x1, y: seg2.y1}, {x: seg2.x2, y: seg2.y2}];
-    
     let minDist = Infinity;
-    
-    // Check distance from each endpoint to the other segment
-    points1.forEach(p1 => {
-      const dist = pointToSegmentDistance(p1, seg2);
-      minDist = Math.min(minDist, dist);
-    });
-    
-    points2.forEach(p2 => {
-      const dist = pointToSegmentDistance(p2, seg1);
-      minDist = Math.min(minDist, dist);
-    });
-    
+    points1.forEach(p1 => { minDist = Math.min(minDist, pointToSegmentDistance(p1, seg2)); });
+    points2.forEach(p2 => { minDist = Math.min(minDist, pointToSegmentDistance(p2, seg1)); });
     return minDist;
   };
 
@@ -799,48 +743,105 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     const B = point.y - segment.y1;
     const C = segment.x2 - segment.x1;
     const D = segment.y2 - segment.y1;
-
     const dot = A * C + B * D;
     const lenSq = C * C + D * D;
-    
     if (lenSq === 0) return Math.sqrt(A * A + B * B);
-    
     const param = Math.max(0, Math.min(1, dot / lenSq));
-    const projection = {
-      x: segment.x1 + param * C,
-      y: segment.y1 + param * D
-    };
-    
+    const projection = { x: segment.x1 + param * C, y: segment.y1 + param * D };
     const dx = point.x - projection.x;
     const dy = point.y - projection.y;
     return Math.sqrt(dx * dx + dy * dy);
   };
 
-  const calculateDynamicOffset = (start: {x:number, y:number}, end: {x:number, y:number}, wireIndex: number) => {
-    // Calculate how many wires are in this area
-    const area = {
-      minX: Math.min(start.x, end.x) - 50,
-      maxX: Math.max(start.x, end.x) + 50,
-      minY: Math.min(start.y, end.y) - 50,
-      maxY: Math.max(start.y, end.y) + 50
-    };
-    
-    const wiresInArea = usedWireSegments.current.filter(segment => {
-      return (segment.x1 >= area.minX && segment.x1 <= area.maxX && 
-              segment.y1 >= area.minY && segment.y1 <= area.maxY) ||
-             (segment.x2 >= area.minX && segment.x2 <= area.maxX &&
-              segment.y2 >= area.minY && segment.y2 <= area.maxY);
-    }).length;
-    
-    // Increase spacing in crowded areas
-    const baseSpacing = 8;
-    const crowdedSpacing = Math.max(12, wiresInArea * 4);
-    return wireIndex * (wiresInArea > 3 ? crowdedSpacing : baseSpacing);
+  // Try to pick a free bus Y coordinate that avoids collisions
+  const findBusY = (yStart: number, xLeft: number, xRight: number) => {
+    const base = snapGrid(yStart);
+    const MAX_TRIES = 80;
+    for (let i = 0; i < MAX_TRIES; i++) {
+      const offset = ((i % 2 === 0) ? 1 : -1) * Math.ceil(i / 2) * GRID_SIZE;
+      const y = base + offset;
+      const seg1 = { x1: xLeft, y1: y, x2: xRight, y2: y };
+      if (!hasWireCollision([seg1])) return y;
+    }
+    return base + GRID_SIZE * 5; // fallback
   };
 
-  const createFallbackPath = (start: {x:number, y:number}, end: {x:number, y:number}, offset: number) => {
-    const midX = start.x + (end.x - start.x) * 0.6 + offset;
-    return `M ${start.x} ${start.y} L ${midX} ${start.y} L ${midX} ${end.y} L ${end.x} ${end.y}`;
+  const findBusX = (xStart: number, yTop: number, yBottom: number) => {
+    const base = snapGrid(xStart);
+    const MAX_TRIES = 80;
+    for (let i = 0; i < MAX_TRIES; i++) {
+      const offset = ((i % 2 === 0) ? 1 : -1) * Math.ceil(i / 2) * GRID_SIZE;
+      const x = base + offset;
+      const seg1 = { x1: x, y1: yTop, x2: x, y2: yBottom };
+      if (!hasWireCollision([seg1])) return x;
+    }
+    return base + GRID_SIZE * 5; // fallback
+  };
+
+  const buildPath = (pts: Array<{x:number,y:number}>) => {
+    const commands: string[] = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      commands.push(`${i === 0 ? 'M' : 'L'} ${snapGrid(p.x)} ${snapGrid(p.y)}`);
+    }
+    const path = commands.join(' ');
+    usedWireSegments.current.push(...pathToSegments(path));
+    return path;
+  };
+
+  const calculateSmartPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}, allComponents: CanvasComponent[], wireIndex: number) => {
+    // Reset tracking for the first wire in this render cycle
+    if (wireIndex === 0) usedWireSegments.current = [];
+
+    // Determine orientations from specs
+    const startComp = components.find(c => c.instanceId === connections[wireIndex]?.startComponentId);
+    const endComp = components.find(c => c.instanceId === connections[wireIndex]?.endComponentId);
+    const startSpec = startComp ? getComponentSpec(startComp) : null;
+    const endSpec = endComp ? getComponentSpec(endComp) : null;
+    const startPinId = connections[wireIndex]?.startPinId as string;
+    const endPinId = connections[wireIndex]?.endPinId as string;
+    const startOri = startSpec ? getPinOrientation(startSpec, startPinId) : 'right';
+    const endOri = endSpec ? getPinOrientation(endSpec, endPinId) : 'left';
+
+    const sEscape = getEscapePoint(startPos, startOri);
+    const eEscape = getEscapePoint(endPos, endOri);
+
+    // Candidate 1: vertical-first via a free bus X
+    const xLeft = Math.min(sEscape.x, eEscape.x);
+    const xRight = Math.max(sEscape.x, eEscape.x);
+    const yTop = Math.min(sEscape.y, eEscape.y);
+    const yBottom = Math.max(sEscape.y, eEscape.y);
+
+    const busX = findBusX((sEscape.x + eEscape.x) / 2, yTop, yBottom);
+    const candidateVH = [sEscape, { x: busX, y: sEscape.y }, { x: busX, y: eEscape.y }, eEscape];
+    const candVHSegs = pathToSegments(buildPath(candidateVH));
+    // Rollback last push to usedWireSegments; we'll only commit when chosen
+    usedWireSegments.current.splice(usedWireSegments.current.length - candVHSegs.length, candVHSegs.length);
+    const vhCollides = hasWireCollision(candVHSegs);
+
+    // Candidate 2: horizontal-first via a free bus Y
+    const busY = findBusY((sEscape.y + eEscape.y) / 2, xLeft, xRight);
+    const candidateHV = [sEscape, { x: sEscape.x, y: busY }, { x: eEscape.x, y: busY }, eEscape];
+    const candHVSegs = pathToSegments(buildPath(candidateHV));
+    usedWireSegments.current.splice(usedWireSegments.current.length - candHVSegs.length, candHVSegs.length);
+    const hvCollides = hasWireCollision(candHVSegs);
+
+    // Choose the one with fewer collisions; prefer HV if both are free
+    if (!hvCollides) {
+      const path = buildPath(candidateHV);
+      return path;
+    }
+    if (!vhCollides) {
+      const path = buildPath(candidateVH);
+      return path;
+    }
+
+    // As a last resort, try double-bus (X then Y) with additional spacing
+    const altBusX = findBusX(busX + GRID_SIZE * 2, yTop, yBottom);
+    const altBusY = findBusY(busY + GRID_SIZE * 2, xLeft, xRight);
+    const candidateVHV = [sEscape, { x: altBusX, y: sEscape.y }, { x: altBusX, y: altBusY }, { x: eEscape.x, y: altBusY }, eEscape];
+    const path = buildPath(candidateVHV);
+    return path;
   };
 
   const pathToSegments = (pathString: string) => {
@@ -1091,7 +1092,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                             onClick={(e) => handlePinClick(e, component.instanceId, pinId)}
                           />
 
-                          {/* Pin label for better identification */}
+                      {/* Pin label for better identification */}
                           <text
                             x={pinPosition.x + (8 / zoom)}
                             y={pinPosition.y + (2 / zoom)}
@@ -1100,7 +1101,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                             textAnchor="start"
                             style={{ pointerEvents: 'none' }}
                           >
-                            {pinId}
+                        {pinId.replace(/_\d+$/, '')}
                           </text>
                         </g>
                       );

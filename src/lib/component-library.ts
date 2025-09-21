@@ -21,11 +21,15 @@ export const componentLibrary: ComponentLibrary = {
         power: ['5V', '3.3V', 'GND', 'VIN'],
       },
       pinPositions: {
-        'D0': { x: 100, y: 129 },'D1': { x: 100, y: 111 },'D2': { x: 100, y: 93 },'D3': { x: 100, y: 75 },'D4': { x: 100, y: 57 },'D5': { x: 100, y: 39 },'D6': { x: 100, y: 21 },'D7': { x: 100, y: 3 },
-        'D8': { x: 100, y: -15 },'D9': { x: 100, y: -33 },'D10': { x: 100, y: -51 },'D11': { x: 100, y: -69 },'D12': { x: 100, y: -87 },'D13': { x: 100, y: -105 },
-        'GND': { x: 100, y: -123},
-        'A0': { x: -100, y: 64 }, 'A1': { x: -100, y: 82 }, 'A2': { x: -100, y: 100 }, 'A3': { x: -100, y: 118 }, 'A4': { x: -100, y: 136 }, 'A5': { x: -100, y: 154},
-        'VIN': { x: -100, y: -16 }, 'GND_1': { x: -100, y: 4 }, 'GND_2': { x: -100, y: 24}, '5V': { x: -100, y: 44 }, '3.3V': { x: -100, y: -36 }
+        // Right side digital pins, spaced evenly top-to-bottom
+        'GND': { x: 100, y: -130 },
+        'D13': { x: 100, y: -110 }, 'D12': { x: 100, y: -90 }, 'D11': { x: 100, y: -70 }, 'D10': { x: 100, y: -50 },
+        'D9': { x: 100, y: -30 }, 'D8': { x: 100, y: -10 }, 'D7': { x: 100, y: 10 }, 'D6': { x: 100, y: 30 },
+        'D5': { x: 100, y: 50 }, 'D4': { x: 100, y: 70 }, 'D3': { x: 100, y: 90 }, 'D2': { x: 100, y: 110 },
+        'D1': { x: 100, y: 130 }, 'D0': { x: 100, y: 150 },
+        // Left side analog and power pins
+        '3.3V': { x: -100, y: -40 }, 'VIN': { x: -100, y: -20 }, 'GND_1': { x: -100, y: 0 }, 'GND_2': { x: -100, y: 20 }, '5V': { x: -100, y: 40 },
+        'A0': { x: -100, y: 60 }, 'A1': { x: -100, y: 80 }, 'A2': { x: -100, y: 100 }, 'A3': { x: -100, y: 120 }, 'A4': { x: -100, y: 140 }, 'A5': { x: -100, y: 160 }
       },
       paletteSvg: `<svg width="24" height="24" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" fill="#4B8BBE" stroke="#2C5F7C"/><rect x="6" y="8" width="12" height="3" fill="#2C5F7C"/></svg>`,
       svg: (props: any = {}) => {
@@ -63,7 +67,7 @@ export const componentLibrary: ComponentLibrary = {
         }
 
         let powerPins = '';
-        const powerPinYPositions: {[key: string]: number} = {'VIN': -16, 'GND_1': 4, 'GND_2': 24, '5V': 44, '3.3V': -36};
+        const powerPinYPositions: {[key: string]: number} = {'3.3V': -40, 'VIN': -20, 'GND_1': 0, 'GND_2': 20, '5V': 40};
         Object.keys(powerPinYPositions).forEach(pinName => {
             const pinY = powerPinYPositions[pinName];
             powerPins +=
