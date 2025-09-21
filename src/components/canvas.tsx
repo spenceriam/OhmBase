@@ -778,15 +778,13 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     return base + GRID_SIZE * 5; // fallback
   };
 
-  const buildPath = (pts: Array<{x:number,y:number}>) => {
+  const pointsToPath = (pts: Array<{x:number,y:number}>) => {
     const commands: string[] = [];
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
       commands.push(`${i === 0 ? 'M' : 'L'} ${snapGrid(p.x)} ${snapGrid(p.y)}`);
     }
-    const path = commands.join(' ');
-    usedWireSegments.current.push(...pathToSegments(path));
-    return path;
+    return commands.join(' ');
   };
 
   const calculateSmartPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}, allComponents: CanvasComponent[], wireIndex: number) => {
@@ -813,34 +811,34 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     const yBottom = Math.max(sEscape.y, eEscape.y);
 
     const busX = findBusX((sEscape.x + eEscape.x) / 2, yTop, yBottom);
-    const candidateVH = [sEscape, { x: busX, y: sEscape.y }, { x: busX, y: eEscape.y }, eEscape];
-    const candVHSegs = pathToSegments(buildPath(candidateVH));
-    // Rollback last push to usedWireSegments; we'll only commit when chosen
-    usedWireSegments.current.splice(usedWireSegments.current.length - candVHSegs.length, candVHSegs.length);
+    const candidateVH = [startPos, sEscape, { x: busX, y: sEscape.y }, { x: busX, y: eEscape.y }, eEscape, endPos];
+    const candVHSegs = pathToSegments(pointsToPath(candidateVH));
     const vhCollides = hasWireCollision(candVHSegs);
 
     // Candidate 2: horizontal-first via a free bus Y
     const busY = findBusY((sEscape.y + eEscape.y) / 2, xLeft, xRight);
-    const candidateHV = [sEscape, { x: sEscape.x, y: busY }, { x: eEscape.x, y: busY }, eEscape];
-    const candHVSegs = pathToSegments(buildPath(candidateHV));
-    usedWireSegments.current.splice(usedWireSegments.current.length - candHVSegs.length, candHVSegs.length);
+    const candidateHV = [startPos, sEscape, { x: sEscape.x, y: busY }, { x: eEscape.x, y: busY }, eEscape, endPos];
+    const candHVSegs = pathToSegments(pointsToPath(candidateHV));
     const hvCollides = hasWireCollision(candHVSegs);
 
     // Choose the one with fewer collisions; prefer HV if both are free
     if (!hvCollides) {
-      const path = buildPath(candidateHV);
+      const path = pointsToPath(candidateHV);
+      usedWireSegments.current.push(...candHVSegs);
       return path;
     }
     if (!vhCollides) {
-      const path = buildPath(candidateVH);
+      const path = pointsToPath(candidateVH);
+      usedWireSegments.current.push(...candVHSegs);
       return path;
     }
 
     // As a last resort, try double-bus (X then Y) with additional spacing
     const altBusX = findBusX(busX + GRID_SIZE * 2, yTop, yBottom);
     const altBusY = findBusY(busY + GRID_SIZE * 2, xLeft, xRight);
-    const candidateVHV = [sEscape, { x: altBusX, y: sEscape.y }, { x: altBusX, y: altBusY }, { x: eEscape.x, y: altBusY }, eEscape];
-    const path = buildPath(candidateVHV);
+    const candidateVHV = [startPos, sEscape, { x: altBusX, y: sEscape.y }, { x: altBusX, y: altBusY }, { x: eEscape.x, y: altBusY }, eEscape, endPos];
+    const path = pointsToPath(candidateVHV);
+    usedWireSegments.current.push(...pathToSegments(path));
     return path;
   };
 
