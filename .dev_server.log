@@ -1,0 +1,206 @@
+
+> nextn@0.1.0 dev
+> next dev --turbopack -p 9002
+
+   ▲ Next.js 15.3.3 (Turbopack)
+   - Local:        http://localhost:9002
+   - Network:      http://192.168.0.54:9002
+
+ ✓ Starting...
+ ✓ Ready in 675ms
+ ○ Compiling / ...
+ ✓ Compiled / in 1965ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '168115585'
+}
+ GET / 500 in 2359ms
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ✓ Compiled in 239ms
+ GET / 200 in 384ms
+ ✓ Compiled /favicon.ico in 225ms
+ GET /favicon.ico?favicon.56766c03.ico 200 in 472ms
+   Reload env: .env
+ GET / 200 in 389ms
+ GET / 200 in 393ms
+   Reload env: .env
+ GET / 200 in 520ms
+ POST / 200 in 2953ms
+ POST / 200 in 4814ms
+ POST / 200 in 4722ms
+ ✓ Compiled in 96ms
+ ✓ Compiled in 85ms
+ ✓ Compiled in 116ms
+ ✓ Compiled / in 31ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '168115585'
+}
+ GET / 500 in 426ms
+ GET /favicon.ico 200 in 245ms
+ ✓ Compiled / in 16ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '168115585'
+}
+ GET / 500 in 360ms
+ GET /favicon.ico 200 in 224ms
+ ✓ Compiled in 19ms
+ ✓ Compiled / in 73ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '168115585'
+}
+ GET / 500 in 475ms
+ GET /favicon.ico 200 in 222ms
+ ✓ Compiled / in 20ms
+(node:50891) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGTERM listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '168115585'
+}
+ GET / 500 in 427ms
+ GET /favicon.ico 200 in 223ms
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+(node:50891) MaxListenersExceededWarning: Possible EventEmitter memory leak detected. 11 SIGINT listeners added to [process]. MaxListeners is 10. Use emitter.setMaxListeners() to increase limit
+ ✓ Compiled in 89ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '636397794'
+}
+ GET / 500 in 415ms
+ GET /favicon.ico 200 in 225ms
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ✓ Compiled in 77ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '168115585'
+}
+ GET / 500 in 404ms
+ GET /favicon.ico 200 in 225ms
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ✓ Compiled in 9ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '168115585'
+}
+ GET / 500 in 384ms
+ GET /favicon.ico 200 in 225ms
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ✓ Compiled in 9ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '168115585'
+}
+ GET / 500 in 398ms
+ GET /favicon.ico 200 in 228ms
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ✓ Compiled in 9ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '2442854467'
+}
+ GET / 500 in 394ms
+ GET /favicon.ico 200 in 228ms
+ ⚠ Fast Refresh had to perform a full reload due to a runtime error.
+ ✓ Compiled in 8ms
+ ⨯ ReferenceError: Cannot access 'deleteComponent' before initialization
+    at Home (src/app/page.tsx:114:27)
+  112 |       document.removeEventListener('keydown', handleKeyDown);
+  113 |     };
+> 114 |   }, [selectedComponentId, deleteComponent, showStatus]);
+      |                           ^
+  115 |
+  116 |   const projectState: ProjectState = React.useMemo(() => ({
+  117 |     components, {
+  digest: '2442854467'
+}
+ GET / 500 in 342ms
+ GET /favicon.ico 200 in 226ms
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+Shutting down all Genkit servers...
+[?25h
