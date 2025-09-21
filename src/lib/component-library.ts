@@ -152,14 +152,14 @@ export const componentLibrary: ComponentLibrary = {
   output: {
     led: {
       name: 'LED',
-      width: 50,
-      height: 60,
+      width: 65,
+      height: 78,
       pins: {
         main: ['anode', 'cathode']
       },
       pinPositions: {
-        'anode': { x: -5, y: 35 },
-        'cathode': { x: 5, y: 32 }
+        'anode': { x: -6, y: 46 },
+        'cathode': { x: 6, y: 43 }
       },
       colors: ['#DC3545', '#28A745', '#0066CC', '#FFC107', '#FFFFFF', '#FD7E14', '#6F42C1', '#17A2B8'],
       defaultColor: '#DC3545',
@@ -170,31 +170,29 @@ export const componentLibrary: ComponentLibrary = {
         const y = props.y || 0;
         const id = props.id || 'led';
 
-        // Create a more realistic LED design with longer leads and taller bulb
+        // Scaled-up LED for better clarity
         return '<g transform="translate(' + x + ',' + y + ')" id="' + id + '">' +
-            // LED base/housing (cylindrical shape) - made taller
-            '<rect x="-8" y="-8" width="16" height="26" fill="#2A2A2A" stroke="#1A1A1A" stroke-width="1" rx="8"/>' +
+            // LED base/housing (bigger)
+            '<rect x="-10" y="-10" width="20" height="34" fill="#2A2A2A" stroke="#1A1A1A" stroke-width="1" rx="8"/>' +
 
-            // LED lens/reflector (dome shape) - made taller and more prominent
-            '<ellipse cx="0" cy="-2" rx="12" ry="10" fill="' + color + '" opacity="0.9"/>' +
-            '<ellipse cx="0" cy="-4" rx="10" ry="8" fill="' + color + '" opacity="0.7"/>' +
-            '<ellipse cx="0" cy="-5" rx="8" ry="6" fill="' + color + '" opacity="0.5"/>' +
+            // LED lens/reflector (larger)
+            '<ellipse cx="0" cy="-3" rx="15" ry="12" fill="' + color + '" opacity="0.9"/>' +
+            '<ellipse cx="0" cy="-5" rx="12" ry="10" fill="' + color + '" opacity="0.7"/>' +
+            '<ellipse cx="0" cy="-6" rx="10" ry="8" fill="' + color + '" opacity="0.5"/>' +
 
             // LED highlight (specular reflection)
-            '<ellipse cx="-4" cy="-8" rx="5" ry="4" fill="rgba(255,255,255,0.3)" opacity="0.6"/>' +
+            '<ellipse cx="-5" cy="-10" rx="6" ry="5" fill="rgba(255,255,255,0.3)" opacity="0.6"/>' +
 
-            // LED legs/pins extending from bottom - much longer leads (builds on existing improvements)
-            // Anode (positive) lead - even longer for better connection visibility (20 units long)
-            '<line x1="-5" y1="18" x2="-5" y2="35" stroke="#666" stroke-width="2"/>' +
-            // Cathode (negative) lead - longer than current for better visibility (17 units long)  
-            '<line x1="5" y1="18" x2="5" y2="32" stroke="#666" stroke-width="2"/>' +
+            // LED legs/pins (longer to match size)
+            '<line x1="-6" y1="22" x2="-6" y2="46" stroke="#666" stroke-width="2"/>' +
+            '<line x1="6" y1="22" x2="6" y2="43" stroke="#666" stroke-width="2"/>' +
 
             // Pin connection points
-            '<circle cx="-5" cy="35" r="2" fill="#FFD700" data-pin="anode"/>' +
-            '<circle cx="5" cy="32" r="2" fill="#FFD700" data-pin="cathode"/>' +
+            '<circle cx="-6" cy="46" r="2.2" fill="#FFD700" data-pin="anode"/>' +
+            '<circle cx="6" cy="43" r="2.2" fill="#FFD700" data-pin="cathode"/>' +
 
             // Component label - moved down to accommodate longer leads
-            '<text x="0" y="45" text-anchor="middle" font-size="8" fill="#666">LED</text>' +
+            '<text x="0" y="58" text-anchor="middle" font-size="9" fill="#666">LED</text>' +
         '</g>';
       }
     },
