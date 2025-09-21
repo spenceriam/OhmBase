@@ -1,3 +1,9 @@
+node_modules/
+.genkit/
+.next/
+.DS_Store
+.env.local
+.dev_server.log
 # Dependencies
 /node_modules
 

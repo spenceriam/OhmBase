@@ -782,7 +782,10 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     const commands: string[] = [];
     for (let i = 0; i < pts.length; i++) {
       const p = pts[i];
-      commands.push(`${i === 0 ? 'M' : 'L'} ${snapGrid(p.x)} ${snapGrid(p.y)}`);
+      // Do NOT snap the first and last points so wires terminate exactly at pin centers
+      const useX = (i === 0 || i === pts.length - 1) ? p.x : snapGrid(p.x);
+      const useY = (i === 0 || i === pts.length - 1) ? p.y : snapGrid(p.y);
+      commands.push(`${i === 0 ? 'M' : 'L'} ${useX} ${useY}`);
     }
     const path = commands.join(' ');
     usedWireSegments.current.push(...pathToSegments(path));
