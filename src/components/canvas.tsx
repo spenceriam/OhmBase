@@ -653,6 +653,45 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   // Utility: round to grid
   const snapGrid = (v: number) => Math.round(v / GRID_SIZE) * GRID_SIZE;
 
+  // Basic rectangle type for component obstacle checks
+  type Rect = { minX: number; minY: number; maxX: number; maxY: number };
+
+  // Build expanded bounding box for a component (acts as an obstacle for routing)
+  const getComponentRect = (component: CanvasComponent, margin: number = GRID_SIZE / 2): Rect => {
+    const halfW = (component.width ?? 0) / 2;
+    const halfH = (component.height ?? 0) / 2;
+    return {
+      minX: component.x - halfW - margin,
+      maxX: component.x + halfW + margin,
+      minY: component.y - halfH - margin,
+      maxY: component.y + halfH + margin,
+    };
+  };
+
+  // Segment vs rectangle intersection (axis-aligned segments only)
+  const segmentIntersectsRect = (
+    seg: { x1: number; y1: number; x2: number; y2: number },
+    rect: Rect
+  ): boolean => {
+    const isVert = seg.x1 === seg.x2;
+    const isHoriz = seg.y1 === seg.y2;
+    if (!isVert && !isHoriz) return false; // our router builds axis-aligned segments
+
+    if (isHoriz) {
+      const y = seg.y1;
+      if (y < rect.minY || y > rect.maxY) return false;
+      const aMinX = Math.min(seg.x1, seg.x2);
+      const aMaxX = Math.max(seg.x1, seg.x2);
+      return Math.max(aMinX, rect.minX) <= Math.min(aMaxX, rect.maxX);
+    }
+    // vertical
+    const x = seg.x1;
+    if (x < rect.minX || x > rect.maxX) return false;
+    const aMinY = Math.min(seg.y1, seg.y2);
+    const aMaxY = Math.max(seg.y1, seg.y2);
+    return Math.max(aMinY, rect.minY) <= Math.min(aMaxY, rect.maxY);
+  };
+
   // Determine pin exit orientation by proximity to component edges
   const getPinOrientation = (spec: any, pinId: string): 'left' | 'right' | 'top' | 'bottom' => {
     const pos = spec?.pinPositions?.[pinId];
@@ -754,26 +793,28 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   };
 
   // Try to pick a free bus Y coordinate that avoids collisions
-  const findBusY = (yStart: number, xLeft: number, xRight: number) => {
+  const findBusY = (yStart: number, xLeft: number, xRight: number, rects: Rect[]) => {
     const base = snapGrid(yStart);
     const MAX_TRIES = 80;
     for (let i = 0; i < MAX_TRIES; i++) {
       const offset = ((i % 2 === 0) ? 1 : -1) * Math.ceil(i / 2) * GRID_SIZE;
       const y = base + offset;
       const seg1 = { x1: xLeft, y1: y, x2: xRight, y2: y };
-      if (!hasWireCollision([seg1])) return y;
+      const hitsComponent = rects.some(r => segmentIntersectsRect(seg1, r));
+      if (!hasWireCollision([seg1]) && !hitsComponent) return y;
     }
     return base + GRID_SIZE * 5; // fallback
   };
 
-  const findBusX = (xStart: number, yTop: number, yBottom: number) => {
+  const findBusX = (xStart: number, yTop: number, yBottom: number, rects: Rect[]) => {
     const base = snapGrid(xStart);
     const MAX_TRIES = 80;
     for (let i = 0; i < MAX_TRIES; i++) {
       const offset = ((i % 2 === 0) ? 1 : -1) * Math.ceil(i / 2) * GRID_SIZE;
       const x = base + offset;
       const seg1 = { x1: x, y1: yTop, x2: x, y2: yBottom };
-      if (!hasWireCollision([seg1])) return x;
+      const hitsComponent = rects.some(r => segmentIntersectsRect(seg1, r));
+      if (!hasWireCollision([seg1]) && !hitsComponent) return x;
     }
     return base + GRID_SIZE * 5; // fallback
   };
@@ -809,42 +850,83 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
     const sEscape = getEscapePoint(startPos, startOri);
     const eEscape = getEscapePoint(endPos, endOri);
 
+    // Build component rectangles for obstacle checks
+    const rectById = new Map<string, Rect>();
+    allComponents.forEach(c => rectById.set(c.instanceId, getComponentRect(c)));
+    const allRects = Array.from(rectById.values());
+    const startRect = startComp ? rectById.get(startComp.instanceId) : undefined;
+    const endRect = endComp ? rectById.get(endComp.instanceId) : undefined;
+
+    // Helper: snap midpoints (keep endpoints exact)
+    const snapPoints = (pts: Array<{x:number,y:number}>) => pts.map((p, i) => ({
+      x: (i === 0 || i === pts.length - 1) ? p.x : snapGrid(p.x),
+      y: (i === 0 || i === pts.length - 1) ? p.y : snapGrid(p.y),
+    }));
+
+    // Helper: convert points to axis-aligned segments
+    const segmentsFromPoints = (pts: Array<{x:number,y:number}>) => {
+      const out: Array<{x1:number,y1:number,x2:number,y2:number}> = [];
+      for (let i = 1; i < pts.length; i++) {
+        out.push({ x1: pts[i-1].x, y1: pts[i-1].y, x2: pts[i].x, y2: pts[i].y });
+      }
+      return out;
+    };
+
+    // Check collisions against wires and components.
+    // Allow the very first segment to overlap the start component rect (escape stub)
+    // and the very last segment to overlap the end component rect.
+    const hasAnyCollision = (
+      segs: Array<{x1:number,y1:number,x2:number,y2:number}>
+    ) => {
+      // Wire collisions
+      if (hasWireCollision(segs)) return true;
+
+      // Component collisions
+      for (let i = 0; i < segs.length; i++) {
+        const seg = segs[i];
+        for (const [id, rect] of rectById) {
+          // Allow escape inside own component on first/last segment
+          if ((startRect && rect === startRect && i === 0) || (endRect && rect === endRect && i === segs.length - 1)) {
+            continue;
+          }
+          if (segmentIntersectsRect(seg, rect)) return true;
+        }
+      }
+      return false;
+    };
+
     // Candidate 1: vertical-first via a free bus X
     const xLeft = Math.min(sEscape.x, eEscape.x);
     const xRight = Math.max(sEscape.x, eEscape.x);
     const yTop = Math.min(sEscape.y, eEscape.y);
     const yBottom = Math.max(sEscape.y, eEscape.y);
 
-    const busX = findBusX((sEscape.x + eEscape.x) / 2, yTop, yBottom);
-    const candidateVH = [sEscape, { x: busX, y: sEscape.y }, { x: busX, y: eEscape.y }, eEscape];
-    const candVHSegs = pathToSegments(buildPath(candidateVH));
-    // Rollback last push to usedWireSegments; we'll only commit when chosen
-    usedWireSegments.current.splice(usedWireSegments.current.length - candVHSegs.length, candVHSegs.length);
-    const vhCollides = hasWireCollision(candVHSegs);
+    const busX = findBusX((sEscape.x + eEscape.x) / 2, yTop, yBottom, allRects);
+    const candidateVHPoints = [startPos, sEscape, { x: busX, y: sEscape.y }, { x: busX, y: eEscape.y }, eEscape, endPos];
+    const candVHSnapped = snapPoints(candidateVHPoints);
+    const candVHSegs = segmentsFromPoints(candVHSnapped);
+    const vhCollides = hasAnyCollision(candVHSegs);
 
     // Candidate 2: horizontal-first via a free bus Y
-    const busY = findBusY((sEscape.y + eEscape.y) / 2, xLeft, xRight);
-    const candidateHV = [sEscape, { x: sEscape.x, y: busY }, { x: eEscape.x, y: busY }, eEscape];
-    const candHVSegs = pathToSegments(buildPath(candidateHV));
-    usedWireSegments.current.splice(usedWireSegments.current.length - candHVSegs.length, candHVSegs.length);
-    const hvCollides = hasWireCollision(candHVSegs);
+    const busY = findBusY((sEscape.y + eEscape.y) / 2, xLeft, xRight, allRects);
+    const candidateHVPoints = [startPos, sEscape, { x: sEscape.x, y: busY }, { x: eEscape.x, y: busY }, eEscape, endPos];
+    const candHVSnapped = snapPoints(candidateHVPoints);
+    const candHVSegs = segmentsFromPoints(candHVSnapped);
+    const hvCollides = hasAnyCollision(candHVSegs);
 
     // Choose the one with fewer collisions; prefer HV if both are free
-    if (!hvCollides) {
-      const path = buildPath(candidateHV);
-      return path;
-    }
-    if (!vhCollides) {
-      const path = buildPath(candidateVH);
-      return path;
-    }
+    if (!hvCollides) return buildPath(candidateHVPoints);
+    if (!vhCollides) return buildPath(candidateVHPoints);
 
     // As a last resort, try double-bus (X then Y) with additional spacing
-    const altBusX = findBusX(busX + GRID_SIZE * 2, yTop, yBottom);
-    const altBusY = findBusY(busY + GRID_SIZE * 2, xLeft, xRight);
-    const candidateVHV = [sEscape, { x: altBusX, y: sEscape.y }, { x: altBusX, y: altBusY }, { x: eEscape.x, y: altBusY }, eEscape];
-    const path = buildPath(candidateVHV);
-    return path;
+    const altBusX = findBusX(busX + GRID_SIZE * 2, yTop, yBottom, allRects);
+    const altBusY = findBusY(busY + GRID_SIZE * 2, xLeft, xRight, allRects);
+    const candidateVHVPoints = [startPos, sEscape, { x: altBusX, y: sEscape.y }, { x: altBusX, y: altBusY }, { x: eEscape.x, y: altBusY }, eEscape, endPos];
+    const candVHVS = segmentsFromPoints(snapPoints(candidateVHVPoints));
+    if (!hasAnyCollision(candVHVS)) return buildPath(candidateVHVPoints);
+
+    // Fallback: use HV even if colliding (should be rare). This ensures a path always renders.
+    return buildPath(candidateHVPoints);
   };
 
   const pathToSegments = (pathString: string) => {
