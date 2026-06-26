@@ -161,7 +161,7 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
 
           <Section title="ASSISTANT">
             <div style={{ fontSize: 13, marginBottom: 6 }}>Writing style</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
               {PERSONAS.map((p) => (
                 <button
                   key={p.key}
@@ -175,6 +175,24 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
                   }}
                 >
                   {p.label}
+                </button>
+              ))}
+            </div>
+            <div style={{ fontSize: 13, marginBottom: 6 }}>Panel mode</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {([{ key: 'docked', label: 'Docked' }, { key: 'floating', label: 'Floating bubble' }] as const).map((m) => (
+                <button
+                  key={m.key}
+                  onClick={() => conn.setAiMode(m.key)}
+                  style={{
+                    border: `1px solid ${conn.aiMode === m.key ? t.accent : t.panelBorder}`,
+                    background: conn.aiMode === m.key ? t.accentSoft : t.bg,
+                    color: t.ink,
+                    padding: '7px 12px',
+                    fontSize: 13,
+                  }}
+                >
+                  {m.label}
                 </button>
               ))}
             </div>

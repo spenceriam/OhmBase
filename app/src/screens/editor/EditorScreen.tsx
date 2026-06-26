@@ -22,12 +22,8 @@ import { explainGeneration } from '../../ai/persona';
 import { captureCircuitPng, netlistsDiffer } from '../../ai/captureCanvas';
 import { lightweightEngine } from '@ohmbase/sim';
 import { PartPopover } from '../../features/part-popover/PartPopover';
-
-interface Msg {
-  id?: number;
-  role: 'user' | 'system' | 'assistant';
-  text: string;
-}
+import type { Msg } from '../../features/ai-panel/AssistantChat';
+import { FloatingAI } from '../../features/ai-panel/FloatingAI';
 
 let MSG_ID = 0;
 const nextId = () => ++MSG_ID;
@@ -68,6 +64,14 @@ export function EditorScreen() {
   const [simOn, setSimOn] = useState(false);
   const [pressed, setPressed] = useState<string[]>([]);
   const [timeMs, setTimeMs] = useState(0);
+  const [justBuilt, setJustBuilt] = useState(false);
+  const [onboard, setOnboard] = useState(() => {
+    try {
+      return !localStorage.getItem('ohmbase_onboarded_v1');
+    } catch {
+      return false;
+    }
+  });
   const [showHistory, setShowHistory] = useState(false);
   const [wiringMode, setWiringMode] = useState(false);
   const [pendingPin, setPendingPin] = useState<string | null>(null);
@@ -265,6 +269,9 @@ export function EditorScreen() {
       const entry = { id: `h${nextId()}`, label: `AI · ${prompt.length > 38 ? prompt.slice(0, 38) + '…' : prompt}`, stamp: Date.now(), author: 'ai' as const, snapshot: { netlist: result.netlist, layout: result.layout } };
       const built: ProjectDocument = { ...current, netlist: result.netlist, layout: result.layout, code: '', modifiedAt: Date.now(), history: [...current.history, entry] };
       commit(built, current);
+      // Staged reveal: show the placed parts first, then the wires (BUILD_SPEC §9.1).
+      setJustBuilt(true);
+      window.setTimeout(() => setJustBuilt(false), 500);
       setMessages((m) => [...m, { role: 'assistant', text: explainGeneration(conn.persona, result.netlist) }]);
       setBusy(false);
       if (conn.isConfigured() && conn.visionModels.includes(conn.model)) void visionReview(prompt, result.netlist);
@@ -398,6 +405,41 @@ export function EditorScreen() {
             </button>
           </div>
 
+          {onboard && doc && (
+            <div
+              style={{
+                position: 'absolute',
+                top: 12,
+                left: '50%',
+                transform: 'translateX(-50%)',
+                zIndex: 2,
+                background: t.ink,
+                color: '#FAF6EE',
+                padding: '8px 14px',
+                fontSize: 12.5,
+                display: 'flex',
+                gap: 14,
+                alignItems: 'center',
+                boxShadow: t.shadowBig,
+              }}
+            >
+              <span>Tip: tap a part to change its value · use <b>Wire</b> to connect pins · <b>Simulate</b> to test it</span>
+              <button
+                onClick={() => {
+                  try {
+                    localStorage.setItem('ohmbase_onboarded_v1', '1');
+                  } catch {
+                    /* ignore */
+                  }
+                  setOnboard(false);
+                }}
+                style={{ border: 'none', background: 'transparent', color: '#B5AC9C', cursor: 'pointer', fontSize: 12.5 }}
+              >
+                Got it
+              </button>
+            </div>
+          )}
+
           {variants.length > 0 && (
             <div style={{ position: 'absolute', top: 12, right: 12, zIndex: 1, display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'flex-end' }}>
               <div style={{ display: 'flex', border: `1px solid ${t.panelBorder}`, background: t.panel }}>
@@ -418,7 +460,7 @@ export function EditorScreen() {
             <CircuitCanvas
               doc={doc}
               mode={view}
-              route={activeRoute}
+              route={justBuilt ? null : activeRoute}
               highlightNet={highlightNet}
               onHoverNet={setHighlightNet}
               sim={simState}
@@ -461,7 +503,7 @@ export function EditorScreen() {
                 ))}
             </div>
           </aside>
-        ) : (
+        ) : conn.aiMode === 'docked' ? (
           <aside style={{ width: 300, flex: '0 0 auto', background: t.panel, borderLeft: `1px solid ${t.panelBorder}`, display: 'flex', flexDirection: 'column' }}>
             <div style={{ padding: '12px 14px', borderBottom: `1px solid ${t.panelBorder}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontFamily: t.head, fontWeight: 700, fontSize: 14 }}>Assistant</span>
@@ -529,8 +571,24 @@ export function EditorScreen() {
               </button>
             </div>
           </aside>
-        )}
+        ) : null}
       </div>
+
+      {conn.aiMode === 'floating' && doc && (
+        <FloatingAI
+          messages={messages}
+          input={input}
+          setInput={setInput}
+          onSend={sendPrompt}
+          busy={busy}
+          model={conn.isConfigured() ? conn.model : 'built-in model'}
+          emptyState={
+            <div style={{ background: t.bg, border: `1px solid ${t.panelBorder}`, padding: '10px 12px', fontSize: 13, color: t.inkSoft, lineHeight: 1.5 }}>
+              Describe a change — "add a buzzer on D8", "make the LED green" — and I’ll wire it up, checked before you see it.
+            </div>
+          }
+        />
+      )}
 
       {selected && doc && (
         <PartPopover doc={doc} partRef={selected.ref} at={{ x: selected.x, y: selected.y }} onSetValue={setValue} onClose={() => setSelected(null)} />

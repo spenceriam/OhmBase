@@ -88,7 +88,7 @@ export function CircuitCanvas({
   const anyLit = !!sim && sim.ledLit.length > 0;
 
   return (
-    <svg width="100%" height="100%" viewBox={viewBox} preserveAspectRatio="xMidYMid meet">
+    <svg width="100%" height="100%" viewBox={viewBox} preserveAspectRatio="xMidYMid meet" style={{ touchAction: 'none' }}>
       {/* Wires */}
       <g fill="none" strokeLinejoin="round" strokeLinecap="round">
         {nets.map(([netName, paths]) =>
@@ -117,7 +117,7 @@ export function CircuitCanvas({
               data-ref={pl.ref}
               transform={`translate(${pl.x},${pl.y}) rotate(${pl.rotation})`}
               style={clickable || editable ? { cursor: 'pointer' } : undefined}
-              onMouseDown={clickable ? () => onPressPart?.(pl.ref) : undefined}
+              onPointerDown={clickable ? () => onPressPart?.(pl.ref) : undefined}
               onClick={editable && onSelectPart ? (e) => onSelectPart(pl.ref, e.clientX, e.clientY) : undefined}
             >
               <PartBody pl={pl} doc={doc} mode={mode} lit={lit} pressed={pressed} boardOn={anyLit} />
@@ -142,7 +142,7 @@ export function CircuitCanvas({
           return (
             <g key={full}>
               {wiringMode && onPinClick && (
-                <circle cx={d.at.x} cy={d.at.y} r={11} fill="transparent" style={{ cursor: 'pointer' }} onClick={() => onPinClick(full)} />
+                <circle cx={d.at.x} cy={d.at.y} r={14} fill="transparent" style={{ cursor: 'pointer' }} onClick={() => onPinClick(full)} />
               )}
               {(isTarget || isPending) && <circle cx={d.at.x} cy={d.at.y} r={9} fill="none" stroke={isPending ? '#FF8C00' : '#3E8E5A'} strokeWidth={1.5} opacity={0.6} />}
               <circle cx={d.at.x} cy={d.at.y} r={r} fill={fill} stroke="#7A6A2A" strokeWidth={0.6} className={isFlagged ? 'ob-pulse' : undefined} style={{ pointerEvents: 'none' }} />

@@ -3,6 +3,7 @@ import { listModels } from './openaiClient';
 import { isVisionCapable } from './visionCapable';
 
 export type Persona = 'concise' | 'plain' | 'technical' | 'teacher';
+export type AiMode = 'docked' | 'floating';
 
 const STORAGE_KEY = 'ohmbase_ai_connection_v1';
 
@@ -11,10 +12,11 @@ interface Persisted {
   apiKey: string;
   model: string;
   persona: Persona;
+  aiMode: AiMode;
   visionOverride: string[];
 }
 
-const DEFAULTS: Persisted = { endpoint: '', apiKey: '', model: '', persona: 'plain', visionOverride: [] };
+const DEFAULTS: Persisted = { endpoint: '', apiKey: '', model: '', persona: 'plain', aiMode: 'docked', visionOverride: [] };
 
 function load(): Persisted {
   try {
@@ -33,6 +35,7 @@ type ConnState = Persisted & {
   statusMessage: string;
   setField: (k: 'endpoint' | 'apiKey' | 'model', v: string) => void;
   setPersona: (p: Persona) => void;
+  setAiMode: (m: AiMode) => void;
   markVision: (id: string) => void;
   validate: () => Promise<void>;
   isConfigured: () => boolean;
@@ -46,6 +49,7 @@ export const useConnection = create<ConnState>((set, get) => {
       apiKey: s.apiKey,
       model: s.model,
       persona: s.persona,
+      aiMode: s.aiMode,
       visionOverride: s.visionOverride,
     };
     try {
@@ -68,6 +72,10 @@ export const useConnection = create<ConnState>((set, get) => {
     },
     setPersona: (persona) => {
       set({ persona });
+      persist();
+    },
+    setAiMode: (aiMode) => {
+      set({ aiMode });
       persist();
     },
     markVision: (id) => {
