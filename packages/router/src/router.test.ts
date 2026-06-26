@@ -42,34 +42,35 @@ describe('routeNetlist', () => {
     }
   });
 
-  it('the recommended wiring has no two wires from different nets overlapping on the same line', () => {
-    const v = variants.find((x) => x.recommended)!;
-    const segs: Array<{ net: string; x1: number; y1: number; x2: number; y2: number }> = [];
-    for (const net of BUTTON_LED.nets) {
-      for (const path of v.segmentsByNet[net.name] ?? []) {
-        const pts = pointsOf(path.d);
-        for (let i = 1; i < pts.length; i++) {
-          segs.push({ net: net.name, x1: pts[i - 1]!.x, y1: pts[i - 1]!.y, x2: pts[i]!.x, y2: pts[i]!.y });
+  it('no two wires from different nets run on top of each other (all variants)', () => {
+    for (const v of variants) {
+      const segs: Array<{ net: string; x1: number; y1: number; x2: number; y2: number }> = [];
+      for (const net of BUTTON_LED.nets) {
+        for (const path of v.segmentsByNet[net.name] ?? []) {
+          const pts = pointsOf(path.d);
+          for (let i = 1; i < pts.length; i++) {
+            segs.push({ net: net.name, x1: pts[i - 1]!.x, y1: pts[i - 1]!.y, x2: pts[i]!.x, y2: pts[i]!.y });
+          }
         }
       }
-    }
-    let overlaps = 0;
-    for (let i = 0; i < segs.length; i++) {
-      for (let j = i + 1; j < segs.length; j++) {
-        const a = segs[i]!;
-        const b = segs[j]!;
-        if (a.net === b.net) continue;
-        if (a.y1 === a.y2 && b.y1 === b.y2 && a.y1 === b.y1) {
-          const o = Math.min(Math.max(a.x1, a.x2), Math.max(b.x1, b.x2)) - Math.max(Math.min(a.x1, a.x2), Math.min(b.x1, b.x2));
-          if (o > 1) overlaps += 1;
-        }
-        if (a.x1 === a.x2 && b.x1 === b.x2 && a.x1 === b.x1) {
-          const o = Math.min(Math.max(a.y1, a.y2), Math.max(b.y1, b.y2)) - Math.max(Math.min(a.y1, a.y2), Math.min(b.y1, b.y2));
-          if (o > 1) overlaps += 1;
+      let overlaps = 0;
+      for (let i = 0; i < segs.length; i++) {
+        for (let j = i + 1; j < segs.length; j++) {
+          const a = segs[i]!;
+          const b = segs[j]!;
+          if (a.net === b.net) continue;
+          if (a.y1 === a.y2 && b.y1 === b.y2 && a.y1 === b.y1) {
+            const o = Math.min(Math.max(a.x1, a.x2), Math.max(b.x1, b.x2)) - Math.max(Math.min(a.x1, a.x2), Math.min(b.x1, b.x2));
+            if (o > 1) overlaps += 1;
+          }
+          if (a.x1 === a.x2 && b.x1 === b.x2 && a.x1 === b.x1) {
+            const o = Math.min(Math.max(a.y1, a.y2), Math.max(b.y1, b.y2)) - Math.max(Math.min(a.y1, a.y2), Math.min(b.y1, b.y2));
+            if (o > 1) overlaps += 1;
+          }
         }
       }
+      expect(overlaps, `variant ${v.id}`).toBe(0);
     }
-    expect(overlaps).toBe(0);
   });
 
   it('recommends the lowest-scoring variant', () => {
