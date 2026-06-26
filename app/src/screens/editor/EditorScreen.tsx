@@ -5,6 +5,7 @@ import type { Netlist, ProjectDocument } from '@ohmbase/netlist';
 import { routeNetlist } from '@ohmbase/router';
 import { generateCode } from '@ohmbase/codegen';
 import { runErc } from '@ohmbase/erc';
+import { getPart } from '@ohmbase/library';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Wordmark } from '../../theme/Wordmark';
 import { Icon } from '../../theme/icons';
@@ -68,9 +69,22 @@ export function EditorScreen() {
   const [pressed, setPressed] = useState<string[]>([]);
   const [timeMs, setTimeMs] = useState(0);
   const [showHistory, setShowHistory] = useState(false);
+  const [wiringMode, setWiringMode] = useState(false);
+  const [pendingPin, setPendingPin] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ ref: string; x: number; y: number } | null>(null);
   const undoStack = useRef<ProjectDocument[]>([]);
   const [undoDepth, setUndoDepth] = useState(0);
+  const autoGen = useRef<Set<string>>(new Set());
+
+  // "Build it" from the workspace creates an empty project carrying the description as intent —
+  // generate it automatically on first open (BUILD_SPEC §9 staged generation).
+  useEffect(() => {
+    if (doc && doc.netlist.parts.length === 0 && doc.netlist.intent && !autoGen.current.has(doc.id)) {
+      autoGen.current.add(doc.id);
+      void runGeneration(doc.netlist.intent);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc]);
 
   const commit = (next: ProjectDocument, prev: ProjectDocument) => {
     undoStack.current.push(prev);
@@ -137,6 +151,66 @@ export function EditorScreen() {
   const togglePress = (ref: string) =>
     setPressed((p) => (p.includes(ref) ? p.filter((x) => x !== ref) : [...p, ref]));
 
+  // Hand-wiring (BUILD_SPEC §9.3): required pins not yet connected are flagged red while wiring.
+  const flaggedPins = useMemo(() => {
+    if (!doc || !wiringMode) return [];
+    const used = new Set(doc.netlist.nets.flatMap((n) => n.pins));
+    const out: string[] = [];
+    for (const part of doc.netlist.parts) {
+      const def = getPart(part.lib);
+      if (!def) continue;
+      for (const pin of def.pins) if (pin.required && !used.has(`${part.ref}.${pin.id}`)) out.push(`${part.ref}.${pin.id}`);
+    }
+    return out;
+  }, [doc, wiringMode]);
+
+  function addConnection(a: string, b: string) {
+    const current = useProjectStore.getState().doc;
+    if (!current) return;
+    const nets = current.netlist.nets.map((n) => ({ ...n, pins: [...n.pins] }));
+    const ai = nets.findIndex((n) => n.pins.includes(a));
+    const bi = nets.findIndex((n) => n.pins.includes(b));
+    let newNets: typeof nets;
+    if (ai >= 0 && bi >= 0 && ai !== bi) {
+      nets[ai]!.pins = [...new Set([...nets[ai]!.pins, ...nets[bi]!.pins])];
+      newNets = nets.filter((_, i) => i !== bi);
+    } else if (ai >= 0) {
+      nets[ai]!.pins = [...new Set([...nets[ai]!.pins, b])];
+      newNets = nets;
+    } else if (bi >= 0) {
+      nets[bi]!.pins = [...new Set([...nets[bi]!.pins, a])];
+      newNets = nets;
+    } else {
+      newNets = [...nets, { name: `NET_${nets.length + 1}`, pins: [a, b] }];
+    }
+    const newNetlist = { ...current.netlist, nets: newNets };
+    const entry = { id: `h${nextId()}`, label: `You · wired ${a} ↔ ${b}`, stamp: Date.now(), author: 'user' as const, snapshot: { netlist: newNetlist, layout: current.layout } };
+    commit({ ...current, netlist: newNetlist, code: '', modifiedAt: Date.now(), history: [...current.history, entry] }, current);
+  }
+
+  function onPinClick(pinRef: string) {
+    if (!pendingPin) {
+      setPendingPin(pinRef);
+      return;
+    }
+    if (pendingPin === pinRef) {
+      setPendingPin(null);
+      return;
+    }
+    addConnection(pendingPin, pinRef);
+    setPendingPin(null);
+  }
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (pendingPin) setPendingPin(null);
+      else if (wiringMode) setWiringMode(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pendingPin, wiringMode]);
+
   async function visionReview(prompt: string, prevNetlist: Netlist) {
     try {
       await new Promise((r) => setTimeout(r, 150));
@@ -160,11 +234,16 @@ export function EditorScreen() {
     }
   }
 
-  async function sendPrompt() {
+  function sendPrompt() {
     const prompt = input.trim();
+    if (!prompt || busy) return;
+    setInput('');
+    void runGeneration(prompt);
+  }
+
+  async function runGeneration(prompt: string) {
     const current = useProjectStore.getState().doc;
     if (!prompt || busy || !current) return;
-    setInput('');
     setBusy(true);
     const stepId = nextId();
     setMessages((m) => [...m, { role: 'user', text: prompt }, { id: stepId, role: 'system', text: 'Understanding your idea…' }]);
@@ -239,6 +318,20 @@ export function EditorScreen() {
             </button>
           ))}
         </div>
+        <button
+          onClick={() => {
+            setWiringMode((w) => {
+              const next = !w;
+              if (next) setSimOn(false);
+              return next;
+            });
+            setPendingPin(null);
+          }}
+          title="Hand-wire pins: click a pin, then click another to connect"
+          style={{ ...iconBtn, background: wiringMode ? t.accentSoft : 'transparent', borderColor: wiringMode ? t.accent : t.panelBorder }}
+        >
+          <Icon name="wire" size={15} /> Wire
+        </button>
         <button onClick={() => { setShowCode((s) => !s); setShowHistory(false); }} style={{ ...iconBtn, background: showCode ? t.accentSoft : 'transparent', borderColor: showCode ? t.accent : t.panelBorder }}>
           <Icon name="code" size={15} /> Code
         </button>
@@ -247,7 +340,11 @@ export function EditorScreen() {
         </button>
         <button
           onClick={() => {
-            setSimOn((s) => !s);
+            setSimOn((s) => {
+              const next = !s;
+              if (next) setWiringMode(false);
+              return next;
+            });
             setPressed([]);
             setTimeMs(0);
           }}
@@ -318,7 +415,20 @@ export function EditorScreen() {
           )}
 
           {doc ? (
-            <CircuitCanvas doc={doc} mode={view} route={activeRoute} highlightNet={highlightNet} onHoverNet={setHighlightNet} sim={simState} onPressPart={togglePress} onSelectPart={(ref, x, y) => setSelected({ ref, x, y })} />
+            <CircuitCanvas
+              doc={doc}
+              mode={view}
+              route={activeRoute}
+              highlightNet={highlightNet}
+              onHoverNet={setHighlightNet}
+              sim={simState}
+              onPressPart={togglePress}
+              onSelectPart={wiringMode ? undefined : (ref, x, y) => setSelected({ ref, x, y })}
+              wiringMode={wiringMode}
+              pendingPin={pendingPin}
+              flaggedPins={flaggedPins}
+              onPinClick={onPinClick}
+            />
           ) : (
             <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: t.faint, fontSize: 14 }}>
               Loading project…

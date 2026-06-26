@@ -1,5 +1,10 @@
 import { NETLIST_SCHEMA } from '@ohmbase/netlist';
+import { getBoard } from '@ohmbase/library';
 import type { Board, Layout, Netlist, ProjectDocument } from '@ohmbase/netlist';
+
+function boardRef(board: Board): string {
+  return getBoard(board)?.ref ?? 'UNO';
+}
 
 function uid(): string {
   const c = globalThis.crypto;
@@ -55,6 +60,29 @@ export function newButtonLedProject(name?: string): ProjectDocument {
   };
 }
 
+export const BOARD_OPTIONS: Array<{ id: Board; name: string }> = [
+  { id: 'arduino_uno_r3', name: 'Arduino Uno R3' },
+  { id: 'arduino_nano', name: 'Arduino Nano' },
+  { id: 'esp32_devkit', name: 'ESP32 DevKit' },
+];
+
+/** A new, empty project for the given board, carrying the description as intent so the editor can
+ *  auto-generate it on open. */
+export function newProject(name: string, board: Board, intent: string): ProjectDocument {
+  const now = Date.now();
+  return {
+    id: uid(),
+    name: name.trim() || 'Untitled',
+    board,
+    netlist: { schema: NETLIST_SCHEMA, board, intent: intent.trim(), parts: [], nets: [], firmware_contract: { pins: {} } },
+    layout: { placements: [{ ref: boardRef(board), x: 60, y: 120, rotation: 0 }], protectedWires: [] },
+    code: '',
+    history: [],
+    createdAt: now,
+    modifiedAt: now,
+  };
+}
+
 export function newBlankProject(name: string, board: Board = 'arduino_uno_r3'): ProjectDocument {
   const now = Date.now();
   return {
@@ -62,7 +90,7 @@ export function newBlankProject(name: string, board: Board = 'arduino_uno_r3'): 
     name: name.trim() || 'Untitled',
     board,
     netlist: { schema: NETLIST_SCHEMA, board, intent: '', parts: [], nets: [], firmware_contract: { pins: {} } },
-    layout: { placements: [{ ref: 'UNO', x: 60, y: 120, rotation: 0 }], protectedWires: [] },
+    layout: { placements: [{ ref: boardRef(board), x: 60, y: 120, rotation: 0 }], protectedWires: [] },
     code: '',
     history: [],
     createdAt: now,

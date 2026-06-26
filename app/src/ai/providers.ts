@@ -1,3 +1,4 @@
+import { getBoard } from '@ohmbase/library';
 import type { Board, NetlistDiff, PinMode } from '@ohmbase/netlist';
 import type { ErcFinding } from '@ohmbase/erc';
 import { chatJson } from './openaiClient';
@@ -22,13 +23,21 @@ function rawToDiff(raw: RawDiff): NetlistDiff {
   };
 }
 
+// Board-appropriate pins for the scripted demos (Nano shares the Uno's pins; ESP32 uses GPIO).
+function boardPins(board: Board): { ref: string; led: string; buzz: string; btn: string; gnd: string } {
+  const ref = getBoard(board)?.ref ?? 'UNO';
+  if (board === 'esp32_devkit') return { ref, led: 'GPIO2', buzz: 'GPIO4', btn: 'GPIO5', gnd: 'GND' };
+  return { ref, led: 'D13', buzz: 'D8', btn: 'D2', gnd: 'GND' };
+}
+
 /** Scripted provider — runs the whole real pipeline (ERC + router) with no network or key. */
 export const mockProvider: AiProvider = {
   id: 'mock',
-  propose(prompt) {
+  propose(prompt, board) {
     const p = prompt.toLowerCase();
     const color = /green/.test(p) ? 'green' : /blue/.test(p) ? 'blue' : /yellow/.test(p) ? 'yellow' : 'red';
     const wantsButton = /button|press|hold|switch|while held/.test(p);
+    const pins = boardPins(board);
 
     if (/buzz|sound|beep|tone|alarm|piezo/.test(p)) {
       return Promise.resolve({
@@ -37,11 +46,11 @@ export const mockProvider: AiProvider = {
           { ref: 'BZ1', lib: 'buzzer' },
         ],
         add_nets: [
-          { name: 'BTN_READ', pins: ['UNO.D2', 'SW1.1'] },
-          { name: 'BUZZ', pins: ['UNO.D8', 'BZ1.pos'] },
-          { name: 'GND', pins: ['SW1.2', 'BZ1.neg', 'UNO.GND'] },
+          { name: 'BTN_READ', pins: [`${pins.ref}.${pins.btn}`, 'SW1.1'] },
+          { name: 'BUZZ', pins: [`${pins.ref}.${pins.buzz}`, 'BZ1.pos'] },
+          { name: 'GND', pins: ['SW1.2', 'BZ1.neg', `${pins.ref}.${pins.gnd}`] },
         ],
-        firmware_patch: { D2: 'INPUT_PULLUP', D8: 'OUTPUT' },
+        firmware_patch: { [pins.btn]: 'INPUT_PULLUP', [pins.buzz]: 'OUTPUT' },
       });
     }
 
@@ -53,12 +62,12 @@ export const mockProvider: AiProvider = {
           { ref: 'SW1', lib: 'button_6mm' },
         ],
         add_nets: [
-          { name: 'LED_DRIVE', pins: ['UNO.D13', 'R1.1'] },
+          { name: 'LED_DRIVE', pins: [`${pins.ref}.${pins.led}`, 'R1.1'] },
           { name: 'LED_A', pins: ['R1.2', 'LED1.anode'] },
-          { name: 'GND', pins: ['LED1.cathode', 'SW1.2', 'UNO.GND'] },
-          { name: 'BTN_READ', pins: ['SW1.1', 'UNO.D2'] },
+          { name: 'GND', pins: ['LED1.cathode', 'SW1.2', `${pins.ref}.${pins.gnd}`] },
+          { name: 'BTN_READ', pins: ['SW1.1', `${pins.ref}.${pins.btn}`] },
         ],
-        firmware_patch: { D13: 'OUTPUT', D2: 'INPUT_PULLUP' },
+        firmware_patch: { [pins.led]: 'OUTPUT', [pins.btn]: 'INPUT_PULLUP' },
       });
     }
 
@@ -68,11 +77,11 @@ export const mockProvider: AiProvider = {
         { ref: 'LED1', lib: 'led_5mm', value: color },
       ],
       add_nets: [
-        { name: 'LED_DRIVE', pins: ['UNO.D13', 'R1.1'] },
+        { name: 'LED_DRIVE', pins: [`${pins.ref}.${pins.led}`, 'R1.1'] },
         { name: 'LED_A', pins: ['R1.2', 'LED1.anode'] },
-        { name: 'GND', pins: ['LED1.cathode', 'UNO.GND'] },
+        { name: 'GND', pins: ['LED1.cathode', `${pins.ref}.${pins.gnd}`] },
       ],
-      firmware_patch: { D13: 'OUTPUT' },
+      firmware_patch: { [pins.led]: 'OUTPUT' },
     });
   },
 };

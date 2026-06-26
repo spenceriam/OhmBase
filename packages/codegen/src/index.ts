@@ -21,8 +21,10 @@ const BUZZER_LIBS = new Set(['buzzer', 'piezo']);
 const INPUT_LIBS = new Set(['button_6mm', 'button', 'potentiometer']);
 
 function pinExpr(pid: string): string {
-  const m = /^D(\d+)$/.exec(pid);
-  if (m) return m[1]!;
+  const d = /^D(\d+)$/.exec(pid);
+  if (d) return d[1]!;
+  const g = /^GPIO(\d+)$/.exec(pid);
+  if (g) return g[1]!; // ESP32 GPIO<n> -> n
   return pid; // A0.. stay symbolic (valid Arduino constants)
 }
 

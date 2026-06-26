@@ -16,8 +16,8 @@ export const LED_COLORS: Record<string, string> = {
   blue: '#4178B8',
 };
 
-/** Arduino Uno board art (300x210, top-left origin). Pin dots are overlaid by CircuitCanvas. */
-export function UnoArt({ sim = false }: { sim?: boolean }) {
+/** Board art (300x210, top-left origin). Pin dots are overlaid by CircuitCanvas. */
+export function UnoArt({ sim = false, label = 'UNO' }: { sim?: boolean; label?: string }) {
   return (
     <g>
       <rect x="0" y="0" width="300" height="210" fill="#0E7C86" stroke="rgba(0,0,0,0.18)" strokeWidth="1.5" />
@@ -27,7 +27,7 @@ export function UnoArt({ sim = false }: { sim?: boolean }) {
       <rect x="36" y="190" width="240" height="14" fill="#222" />
       <rect x="100" y="120" width="130" height="32" fill="#1E1E1E" />
       <text x="150" y="80" textAnchor="middle" fontFamily="monospace" fontWeight="700" fontSize="22" fill="#EAF4F2">
-        UNO
+        {label}
       </text>
       <text x="150" y="98" textAnchor="middle" fontFamily="monospace" fontSize="9" fill="#BFD8D4" letterSpacing="2">
         DIGITAL

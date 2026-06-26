@@ -38,7 +38,7 @@ function PartBody({
   boardOn: boolean;
 }) {
   const board = getBoard(doc.board);
-  if (board && pl.ref === board.ref) return mode === 'wiring' ? <UnoArt sim={boardOn} /> : <BoardSymbol />;
+  if (board && pl.ref === board.ref) return mode === 'wiring' ? <UnoArt sim={boardOn} label={board.ref} /> : <BoardSymbol />;
   const lib = libOf(doc, pl.ref);
   const value = valueOf(doc, pl.ref);
   if (lib === 'resistor') return mode === 'wiring' ? <ResistorArt value={value} /> : <ResistorSymbol />;
@@ -62,6 +62,10 @@ export function CircuitCanvas({
   sim = null,
   onPressPart,
   onSelectPart,
+  wiringMode = false,
+  pendingPin = null,
+  flaggedPins,
+  onPinClick,
 }: {
   doc: ProjectDocument;
   mode: CanvasMode;
@@ -72,8 +76,12 @@ export function CircuitCanvas({
   sim?: SimState | null;
   onPressPart?: (ref: string) => void;
   onSelectPart?: (ref: string, x: number, y: number) => void;
+  wiringMode?: boolean;
+  pendingPin?: string | null;
+  flaggedPins?: string[];
+  onPinClick?: (pinRef: string) => void;
 }) {
-  const dots = pinDots(doc);
+  const dots = pinDots(doc, wiringMode);
   const viewBox = fitViewBox(doc);
   const nets = route ? Object.entries(route.segmentsByNet) : [];
   const boardRef = getBoard(doc.board)?.ref;
@@ -118,20 +126,33 @@ export function CircuitCanvas({
         })}
       </g>
 
-      {/* Pin dots + labels (+ sim badges) */}
+      {/* Pin dots + labels (+ sim badges, + wiring affordances) */}
       <g>
         {dots.map((d) => {
+          const full = `${d.ref}.${d.pin}`;
           const high = sim && d.ref === boardRef && d.pin in sim.pinHigh ? sim.pinHigh[d.pin] : undefined;
+          const isPending = wiringMode && pendingPin === full;
+          const isFlagged = !!flaggedPins?.includes(full);
+          const isTarget = wiringMode && !!pendingPin && pendingPin !== full;
+          let fill = PIN_FILL[d.role] ?? '#FFD700';
+          if (isFlagged) fill = '#9E3325';
+          if (isTarget) fill = '#3E8E5A';
+          if (isPending) fill = '#FF8C00';
+          const r = isPending ? 6 : isTarget || isFlagged ? 5 : 4;
           return (
-            <g key={`${d.ref}.${d.pin}`}>
-              <circle cx={d.at.x} cy={d.at.y} r={4} fill={PIN_FILL[d.role] ?? '#FFD700'} stroke="#7A6A2A" strokeWidth={0.6} />
-              {showPinLabels && high === undefined && (
-                <text x={d.at.x} y={d.at.y - 8} textAnchor="middle" fontFamily="'IBM Plex Mono', monospace" fontSize={9} fill="#8A8174">
+            <g key={full}>
+              {wiringMode && onPinClick && (
+                <circle cx={d.at.x} cy={d.at.y} r={11} fill="transparent" style={{ cursor: 'pointer' }} onClick={() => onPinClick(full)} />
+              )}
+              {(isTarget || isPending) && <circle cx={d.at.x} cy={d.at.y} r={9} fill="none" stroke={isPending ? '#FF8C00' : '#3E8E5A'} strokeWidth={1.5} opacity={0.6} />}
+              <circle cx={d.at.x} cy={d.at.y} r={r} fill={fill} stroke="#7A6A2A" strokeWidth={0.6} className={isFlagged ? 'ob-pulse' : undefined} style={{ pointerEvents: 'none' }} />
+              {(showPinLabels || wiringMode) && high === undefined && (
+                <text x={d.at.x} y={d.at.y - 8} textAnchor="middle" fontFamily="'IBM Plex Mono', monospace" fontSize={9} fill="#8A8174" style={{ pointerEvents: 'none' }}>
                   {d.label}
                 </text>
               )}
               {high !== undefined && (
-                <text x={d.at.x} y={d.at.y - 8} textAnchor="middle" fontFamily="'IBM Plex Mono', monospace" fontSize={10} fontWeight={700} fill={high ? '#3E8E5A' : '#B5AC9C'}>
+                <text x={d.at.x} y={d.at.y - 8} textAnchor="middle" fontFamily="'IBM Plex Mono', monospace" fontSize={10} fontWeight={700} fill={high ? '#3E8E5A' : '#B5AC9C'} style={{ pointerEvents: 'none' }}>
                   {high ? 'H' : 'L'}
                 </text>
               )}

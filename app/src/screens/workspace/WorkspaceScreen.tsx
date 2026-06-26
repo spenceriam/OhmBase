@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { ProjectSummary } from '@ohmbase/netlist';
+import type { Board, ProjectDocument, ProjectSummary } from '@ohmbase/netlist';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Wordmark } from '../../theme/Wordmark';
 import { Button } from '../../ui/Button';
@@ -8,7 +8,8 @@ import { Icon } from '../../theme/icons';
 import { useGhostText } from '../../lib/useGhostText';
 import { deriveProjectName } from '../../lib/projectName';
 import { indexedDbStore } from '../../persistence/indexeddb';
-import { newBlankProject, newButtonLedProject, seedProjects } from '../../data/demoProject';
+import { BOARD_OPTIONS, newProject, seedProjects } from '../../data/demoProject';
+import { StarterGallery } from '../../features/starter-gallery/StarterGallery';
 
 const EXAMPLES = [
   'A button that lights an LED while held',
@@ -29,8 +30,10 @@ export function WorkspaceScreen() {
   const [name, setName] = useState('');
   const [nameEdited, setNameEdited] = useState(false);
   const [desc, setDesc] = useState('');
+  const [board, setBoard] = useState<Board>('arduino_uno_r3');
   const [error, setError] = useState('');
   const [recents, setRecents] = useState<ProjectSummary[]>([]);
+  const [showGallery, setShowGallery] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -53,7 +56,7 @@ export function WorkspaceScreen() {
     if (error) setError('');
   }
 
-  async function open(doc: ReturnType<typeof newButtonLedProject>) {
+  async function open(doc: ProjectDocument) {
     await indexedDbStore.put(doc);
     navigate(`/editor/${doc.id}`);
   }
@@ -63,12 +66,12 @@ export function WorkspaceScreen() {
       setError('Name your project first.');
       return;
     }
-    // Until M4 wires real AI, building seeds the canonical button→LED circuit.
-    void open(newButtonLedProject(name));
+    // Create the project with the chosen board + description; the editor generates it on open.
+    void open(newProject(name, board, desc));
   }
 
   function blank() {
-    void open(newBlankProject(name || 'Untitled'));
+    void open(newProject(name || 'Untitled', board, ''));
   }
 
   return (
@@ -138,7 +141,7 @@ export function WorkspaceScreen() {
             }}
           />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
-            <button
+            <label
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -150,8 +153,19 @@ export function WorkspaceScreen() {
                 color: t.ink,
               }}
             >
-              <Icon name="chip" size={15} /> Arduino Uno R3 <Icon name="chevD" size={14} />
-            </button>
+              <Icon name="chip" size={15} />
+              <select
+                value={board}
+                onChange={(e) => setBoard(e.target.value as Board)}
+                style={{ border: 'none', background: 'transparent', fontSize: 13, color: t.ink, outline: 'none', cursor: 'pointer' }}
+              >
+                {BOARD_OPTIONS.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
             <Button variant="primary" onClick={build}>
               Build it
             </Button>
@@ -165,7 +179,9 @@ export function WorkspaceScreen() {
           <Button variant="outline" onClick={blank}>
             Blank canvas
           </Button>
-          <Button variant="ghost">Starter gallery</Button>
+          <Button variant="ghost" onClick={() => setShowGallery(true)}>
+            Starter gallery
+          </Button>
         </div>
 
         <h2
@@ -202,6 +218,8 @@ export function WorkspaceScreen() {
           ))}
         </div>
       </main>
+
+      {showGallery && <StarterGallery onClose={() => setShowGallery(false)} onPick={(doc) => void open(doc)} />}
     </div>
   );
 }

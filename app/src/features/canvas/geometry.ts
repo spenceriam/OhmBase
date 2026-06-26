@@ -15,8 +15,8 @@ export interface PinDot {
   role: string;
 }
 
-/** Pin anchor points to draw as dots + labels. Board pins shown only if wired. */
-export function pinDots(doc: ProjectDocument): PinDot[] {
+/** Pin anchor points to draw as dots + labels. Board pins shown only if wired (unless `all`). */
+export function pinDots(doc: ProjectDocument, all = false): PinDot[] {
   const dots: PinDot[] = [];
   const board = getBoard(doc.board);
   const used = new Set(doc.netlist.nets.flatMap((n) => n.pins));
@@ -25,7 +25,7 @@ export function pinDots(doc: ProjectDocument): PinDot[] {
     if (board && pl.ref === board.ref) {
       for (const bp of board.pins) {
         const full = `${board.ref}.${bp.id}`;
-        if (!used.has(full)) continue;
+        if (!all && !used.has(full)) continue;
         const at = pinPosition(doc.netlist, doc.layout, full);
         if (at) dots.push({ ref: pl.ref, pin: bp.id, label: bp.id, at, role: bp.role });
       }
