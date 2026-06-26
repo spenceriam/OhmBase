@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { applyDiff } from '@ohmbase/netlist';
+import { applyDiff, removePart } from '@ohmbase/netlist';
 import type { Netlist, ProjectDocument } from '@ohmbase/netlist';
 import { routeNetlist } from '@ohmbase/router';
 import { codeToString, generateCode } from '@ohmbase/codegen';
 import { runErc } from '@ohmbase/erc';
-import { getPart } from '@ohmbase/library';
+import { getPart, PARTS } from '@ohmbase/library';
 import { useTheme } from '../../theme/ThemeProvider';
 import { Wordmark } from '../../theme/Wordmark';
 import { Icon } from '../../theme/icons';
 import { useProjectStore } from '../../store/projectStore';
 import { indexedDbStore } from '../../persistence/indexeddb';
-import { CircuitCanvas } from '../../features/canvas/CircuitCanvas';
+import { CircuitCanvas, PART_DND_MIME } from '../../features/canvas/CircuitCanvas';
+import { ContextMenu } from '../../features/canvas/ContextMenu';
+import type { Pt } from '../../features/canvas/geometry';
+import { nextRef } from '../../data/demoProject';
 import { CodePanel } from '../../features/code-panel/CodePanel';
 import { SettingsModal } from '../../features/settings/SettingsModal';
 import { useConnection } from '../../ai/connectionStore';
@@ -80,6 +83,7 @@ export function EditorScreen() {
   const [wiringMode, setWiringMode] = useState(false);
   const [pendingPin, setPendingPin] = useState<string | null>(null);
   const [selected, setSelected] = useState<{ ref: string; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{ kind: 'part' | 'wire'; id: string; x: number; y: number } | null>(null);
   const undoStack = useRef<ProjectDocument[]>([]);
   const [undoDepth, setUndoDepth] = useState(0);
   const autoGen = useRef<Set<string>>(new Set());
@@ -124,6 +128,44 @@ export function EditorScreen() {
     if (!current) return;
     const next: ProjectDocument = { ...current, netlist: snapshot.netlist, layout: snapshot.layout, code: '', modifiedAt: Date.now() };
     commit(next, current);
+  }
+
+  // Drag a library part onto the canvas → a loose, unwired part (ERC then flags its open pins).
+  function dropPart(lib: string, at: Pt) {
+    const current = useProjectStore.getState().doc;
+    if (!current) return;
+    const def = getPart(lib);
+    if (!def) return;
+    const ref = nextRef(current.netlist.parts, lib);
+    const newNetlist = applyDiff(current.netlist, { add_parts: [{ ref, lib, ...(def.defaultValue ? { value: def.defaultValue } : {}) }] });
+    const layout = { ...current.layout, placements: [...current.layout.placements, { ref, x: Math.round(at.x), y: Math.round(at.y), rotation: 0 as const }] };
+    const entry = { id: `h${nextId()}`, label: `You · added ${ref} (${def.name})`, stamp: Date.now(), author: 'user' as const, snapshot: { netlist: newNetlist, layout } };
+    commit({ ...current, netlist: newNetlist, layout, code: '', modifiedAt: Date.now(), history: [...current.history, entry] }, current);
+  }
+
+  // Reposition a placed part. No history checkpoint (moves are frequent) — still Undo-able via commit.
+  function movePart(ref: string, at: Pt) {
+    const current = useProjectStore.getState().doc;
+    if (!current) return;
+    const placements = current.layout.placements.map((p) => (p.ref === ref ? { ...p, x: Math.round(at.x), y: Math.round(at.y) } : p));
+    commit({ ...current, layout: { ...current.layout, placements }, code: '', modifiedAt: Date.now() }, current);
+  }
+
+  function deletePart(ref: string) {
+    const current = useProjectStore.getState().doc;
+    if (!current) return;
+    const newNetlist = removePart(current.netlist, ref);
+    const layout = { ...current.layout, placements: current.layout.placements.filter((p) => p.ref !== ref) };
+    const entry = { id: `h${nextId()}`, label: `You · deleted ${ref}`, stamp: Date.now(), author: 'user' as const, snapshot: { netlist: newNetlist, layout } };
+    commit({ ...current, netlist: newNetlist, layout, code: '', modifiedAt: Date.now(), history: [...current.history, entry] }, current);
+  }
+
+  function deleteWire(net: string) {
+    const current = useProjectStore.getState().doc;
+    if (!current) return;
+    const newNetlist = applyDiff(current.netlist, { remove_nets: [net] });
+    const entry = { id: `h${nextId()}`, label: `You · removed ${net}`, stamp: Date.now(), author: 'user' as const, snapshot: { netlist: newNetlist, layout: current.layout } };
+    commit({ ...current, netlist: newNetlist, code: '', modifiedAt: Date.now(), history: [...current.history, entry] }, current);
   }
 
   useEffect(() => {
@@ -418,38 +460,41 @@ export function EditorScreen() {
           </div>
           {(
             [
-              ['BOARDS', ['Arduino Uno R3', 'Arduino Nano', 'ESP32 DevKit']],
-              ['OUTPUT', ['LED 5mm', 'RGB LED', 'Piezo buzzer']],
-              ['INPUT', ['Push button', 'Potentiometer']],
-              ['PASSIVES', ['Resistor', 'Capacitor']],
+              ['OUTPUT', ['led_5mm', 'buzzer']],
+              ['INPUT', ['button_6mm']],
+              ['PASSIVES', ['resistor', 'capacitor']],
             ] as const
-          ).map(([group, items]) => (
+          ).map(([group, ids]) => (
             <div key={group} style={{ marginBottom: 16 }}>
               <div className="ob-mono" style={{ fontSize: 10, letterSpacing: 0.8, color: t.faint, marginBottom: 8 }}>
                 {group}
               </div>
-              {items.map((it) => (
-                <div key={it} style={{ border: `1px solid ${t.panelBorder}`, padding: '8px 10px', marginBottom: 6, fontSize: 13, background: t.bg, cursor: 'grab' }}>
-                  {it}
-                </div>
-              ))}
+              {ids.map((id) => {
+                const def = PARTS[id];
+                if (!def) return null;
+                return (
+                  <div
+                    key={id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData(PART_DND_MIME, id);
+                      e.dataTransfer.effectAllowed = 'copy';
+                    }}
+                    title={`Drag ${def.name} onto the canvas`}
+                    style={{ border: `1px solid ${t.panelBorder}`, padding: '8px 10px', marginBottom: 6, fontSize: 13, background: t.bg, cursor: 'grab' }}
+                  >
+                    {def.name}
+                  </div>
+                );
+              })}
             </div>
           ))}
+          <div style={{ fontSize: 11, color: t.faint, lineHeight: 1.5, marginTop: 4 }}>
+            Drag a part onto the canvas, then use <b>Wire</b> to connect it — or ask the assistant to integrate it.
+          </div>
         </aside>
 
         <main className="ob-dotgrid" style={{ flex: 1, position: 'relative', minWidth: 0 }}>
-          <div style={{ position: 'absolute', top: 12, left: 12, zIndex: 1, display: 'flex', border: `1px solid ${t.panelBorder}`, background: t.panel }}>
-            <button style={{ border: 'none', background: 'transparent', padding: 8 }}>
-              <Icon name="minus" size={16} />
-            </button>
-            <span className="ob-mono" style={{ padding: '8px 10px', fontSize: 12, color: t.inkSoft }}>
-              100%
-            </span>
-            <button style={{ border: 'none', background: 'transparent', padding: 8 }}>
-              <Icon name="plus" size={16} />
-            </button>
-          </div>
-
           {onboard && doc && (
             <div
               style={{
@@ -511,6 +556,10 @@ export function EditorScreen() {
               sim={simState}
               onPressPart={togglePress}
               onSelectPart={wiringMode ? undefined : (ref, x, y) => setSelected({ ref, x, y })}
+              onMovePart={movePart}
+              onDropPart={simOn ? undefined : dropPart}
+              onContextPart={(ref, x, y) => setMenu({ kind: 'part', id: ref, x, y })}
+              onContextWire={(net, x, y) => setMenu({ kind: 'wire', id: net, x, y })}
               wiringMode={wiringMode}
               pendingPin={pendingPin}
               flaggedPins={flaggedPins}
@@ -643,6 +692,22 @@ export function EditorScreen() {
 
       {selected && doc && (
         <PartPopover doc={doc} partRef={selected.ref} at={{ x: selected.x, y: selected.y }} onSetValue={setValue} onClose={() => setSelected(null)} />
+      )}
+      {menu && doc && (
+        <ContextMenu
+          at={{ x: menu.x, y: menu.y }}
+          onClose={() => setMenu(null)}
+          items={
+            menu.kind === 'part'
+              ? [
+                  ...((getPart(doc.netlist.parts.find((p) => p.ref === menu.id)?.lib ?? '')?.values?.length ?? 0) > 0
+                    ? [{ label: 'Edit value…', onClick: () => setSelected({ ref: menu.id, x: menu.x, y: menu.y }) }]
+                    : []),
+                  { label: `Delete ${menu.id}`, danger: true, onClick: () => deletePart(menu.id) },
+                ]
+              : [{ label: 'Delete connection', danger: true, onClick: () => deleteWire(menu.id) }]
+          }
+        />
       )}
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>

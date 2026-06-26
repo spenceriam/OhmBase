@@ -7,6 +7,13 @@ export interface Pt {
   y: number;
 }
 
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface PinDot {
   ref: string;
   pin: string;
@@ -42,7 +49,8 @@ export function pinDots(doc: ProjectDocument, all = false): PinDot[] {
   return dots;
 }
 
-export function fitViewBox(doc: ProjectDocument, pad = 90): string {
+/** The auto-fit viewBox rect that frames the whole circuit (board bounds + every pin) with padding. */
+export function fitViewBoxRect(doc: ProjectDocument, pad = 90): Rect {
   const pts: Pt[] = [];
   const board = getBoard(doc.board);
   for (const pl of doc.layout.placements) {
@@ -50,14 +58,20 @@ export function fitViewBox(doc: ProjectDocument, pad = 90): string {
       pts.push({ x: pl.x, y: pl.y }, { x: pl.x + board.width, y: pl.y + board.height });
     }
   }
-  for (const dot of pinDots(doc)) pts.push(dot.at);
+  // Include all part pins (whether wired or not) so loose dropped parts stay in frame.
+  for (const dot of pinDots(doc, true)) pts.push(dot.at);
 
-  if (pts.length === 0) return '0 0 800 500';
+  if (pts.length === 0) return { x: 0, y: 0, w: 800, h: 500 };
   const xs = pts.map((p) => p.x);
   const ys = pts.map((p) => p.y);
   const minX = Math.min(...xs);
   const minY = Math.min(...ys);
   const maxX = Math.max(...xs);
   const maxY = Math.max(...ys);
-  return `${minX - pad} ${minY - pad} ${maxX - minX + pad * 2} ${maxY - minY + pad * 2}`;
+  return { x: minX - pad, y: minY - pad, w: maxX - minX + pad * 2, h: maxY - minY + pad * 2 };
+}
+
+export function fitViewBox(doc: ProjectDocument, pad = 90): string {
+  const r = fitViewBoxRect(doc, pad);
+  return `${r.x} ${r.y} ${r.w} ${r.h}`;
 }

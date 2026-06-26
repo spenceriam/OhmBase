@@ -83,6 +83,24 @@ export function newProject(name: string, board: Board, intent: string): ProjectD
   };
 }
 
+/** Reference-designator prefix per library part, for parts dropped onto the canvas. */
+const REF_PREFIX: Record<string, string> = {
+  resistor: 'R',
+  led_5mm: 'LED',
+  button_6mm: 'SW',
+  buzzer: 'BZ',
+  capacitor: 'C',
+};
+
+/** Next free reference designator for a library part (R1, R2, … / LED1, …). */
+export function nextRef(parts: Array<{ ref: string }>, lib: string): string {
+  const prefix = REF_PREFIX[lib] ?? (lib.replace(/[^a-z]/gi, '').slice(0, 2).toUpperCase() || 'U');
+  const used = new Set(parts.map((p) => p.ref));
+  let n = 1;
+  while (used.has(`${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
+
 export function newBlankProject(name: string, board: Board = 'arduino_uno_r3'): ProjectDocument {
   const now = Date.now();
   return {

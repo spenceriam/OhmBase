@@ -33,3 +33,15 @@ export function applyDiff(base: Netlist, diff: NetlistDiff): Netlist {
 
   return { ...base, parts, nets, firmware_contract: { pins } };
 }
+
+/**
+ * Remove a part and prune it from every net, dropping nets that fall below two pins (a single
+ * remaining pin is no longer a connection). Pure; used by the canvas right-click delete.
+ */
+export function removePart(base: Netlist, ref: string): Netlist {
+  const stripped = applyDiff(base, { remove_parts: [ref] });
+  const nets = stripped.nets
+    .map((n) => ({ ...n, pins: n.pins.filter((p) => p.split('.')[0] !== ref) }))
+    .filter((n) => n.pins.length >= 2);
+  return { ...stripped, nets };
+}
