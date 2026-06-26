@@ -24,10 +24,12 @@ packages/
   erc/               @ohmbase/erc     — 10 electrical-rule checks (the gate)
   router/            @ohmbase/router  — deterministic orthogonal wire router
   codegen/           @ohmbase/codegen — netlist → Arduino .ino
-  sim/               @ohmbase/sim     — simulation core (AVR8js)
-legacy/v1-app/       The abandoned Nov-2025 Next.js app — reference only, never built
+  sim/               @ohmbase/sim     — simulation core (AVR8js real firmware + approximate model)
 OhmBase Redesign/    Spec, interactive prototype, and design docs (read-only reference)
 ```
+
+> The abandoned Nov-2025 Next.js v1 app was removed at cutover; it remains in git history
+> (commit `a72a501` and earlier under `legacy/v1-app/`) if you need to reference it.
 
 ## Develop
 
