@@ -1,0 +1,19 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@ohmbase/netlist": ["../packages/netlist/src/index.ts"],
+      "@ohmbase/library": ["../packages/library/src/index.ts"],
+      "@ohmbase/erc": ["../packages/erc/src/index.ts"],
+      "@ohmbase/router": ["../packages/router/src/index.ts"],
+      "@ohmbase/codegen": ["../packages/codegen/src/index.ts"],
+      "@ohmbase/sim": ["../packages/sim/src/index.ts"],
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}

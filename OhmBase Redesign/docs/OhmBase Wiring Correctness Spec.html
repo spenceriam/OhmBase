@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OhmBase — AI Wiring Correctness Spec</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #3B3630; --ink-soft: #6B6557; --faint: #A39A8B;
+    --accent: #C25E3E; --accent-soft: #F6E3DA;
+    --border: #E5DCC9; --bg: #FAF6EE; --panel: #FFFFFF;
+    --ok: #3E8E5A; --err: #9E3325;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  body { font-family: 'Hanken Grotesk', sans-serif; color: var(--ink); font-size: 15px; line-height: 1.6; }
+  .page { max-width: 860px; margin: 0 auto; padding: 56px 40px 80px; }
+  h1, h2, h3 { font-family: 'Archivo', sans-serif; letter-spacing: -0.3px; }
+  h1 { font-size: 30px; font-weight: 800; margin: 8px 0 4px; }
+  h2 { font-size: 20px; font-weight: 700; margin: 44px 0 10px; padding-top: 18px; border-top: 2px solid var(--ink); }
+  h2 .num { color: var(--accent); margin-right: 10px; font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 16px; }
+  h3 { font-size: 15px; font-weight: 700; margin: 24px 0 6px; }
+  p { margin: 8px 0; }
+  .kicker { font-family: 'IBM Plex Mono', monospace; font-size: 12px; letter-spacing: 1.5px; color: var(--accent); font-weight: 600; }
+  .meta { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--faint); margin-bottom: 28px; }
+  .callout { background: var(--accent-soft); border-left: none; padding: 14px 18px; margin: 16px 0; font-size: 14px; }
+  .callout b { color: var(--ink); }
+  pre { background: #2F2C26; color: #E8E2D2; font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; line-height: 1.65; padding: 16px 18px; overflow-x: auto; margin: 12px 0; }
+  pre .k { color: #E0A23C; } pre .s { color: #A8C97F; } pre .c { color: #8A8174; } pre .n { color: #E89A7E; }
+  code { font-family: 'IBM Plex Mono', monospace; font-size: 13px; background: #F1EADB; padding: 1px 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 12px 0; background: var(--panel); }
+  th { text-align: left; font-family: 'Archivo', sans-serif; font-size: 12px; letter-spacing: 0.5px; padding: 8px 12px; border-bottom: 2px solid var(--ink); }
+  td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  td.mono, .mono { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; }
+  .rule-id { color: var(--accent); font-weight: 600; white-space: nowrap; }
+  ul, ol { margin: 8px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  .pipeline { display: flex; gap: 0; align-items: stretch; margin: 18px 0; }
+  .stage { flex: 1; background: var(--panel); border: 1px solid var(--border); padding: 12px 13px; }
+  .stage.hot { background: var(--accent-soft); border-color: var(--accent); }
+  .stage b { font-size: 13px; display: block; }
+  .stage span { font-size: 11.5px; color: var(--ink-soft); line-height: 1.45; display: block; margin-top: 4px; }
+  .arrow { align-self: center; padding: 0 5px; color: var(--ink-soft); }
+  .footnote { font-size: 12.5px; color: var(--ink-soft); border-top: 1px solid var(--border); margin-top: 40px; padding-top: 14px; }
+  @media print {
+    body { background: #fff; font-size: 11pt; }
+    .page { padding: 0; max-width: none; }
+    h2 { break-after: avoid; }
+    pre, table, .pipeline { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="kicker">OHMBASE · ENGINEERING SPEC</div>
+  <h1>AI Wiring Correctness</h1>
+  <div class="meta">v1.0 · June 11, 2026 · companion to the OhmBase interactive prototype</div>
+
+  <div class="callout">
+    <b>Why this document exists.</b> OhmBase v1 (Nov 2025) asked a model to draw a schematic and it wired things wrong often enough to kill trust — and the project. The fix is architectural, not a better prompt: <b>the model never draws and never invents. It selects parts from a curated library and emits a structured netlist; deterministic code validates and routes it.</b> Decades of circuit-building knowledge lives in the part definitions and the rule set — places where it is checkable — not in the model's imagination.
+  </div>
+
+  <h2><span class="num">1</span>The pipeline</h2>
+  <div class="pipeline">
+    <div class="stage"><b>1 · Understand</b><span>Prompt → part list + intent. Parts only from the library.</span></div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>2 · Netlist</b><span>Model emits pin-to-pin connections as JSON. No geometry.</span></div>
+    <div class="arrow">→</div>
+    <div class="stage hot"><b>3 · Rule check</b><span>Deterministic ERC. Code, not AI. Hard gate.</span></div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>4 · Route</b><span>Layout engine computes wire paths + colors. 2–3 variants.</span></div>
+    <div class="arrow">→</div>
+    <div class="stage"><b>5 · Confirm</b><span>Ghost preview; user approves before anything lands.</span></div>
+  </div>
+  <p>A rule-check failure loops back to stage 2 with the machine-readable error attached; the model retries (max 3) before surfacing a friendly failure. The user never sees an unchecked circuit.</p>
+
+  <h2><span class="num">2</span>Netlist schema</h2>
+  <p>The only thing the model is allowed to produce. Every <code>part</code> must exist in the library; every <code>pin</code> must exist on that part's definition. Anything else is rejected before ERC even runs.</p>
+<pre>{
+  <span class="k">"schema"</span>: <span class="s">"ohmbase.netlist/1"</span>,
+  <span class="k">"board"</span>: <span class="s">"arduino_uno_r3"</span>,
+  <span class="k">"intent"</span>: <span class="s">"Push button lights LED while held"</span>,
+  <span class="k">"parts"</span>: [
+    { <span class="k">"ref"</span>: <span class="s">"R1"</span>,   <span class="k">"lib"</span>: <span class="s">"resistor"</span>,    <span class="k">"value"</span>: <span class="s">"220ohm"</span> },
+    { <span class="k">"ref"</span>: <span class="s">"LED1"</span>, <span class="k">"lib"</span>: <span class="s">"led_5mm"</span>,     <span class="k">"value"</span>: <span class="s">"red"</span> },
+    { <span class="k">"ref"</span>: <span class="s">"SW1"</span>,  <span class="k">"lib"</span>: <span class="s">"button_6mm"</span> }
+  ],
+  <span class="k">"nets"</span>: [
+    { <span class="k">"name"</span>: <span class="s">"LED_DRIVE"</span>, <span class="k">"pins"</span>: [<span class="s">"UNO.D13"</span>, <span class="s">"R1.1"</span>] },
+    { <span class="k">"name"</span>: <span class="s">"LED_A"</span>,     <span class="k">"pins"</span>: [<span class="s">"R1.2"</span>, <span class="s">"LED1.anode"</span>] },
+    { <span class="k">"name"</span>: <span class="s">"GND"</span>,       <span class="k">"pins"</span>: [<span class="s">"LED1.cathode"</span>, <span class="s">"SW1.2"</span>, <span class="s">"UNO.GND"</span>] },
+    { <span class="k">"name"</span>: <span class="s">"BTN_READ"</span>,  <span class="k">"pins"</span>: [<span class="s">"SW1.1"</span>, <span class="s">"UNO.D2"</span>] }
+  ],
+  <span class="k">"firmware_contract"</span>: {
+    <span class="k">"pins"</span>: { <span class="k">"D13"</span>: <span class="s">"OUTPUT"</span>, <span class="k">"D2"</span>: <span class="s">"INPUT_PULLUP"</span> }   <span class="c">// code generator + ERC both read this</span>
+  }
+}</pre>
+  <p>The same netlist renders the realistic “Wiring” view, the “Schematic” view, and the <code>.ino</code> sketch — three projections of one source of truth. That is what keeps them in sync.</p>
+
+  <h2><span class="num">3</span>Part definition format</h2>
+  <p>Adding a part means encoding its truth once, correctly. Definitions are hand-reviewed and cite their source.</p>
+<pre>{
+  <span class="k">"id"</span>: <span class="s">"led_5mm"</span>,
+  <span class="k">"name"</span>: <span class="s">"LED 5 mm"</span>,
+  <span class="k">"source"</span>: { <span class="k">"datasheet"</span>: <span class="s">"Kingbright WP7113ID rev V.6A"</span>, <span class="k">"reviewed"</span>: <span class="s">"2026-06-01"</span> },
+  <span class="k">"pins"</span>: [
+    { <span class="k">"id"</span>: <span class="s">"anode"</span>,   <span class="k">"role"</span>: <span class="s">"power_in"</span>,  <span class="k">"polarity"</span>: <span class="s">"+"</span> },
+    { <span class="k">"id"</span>: <span class="s">"cathode"</span>, <span class="k">"role"</span>: <span class="s">"power_out"</span>, <span class="k">"polarity"</span>: <span class="s">"-"</span> }
+  ],
+  <span class="k">"ratings"</span>: { <span class="k">"vf_typ"</span>: <span class="n">2.0</span>, <span class="k">"if_max_mA"</span>: <span class="n">20</span> },
+  <span class="k">"rules"</span>: [
+    { <span class="k">"id"</span>: <span class="s">"needs_series_resistance"</span>, <span class="k">"params"</span>: { <span class="k">"min_ohm_at_5v"</span>: <span class="n">150</span> } },
+    { <span class="k">"id"</span>: <span class="s">"polarized"</span> }
+  ],
+  <span class="k">"sim"</span>: { <span class="k">"model"</span>: <span class="s">"led"</span>, <span class="k">"params"</span>: { <span class="k">"vf"</span>: <span class="n">2.0</span> } }   <span class="c">// hook for any future sim engine</span>
+}</pre>
+  <h3>Sourcing policy (credible parts data)</h3>
+  <ul>
+    <li><b>Boards:</b> official vendor documentation only (Arduino docs for Uno/Nano pinouts and pin capabilities; Espressif datasheets for ESP32).</li>
+    <li><b>Components:</b> a named manufacturer datasheet, with revision, recorded in <code>source</code>. No blog posts, no model recall.</li>
+    <li><b>Review:</b> every definition is human-reviewed before it ships; the library is versioned so a bad definition can be rolled back independently of the app.</li>
+  </ul>
+
+  <h2><span class="num">4</span>Electrical rule check (ERC)</h2>
+  <p>Pure functions over the netlist + library. Each rule returns pass, or a machine-readable error (fed back to the model) plus a human explanation (shown as a friendly flag, e.g. “LED2 needs a resistor”).</p>
+  <table>
+    <tr><th style="width:90px">Rule</th><th>Check</th><th style="width:200px">Catches</th></tr>
+    <tr><td class="mono rule-id">ERC-01</td><td>Every pin referenced exists on its part; every part exists in the library.</td><td>Hallucinated pins/parts</td></tr>
+    <tr><td class="mono rule-id">ERC-02</td><td>No net connects a supply pin directly to GND.</td><td>Short circuits</td></tr>
+    <tr><td class="mono rule-id">ERC-03</td><td>Current-limited parts (LEDs…) have required series resistance; computed current ≤ rating.</td><td>Burned-out LEDs</td></tr>
+    <tr><td class="mono rule-id">ERC-04</td><td>Polarized parts oriented correctly within their net path.</td><td>Reversed LEDs, electrolytics</td></tr>
+    <tr><td class="mono rule-id">ERC-05</td><td>Every input pin is driven: external pull, driving net, or declared <code>INPUT_PULLUP</code> in the firmware contract.</td><td>Floating inputs</td></tr>
+    <tr><td class="mono rule-id">ERC-06</td><td>Pin capability match: PWM parts on PWM-capable pins, analog reads on analog pins, I²C on SDA/SCL.</td><td>Servo on a non-PWM pin</td></tr>
+    <tr><td class="mono rule-id">ERC-07</td><td>Total current per pin ≤ 20 mA (Uno abs. max 40); total board current ≤ regulator budget.</td><td>Overloaded pins</td></tr>
+    <tr><td class="mono rule-id">ERC-08</td><td>Voltage domains compatible (3.3 V sensor not fed 5 V signal without level shift).</td><td>Fried 3.3 V parts</td></tr>
+    <tr><td class="mono rule-id">ERC-09</td><td>No unconnected pins that the part declares as required.</td><td>Half-wired parts</td></tr>
+    <tr><td class="mono rule-id">ERC-10</td><td>Firmware contract consistent with wiring (e.g. D2 declared INPUT_PULLUP ⇒ button wired to GND, not 5 V).</td><td>Code/circuit mismatch</td></tr>
+  </table>
+  <p>The rule set is the growth path: each new part class contributes rules once, and every circuit ever generated benefits. Rules are unit-tested against known-good and known-bad netlists.</p>
+
+  <h2><span class="num">5</span>Routing engine</h2>
+  <ul>
+    <li>Deterministic orthogonal router (90° bends, grid-snapped) over the placed parts; generates 2–3 scored variants (wire length, crossings, tutorial-similarity) — these are the iteration options A/B/C in the UI, best score first.</li>
+    <li><b>Wire colors are assigned by net role and are not user-themeable:</b> red = 5 V/3.3 V, black = GND, then a fixed signal palette. Consistency with real bench wiring is a product guarantee.</li>
+    <li>Hand-drawn wires (future) are marked <code>protected</code> and never re-routed by AI actions.</li>
+  </ul>
+
+  <h2><span class="num">6</span>Model contract</h2>
+  <p>Model-agnostic by construction — anything that can fill a JSON schema can power OhmBase.</p>
+  <ul>
+    <li><b>Input:</b> user prompt + board id + current netlist (for edits) + the library index (ids, one-line descriptions, pin lists). Not the full datasheets — those stay server-side in the checker.</li>
+    <li><b>Output:</b> a netlist diff (<code>add_parts</code>, <code>add_nets</code>, <code>remove…</code>) conforming to <code>ohmbase.netlist/1</code>, via constrained/structured output. Invalid JSON or unknown ids = automatic retry with the validation error.</li>
+    <li><b>Explanations</b> (chat text, persona-styled) are generated <em>after</em> the netlist passes ERC, from the checked result — so the assistant never explains a circuit that doesn't exist.</li>
+  </ul>
+
+  <h2><span class="num">7</span>Evaluation plan</h2>
+  <ol>
+    <li><b>Golden set:</b> ≥ 50 prompt → reference-netlist pairs covering the starter projects (blink, button, dimmer, traffic light, night light, servo, temp readout, distance alarm) plus paraphrases and underspecified prompts.</li>
+    <li><b>Metrics per model:</b> netlist exact-equivalence rate (graph isomorphism on nets), ERC-pass-first-try rate, retry count, edit-task success (add/remove/change on an existing circuit).</li>
+    <li><b>Gate:</b> a model ships only if ≥ 95% golden-set equivalence and 100% of shipped circuits ERC-pass (the pipeline guarantees the latter by construction — the metric watches retry exhaustion).</li>
+    <li><b>Regression:</b> every user-reported wiring issue becomes a new golden case before the fix lands.</li>
+  </ol>
+
+  <div class="callout">
+    <b>The one-line summary:</b> the model proposes, the library constrains, the checker disposes, the user confirms. Wiring correctness is a property of the system, not of the model.
+  </div>
+
+  <div class="footnote">OhmBase · AI Wiring Correctness Spec v1.0 · print-ready (Cmd/Ctrl+P)</div>
+</div>
+</body>
+</html>

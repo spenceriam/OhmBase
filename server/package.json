@@ -1,0 +1,18 @@
+{
+  "name": "@ohmbase/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ohmbase/netlist": "workspace:*",
+    "@ohmbase/library": "workspace:*",
+    "@ohmbase/erc": "workspace:*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

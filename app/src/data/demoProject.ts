@@ -1,0 +1,89 @@
+import { NETLIST_SCHEMA } from '@ohmbase/netlist';
+import type { Board, Layout, Netlist, ProjectDocument } from '@ohmbase/netlist';
+
+function uid(): string {
+  const c = globalThis.crypto;
+  if (c && 'randomUUID' in c) return c.randomUUID();
+  return `p_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e9).toString(36)}`;
+}
+
+/** The canonical demo: a button that lights an LED while held (BUILD_SPEC §11.1). */
+export function buttonLedNetlist(): Netlist {
+  return {
+    schema: NETLIST_SCHEMA,
+    board: 'arduino_uno_r3',
+    intent: 'Push button lights an LED while held',
+    parts: [
+      { ref: 'R1', lib: 'resistor', value: '220ohm' },
+      { ref: 'LED1', lib: 'led_5mm', value: 'red' },
+      { ref: 'SW1', lib: 'button_6mm' },
+    ],
+    nets: [
+      { name: 'LED_DRIVE', pins: ['UNO.D13', 'R1.1'] },
+      { name: 'LED_A', pins: ['R1.2', 'LED1.anode'] },
+      { name: 'GND', pins: ['LED1.cathode', 'SW1.2', 'UNO.GND'] },
+      { name: 'BTN_READ', pins: ['SW1.1', 'UNO.D2'] },
+    ],
+    firmware_contract: { pins: { D13: 'OUTPUT', D2: 'INPUT_PULLUP' } },
+  };
+}
+
+function buttonLedLayout(): Layout {
+  return {
+    placements: [
+      { ref: 'UNO', x: 60, y: 120, rotation: 0 },
+      { ref: 'R1', x: 520, y: 170, rotation: 0 },
+      { ref: 'LED1', x: 660, y: 170, rotation: 0 },
+      { ref: 'SW1', x: 520, y: 360, rotation: 0 },
+    ],
+    protectedWires: [],
+  };
+}
+
+export function newButtonLedProject(name?: string): ProjectDocument {
+  const now = Date.now();
+  return {
+    id: uid(),
+    name: name?.trim() || 'Workbench status lamp',
+    board: 'arduino_uno_r3',
+    netlist: buttonLedNetlist(),
+    layout: buttonLedLayout(),
+    code: '',
+    history: [],
+    createdAt: now,
+    modifiedAt: now,
+  };
+}
+
+export function newBlankProject(name: string, board: Board = 'arduino_uno_r3'): ProjectDocument {
+  const now = Date.now();
+  return {
+    id: uid(),
+    name: name.trim() || 'Untitled',
+    board,
+    netlist: { schema: NETLIST_SCHEMA, board, intent: '', parts: [], nets: [], firmware_contract: { pins: {} } },
+    layout: { placements: [{ ref: 'UNO', x: 60, y: 120, rotation: 0 }], protectedWires: [] },
+    code: '',
+    history: [],
+    createdAt: now,
+    modifiedAt: now,
+  };
+}
+
+/** Seeded recents for an empty browser (BUILD_SPEC §7). */
+export const SEED_PROJECT_NAMES = ['Workbench status lamp', 'Hallway night light', "Kids' traffic light game"];
+
+function slug(s: string): string {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/** Deterministic-id seed projects so re-seeding (e.g. StrictMode double-run) is idempotent. */
+export function seedProjects(): ProjectDocument[] {
+  const now = Date.now();
+  return SEED_PROJECT_NAMES.map((n, i) => ({
+    ...newButtonLedProject(n),
+    id: `seed-${slug(n)}`,
+    createdAt: now - i * 1000,
+    modifiedAt: now - i * 1000,
+  }));
+}

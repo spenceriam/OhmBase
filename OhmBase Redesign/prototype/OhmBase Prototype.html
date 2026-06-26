@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OhmBase — Interactive Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&family=Schibsted+Grotesk:wght@400;500;600;700&family=Source+Sans+3:wght@400;500;600;700;800&family=Public+Sans:wght@400;500;600;700;800&family=Atkinson+Hyperlegible+Next:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #FAF6EE; font-family: 'Hanken Grotesk', sans-serif; }
+  * { box-sizing: border-box; }
+  button { font: inherit; }
+  @keyframes ob-spin { to { transform: rotate(360deg); } }
+  .ob-spin { animation: ob-spin 0.8s linear infinite; }
+  @keyframes ob-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  .ob-pulse { animation: ob-pulse 1.2s ease-in-out infinite; }
+  @keyframes ob-flash { 0%, 100% { filter: none; } 25%, 75% { filter: drop-shadow(0 0 14px rgba(194,94,62,0.8)); } }
+  .ob-flash { animation: ob-flash 1.5s ease-in-out; }
+  .ob-codeline .ob-linecopy { opacity: 0; }
+  .ob-codeline:hover .ob-linecopy { opacity: 1; }
+  .ob-loose .ob-loose-x { opacity: 0; }
+  .ob-loose:hover .ob-loose-x { opacity: 1; }
+  @keyframes ob-caret { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  .ob-caret { animation: ob-caret 1s steps(1) infinite; }
+  .ob-rename .ob-rename-ic { opacity: 0; transition: opacity 0.12s; }
+  .ob-rename:hover { background: rgba(0,0,0,0.03); }
+  .ob-rename:hover .ob-rename-ic { opacity: 1; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-thumb { background: #D8CDB4; }
+  ::-webkit-scrollbar-track { background: transparent; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="proto-theme.jsx"></script>
+<script type="text/babel" src="proto-circuit.jsx"></script>
+<script type="text/babel" src="proto-marketing.jsx"></script>
+<script type="text/babel" src="proto-landing.jsx"></script>
+<script type="text/babel" src="proto-panels.jsx"></script>
+<script type="text/babel" src="proto-editor.jsx"></script>
+<script type="text/babel" src="proto-app.jsx"></script>
+</body>
+</html>

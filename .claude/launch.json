@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ohmbase",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@ohmbase/app", "dev"],
+      "port": 9100
+    }
+  ]
+}

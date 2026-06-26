@@ -1,0 +1,7 @@
+packages:
+  - app
+  - server
+  - packages/*
+
+allowBuilds:
+  esbuild: true
