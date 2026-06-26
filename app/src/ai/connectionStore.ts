@@ -13,10 +13,11 @@ interface Persisted {
   model: string;
   persona: Persona;
   aiMode: AiMode;
+  compileEndpoint: string;
   visionOverride: string[];
 }
 
-const DEFAULTS: Persisted = { endpoint: '', apiKey: '', model: '', persona: 'plain', aiMode: 'docked', visionOverride: [] };
+const DEFAULTS: Persisted = { endpoint: '', apiKey: '', model: '', persona: 'plain', aiMode: 'docked', compileEndpoint: '', visionOverride: [] };
 
 function load(): Persisted {
   try {
@@ -33,7 +34,7 @@ type ConnState = Persisted & {
   visionModels: string[];
   status: 'idle' | 'validating' | 'ok' | 'error';
   statusMessage: string;
-  setField: (k: 'endpoint' | 'apiKey' | 'model', v: string) => void;
+  setField: (k: 'endpoint' | 'apiKey' | 'model' | 'compileEndpoint', v: string) => void;
   setPersona: (p: Persona) => void;
   setAiMode: (m: AiMode) => void;
   markVision: (id: string) => void;
@@ -50,6 +51,7 @@ export const useConnection = create<ConnState>((set, get) => {
       model: s.model,
       persona: s.persona,
       aiMode: s.aiMode,
+      compileEndpoint: s.compileEndpoint,
       visionOverride: s.visionOverride,
     };
     try {

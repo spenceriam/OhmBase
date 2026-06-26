@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { applyDiff } from '@ohmbase/netlist';
 import type { Netlist, ProjectDocument } from '@ohmbase/netlist';
 import { routeNetlist } from '@ohmbase/router';
-import { generateCode } from '@ohmbase/codegen';
+import { codeToString, generateCode } from '@ohmbase/codegen';
 import { runErc } from '@ohmbase/erc';
 import { getPart } from '@ohmbase/library';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -20,7 +20,7 @@ import { generateCircuit } from '../../ai/generate';
 import type { Stage } from '../../ai/generate';
 import { explainGeneration } from '../../ai/persona';
 import { captureCircuitPng, netlistsDiffer } from '../../ai/captureCanvas';
-import { lightweightEngine } from '@ohmbase/sim';
+import { ArduinoRunner, FQBN, firmwareToSimState, httpCompileService, inputPins, isAvrBoard, lightweightEngine, parseIntelHex } from '@ohmbase/sim';
 import { PartPopover } from '../../features/part-popover/PartPopover';
 import type { Msg } from '../../features/ai-panel/AssistantChat';
 import { FloatingAI } from '../../features/ai-panel/FloatingAI';
@@ -64,6 +64,10 @@ export function EditorScreen() {
   const [simOn, setSimOn] = useState(false);
   const [pressed, setPressed] = useState<string[]>([]);
   const [timeMs, setTimeMs] = useState(0);
+  const [simEngine, setSimEngine] = useState<'approx' | 'compiling' | 'firmware'>('approx');
+  const [fwPins, setFwPins] = useState<Record<string, boolean>>({});
+  const [compileMsg, setCompileMsg] = useState('');
+  const fwRunner = useRef<ArduinoRunner | null>(null);
   const [justBuilt, setJustBuilt] = useState(false);
   const [onboard, setOnboard] = useState(() => {
     try {
@@ -124,9 +128,18 @@ export function EditorScreen() {
 
   useEffect(() => {
     if (!simOn) return;
-    const h = window.setInterval(() => setTimeMs((ms) => ms + 250), 250);
+    const h = window.setInterval(() => {
+      setTimeMs((ms) => ms + 250);
+      const runner = fwRunner.current;
+      const current = useProjectStore.getState().doc;
+      if (runner && current) {
+        for (const { pin, partRef } of inputPins(current.netlist)) runner.setInputLow(pin, pressed.includes(partRef));
+        runner.run(800_000); // cycles of real firmware per tick
+        setFwPins(runner.read().pinHigh);
+      }
+    }, 250);
     return () => window.clearInterval(h);
-  }, [simOn]);
+  }, [simOn, pressed]);
 
   useEffect(() => {
     let alive = true;
@@ -147,13 +160,53 @@ export function EditorScreen() {
   }, [variants]);
 
   const activeRoute = variants.find((v) => v.id === activeId) ?? variants[0] ?? null;
-  const simState = useMemo(
-    () => (simOn && doc ? lightweightEngine.evaluate(doc.netlist, { pressedRefs: pressed, timeMs }) : null),
-    [simOn, doc, pressed, timeMs],
-  );
+  const simState = useMemo(() => {
+    if (!simOn || !doc || simEngine === 'compiling') return null;
+    if (simEngine === 'firmware') return firmwareToSimState(doc.netlist, fwPins, pressed);
+    return lightweightEngine.evaluate(doc.netlist, { pressedRefs: pressed, timeMs });
+  }, [simOn, simEngine, doc, fwPins, pressed, timeMs]);
   const canSimulate = !!doc && doc.netlist.parts.length > 0;
   const togglePress = (ref: string) =>
     setPressed((p) => (p.includes(ref) ? p.filter((x) => x !== ref) : [...p, ref]));
+
+  async function startSim() {
+    const current = useProjectStore.getState().doc;
+    if (!current) return;
+    setWiringMode(false);
+    setPressed([]);
+    setTimeMs(0);
+    setFwPins({});
+    setCompileMsg('');
+    fwRunner.current = null;
+    setSimOn(true);
+    // Real firmware via AVR8js when a compile service is configured and the board is AVR.
+    if (isAvrBoard(current.board) && conn.compileEndpoint.trim()) {
+      setSimEngine('compiling');
+      const sketch = codeToString(generateCode(current.netlist));
+      const result = await httpCompileService(conn.compileEndpoint).compile(sketch, FQBN[current.board] ?? 'arduino:avr:uno');
+      if (result.ok) {
+        try {
+          fwRunner.current = new ArduinoRunner(parseIntelHex(result.hex));
+          setSimEngine('firmware');
+        } catch {
+          setSimEngine('approx');
+          setCompileMsg('Could not load firmware — using approximate model.');
+        }
+      } else {
+        setSimEngine('approx');
+        setCompileMsg(`Compile failed (${result.error}) — using approximate model.`);
+      }
+    } else {
+      setSimEngine('approx');
+    }
+  }
+
+  function stopSim() {
+    setSimOn(false);
+    fwRunner.current = null;
+    setSimEngine('approx');
+    setCompileMsg('');
+  }
 
   // Hand-wiring (BUILD_SPEC §9.3): required pins not yet connected are flagged red while wiring.
   const flaggedPins = useMemo(() => {
@@ -346,15 +399,7 @@ export function EditorScreen() {
           <Icon name="clock" size={15} /> History
         </button>
         <button
-          onClick={() => {
-            setSimOn((s) => {
-              const next = !s;
-              if (next) setWiringMode(false);
-              return next;
-            });
-            setPressed([]);
-            setTimeMs(0);
-          }}
+          onClick={() => (simOn ? stopSim() : void startSim())}
           disabled={!canSimulate}
           style={{ ...iconBtn, background: simOn ? t.ok : 'transparent', color: simOn ? '#fff' : t.ink, borderColor: simOn ? t.ok : t.panelBorder, opacity: canSimulate ? 1 : 0.5 }}
         >
@@ -479,8 +524,14 @@ export function EditorScreen() {
 
           {simOn && (
             <div style={{ position: 'absolute', left: 12, right: 12, bottom: 12, background: t.ink, color: '#FAF6EE', fontFamily: t.mono, fontSize: 12, padding: '8px 12px', display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-              <span>{simState?.serial.join('  ·  ') || 'Serial monitor — running'}</span>
-              <span style={{ color: '#B5AC9C' }}>tap the button to interact</span>
+              <span>
+                {simEngine === 'compiling' ? 'Compiling firmware…' : simState?.serial.join('  ·  ') || 'Serial monitor — running'}
+              </span>
+              <span style={{ color: simEngine === 'firmware' ? '#8BE06B' : '#E0A23C' }}>
+                {simEngine === 'firmware'
+                  ? 'live · real firmware (AVR8js)'
+                  : compileMsg || 'approximate model · set a compile endpoint for real firmware'}
+              </span>
             </div>
           )}
         </main>

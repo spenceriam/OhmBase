@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@ohmbase/netlist": "workspace:*",
-    "@ohmbase/library": "workspace:*"
+    "@ohmbase/library": "workspace:*",
+    "avr8js": "^0.21.0"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

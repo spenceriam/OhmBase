@@ -96,3 +96,35 @@ export const lightweightEngine: SimEngine = {
     return { ledLit, pressed: [...pressed], pinHigh, serial };
   },
 };
+
+/**
+ * Map REAL firmware pin states (from AVR8js executing the actual .hex) onto the canvas: which
+ * output device is active, plus a physics check. Digital truth comes from silicon; this only
+ * resolves which part the pin drives. (BUILD_SPEC: results must reflect real hardware.)
+ */
+export function firmwareToSimState(netlist: Netlist, pinHigh: Record<string, boolean>, pressedRefs: string[]): SimState {
+  const adj = buildAdjacency(netlist);
+  const boardRef = getBoard(netlist.board)?.ref ?? 'UNO';
+  const ledLit: string[] = [];
+  const serial: string[] = [];
+  for (const [pin, mode] of Object.entries(netlist.firmware_contract.pins)) {
+    if (mode !== 'OUTPUT' || !pinHigh[pin]) continue;
+    const dev = reachablePart(netlist, adj, `${boardRef}.${pin}`, OUTPUT_DEVICE_LIBS);
+    if (dev) ledLit.push(dev);
+  }
+  serial.push(ledLit.length ? `${ledLit.join(', ')}: ON` : 'LEDs: OFF');
+  return { ledLit, pressed: [...pressedRefs], pinHigh, serial };
+}
+
+/** Board input pins and the button each is connected to — used to feed presses into AVR8js. */
+export function inputPins(netlist: Netlist): Array<{ pin: string; partRef: string }> {
+  const adj = buildAdjacency(netlist);
+  const boardRef = getBoard(netlist.board)?.ref ?? 'UNO';
+  const out: Array<{ pin: string; partRef: string }> = [];
+  for (const [pin, mode] of Object.entries(netlist.firmware_contract.pins)) {
+    if (mode === 'OUTPUT') continue;
+    const ref = reachablePart(netlist, adj, `${boardRef}.${pin}`, BUTTON_LIBS);
+    if (ref) out.push({ pin, partRef: ref });
+  }
+  return out;
+}

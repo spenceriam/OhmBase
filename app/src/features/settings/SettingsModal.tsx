@@ -204,6 +204,24 @@ export function SettingsModal({ onClose }: { onClose: () => void }) {
               signal, violet = tone.
             </div>
           </Section>
+
+          <Section title="SIMULATION">
+            <div style={{ fontSize: 13, marginBottom: 6 }}>Compile service endpoint</div>
+            <input
+              value={conn.compileEndpoint}
+              onChange={(e) => conn.setField('compileEndpoint', e.target.value)}
+              placeholder="https://your-arduino-cli-build-server/compile"
+              style={field}
+            />
+            <div style={{ fontSize: 11.5, color: t.faint, marginTop: 10, lineHeight: 1.5 }}>
+              With an endpoint, <b>Simulate</b> runs your <b>actual compiled firmware</b> on an
+              emulated ATmega328P (AVR8js) — behavior matches real hardware. Without one, OhmBase
+              uses an <b>approximate</b> model (clearly labeled). The endpoint receives{' '}
+              <span className="ob-mono">{'{ sketch, fqbn }'}</span> and returns{' '}
+              <span className="ob-mono">{'{ hex }'}</span> — point it at a self-hosted arduino-cli
+              build server or a hosted compile API.
+            </div>
+          </Section>
         </div>
       </div>
     </div>
