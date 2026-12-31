@@ -206,7 +206,10 @@ export async function optimizePinAssignments(
   improvements: string[];
   warnings: string[];
 }> {
-  const components = schematic.components;
+  const components: Component[] = schematic.components.map((c) => ({
+    ...c,
+    position: [c.position[0], c.position[1]] as [number, number],
+  }));
   
   const pinAssignmentRequest: PinAssignmentRequest = {
     boardId: boardType,

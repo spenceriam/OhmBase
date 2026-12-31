@@ -221,7 +221,7 @@ export function runPinAssignmentTests(): {
     
     // Should either warn about using serial pin or assign different pin
     const testPassed = result.warnings.length > 0 || 
-                      (result.assignments['LED1'] && result.assignments['LED1'] !== 'D0');
+                      Boolean(result.assignments['LED1'] && result.assignments['LED1'] !== 'D0');
 
     results.push({
       test: 'Pin Conflict Detection',
@@ -413,10 +413,10 @@ export function validatePinAssignmentScenarios(): {
   scenarios.push({
     scenario: 'Potentiometer Analog Pin',
     description: 'Potentiometer should be assigned to analog pin',
-    validation: potPin && potPin.startsWith('A'),
+    validation: Boolean(potPin && potPin.startsWith('A')),
     details: {
       assignedPin: potPin,
-      isAnalogPin: potPin && potPin.startsWith('A')
+      isAnalogPin: Boolean(potPin && potPin.startsWith('A'))
     }
   });
 

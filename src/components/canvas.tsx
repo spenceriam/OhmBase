@@ -1,10 +1,13 @@
 
 'use client';
 
-import React, { useRef, useState, useEffect, useCallback, forwardRef } from 'react';
+import React, { useRef, useState, useEffect, useCallback, useMemo, forwardRef } from 'react';
 import type { CanvasComponent, LibraryComponent, Wire } from '@/lib/types';
 import { componentLibrary } from '@/lib/component-library';
 import { SvgWrapper } from './svg-wrapper';
+import { getBodyWorldRect, getPinWorldPosition } from '@/lib/geometry/transform';
+import { getPinType as registryPinType, getSpecByType, getSpecForComponent } from '@/lib/pins/registry';
+import { routeWires } from '@/lib/routing/router';
 
 interface CanvasProps {
   components: CanvasComponent[];
@@ -58,6 +61,66 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   const [selectedPin, setSelectedPin] = useState<PinSelectionState | null>(null);
   const [editingWireEndpoint, setEditingWireEndpoint] = useState<WireEndpointEditState | null>(null);
   const lastTouchDistance = useRef(0);
+  const lastFitKey = useRef('');
+
+  // Fit the viewBox to the schematic whenever a new schematic is loaded
+  // (restored / generated / imported). Dragging components keeps the same
+  // key, so the view does not jump while editing.
+  useEffect(() => {
+    if (components.length === 0) return;
+    const key =
+      components
+        .map((c) => `${c.instanceId}:${c.libraryComponentId}`)
+        .sort()
+        .join(',') +
+      '|' +
+      connections
+        .map((w) => `${w.startComponentId}:${w.startPinId}-${w.endComponentId}:${w.endPinId}`)
+        .sort()
+        .join(',');
+    if (key === lastFitKey.current) return;
+    lastFitKey.current = key;
+
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    const expand = (x: number, y: number, m = 0) => {
+      minX = Math.min(minX, x - m);
+      minY = Math.min(minY, y - m);
+      maxX = Math.max(maxX, x + m);
+      maxY = Math.max(maxY, y + m);
+    };
+    for (const comp of components) {
+      const resolved = getSpecForComponent(comp);
+      if (!resolved) continue;
+      const rect = getBodyWorldRect(comp, resolved.spec);
+      expand(rect.minX, rect.minY, 30);
+      expand(rect.maxX, rect.maxY, 30);
+      for (const pinId of Object.keys(resolved.spec.pinDefs ?? {})) {
+        const p = getPinWorldPosition(comp, resolved.spec, pinId);
+        if (p) expand(p.x, p.y, 10);
+      }
+    }
+    if (!Number.isFinite(minX)) return;
+
+    const pad = 60;
+    const bw = maxX - minX + pad * 2;
+    const bh = maxY - minY + pad * 2;
+    const aspect = 1600 / 900;
+    let w = bw;
+    let h = bh;
+    if (w / h < aspect) w = h * aspect;
+    else h = w / aspect;
+    if (w < 700) {
+      const scale = 700 / w;
+      w *= scale;
+      h *= scale;
+    }
+    const cx = (minX + maxX) / 2;
+    const cy = (minY + maxY) / 2;
+    setViewBox({ x: cx - w / 2, y: cy - h / 2, w, h });
+  }, [components, connections]);
 
   // Utility function to get wires connected to a specific pin
   const getConnectedWires = useCallback((componentId: string, pinId: string): Wire[] => {
@@ -300,124 +363,55 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
 
   const getPinPosition = useCallback((componentId: string, pinId: string) => {
     const component = components.find(c => c.instanceId === componentId);
-    if (!component) {
-        console.error(`[DEBUG] getPinPosition: Component with ID ${componentId} not found.`);
-        return null;
-    }
-
-    let spec;
-    const [category, id] = component.libraryComponentId.split('/');
-
-    if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
-      spec = componentLibrary[category as keyof typeof componentLibrary][id];
-    } else {
-      for (const cat of Object.keys(componentLibrary)) {
-        if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
-          spec = componentLibrary[cat as keyof typeof componentLibrary][id];
-          break;
-        }
-      }
-    }
-
-    if (!spec || !spec.pinPositions[pinId]) {
-        console.error(`[DEBUG] getPinPosition: Pin ${pinId} not found on component spec ${component.libraryComponentId}. Available pins:`, spec ? Object.keys(spec.pinPositions) : 'none');
-        return null;
-    }
-
-    const pinLocalPos = spec.pinPositions[pinId];
-
-    const position = {
-      x: component.x + pinLocalPos.x,
-      y: component.y + pinLocalPos.y,
-    };
-    return position;
+    if (!component) return null;
+    const resolved = getSpecForComponent(component);
+    if (!resolved) return null;
+    return getPinWorldPosition(component, resolved.spec, pinId);
   }, [components]);
 
   const determineWireColor = useCallback((startComponentId: string, startPinId: string, endComponentId: string, endPinId: string) => {
     const startComponent = components.find(c => c.instanceId === startComponentId);
     const endComponent = components.find(c => c.instanceId === endComponentId);
 
-    if (!startComponent || !endComponent) return '#FF0000'; // Default to red
+    if (!startComponent || !endComponent) return '#E03131'; // Default to red
 
     // Get component specs
     const startSpec = getComponentSpec(startComponent);
     const endSpec = getComponentSpec(endComponent);
 
-    if (!startSpec || !endSpec) return '#FF0000';
+    if (!startSpec || !endSpec) return '#E03131';
 
     // Check if either pin is a ground pin
     const startPinType = getPinType(startComponent, startPinId, startSpec);
     const endPinType = getPinType(endComponent, endPinId, endSpec);
 
     if (startPinType === 'ground' || endPinType === 'ground') {
-      return '#000000'; // Black for ground connections
+      return '#1F2937'; // Charcoal for ground connections
     }
 
     // Check if either pin is a power pin (5V, 3.3V, VIN)
     if (['5V', '3.3V', 'VIN'].includes(startPinId) || ['5V', '3.3V', 'VIN'].includes(endPinId)) {
-      return '#FF0000'; // Red for power connections
+      return '#E03131'; // Red for power connections
     }
 
     // Check if either pin is a power pin based on pin type
     if (startPinType === 'power' || endPinType === 'power') {
-      return '#FF0000'; // Red for power connections
+      return '#E03131'; // Red for power connections
     }
 
     // Default to blue for signal connections
-    return '#0066CC'; // Blue for signal connections
+    return '#2563EB'; // Blue for signal connections
   }, [components]);
 
   const getComponentSpec = useCallback((component: CanvasComponent) => {
-    const [category, id] = component.libraryComponentId.split('/');
-    if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
-      return componentLibrary[category as keyof typeof componentLibrary][id];
-    }
-    for (const cat of Object.keys(componentLibrary)) {
-      if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
-        return componentLibrary[cat as keyof typeof componentLibrary][id];
-      }
-    }
-    return null;
+    return getSpecForComponent(component)?.spec ?? null;
   }, []);
 
   const getPinType = useCallback((component: CanvasComponent, pinId: string, spec: any) => {
-    // Check if it's a power pin
-    if (['5V', '3.3V', 'VIN'].includes(pinId)) {
-      return 'power';
-    }
-
-    // Check if it's a ground pin
-    if (['GND', 'GND_1', 'GND_2'].includes(pinId)) {
-      return 'ground';
-    }
-
-    // Check analog pins (typically signal)
-    if (pinId.startsWith('A')) {
-      return 'signal';
-    }
-
-    // Check digital pins (typically signal)
-    if (pinId.startsWith('D')) {
-      return 'signal';
-    }
-
-    // Check component-specific pins
-    if (spec && spec.pins) {
-      for (const [category, pins] of Object.entries(spec.pins)) {
-        if (Array.isArray(pins) && pins.includes(pinId)) {
-          if (category === 'power') return 'power';
-          if (category === 'main' && ['positive', 'negative'].includes(pinId)) {
-            return pinId === 'positive' ? 'power' : 'ground';
-          }
-          if (category === 'main' && ['VCC', 'GND'].includes(pinId)) {
-            return pinId === 'VCC' ? 'power' : 'ground';
-          }
-        }
-      }
-    }
-
-    return 'signal'; // Default
-  }, []);
+    const resolved = spec ?? getComponentSpec(component);
+    if (!resolved) return 'signal';
+    return registryPinType(resolved, pinId);
+  }, [getComponentSpec]);
 
   const getPinColor = useCallback((component: CanvasComponent, pinId: string, spec: any) => {
     const pinType = getPinType(component, pinId, spec);
@@ -647,320 +641,23 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
   };
   
 
-  // Wire segment tracking for collision detection and reservation
-  const usedWireSegments = useRef<Array<{x1: number, y1: number, x2: number, y2: number}>>([]);
-
-  // Utility: round to grid
-  const snapGrid = (v: number) => Math.round(v / GRID_SIZE) * GRID_SIZE;
-
-  // Basic rectangle type for component obstacle checks
-  type Rect = { minX: number; minY: number; maxX: number; maxY: number };
-
-  // Build expanded bounding box for a component (acts as an obstacle for routing)
-  const getComponentRect = (component: CanvasComponent, margin: number = GRID_SIZE / 2): Rect => {
-    const halfW = (component.width ?? 0) / 2;
-    const halfH = (component.height ?? 0) / 2;
-    return {
-      minX: component.x - halfW - margin,
-      maxX: component.x + halfW + margin,
-      minY: component.y - halfH - margin,
-      maxY: component.y + halfH + margin,
-    };
-  };
-
-  // Segment vs rectangle intersection (axis-aligned segments only)
-  const segmentIntersectsRect = (
-    seg: { x1: number; y1: number; x2: number; y2: number },
-    rect: Rect
-  ): boolean => {
-    const isVert = seg.x1 === seg.x2;
-    const isHoriz = seg.y1 === seg.y2;
-    if (!isVert && !isHoriz) return false; // our router builds axis-aligned segments
-
-    if (isHoriz) {
-      const y = seg.y1;
-      if (y < rect.minY || y > rect.maxY) return false;
-      const aMinX = Math.min(seg.x1, seg.x2);
-      const aMaxX = Math.max(seg.x1, seg.x2);
-      return Math.max(aMinX, rect.minX) <= Math.min(aMaxX, rect.maxX);
-    }
-    // vertical
-    const x = seg.x1;
-    if (x < rect.minX || x > rect.maxX) return false;
-    const aMinY = Math.min(seg.y1, seg.y2);
-    const aMaxY = Math.max(seg.y1, seg.y2);
-    return Math.max(aMinY, rect.minY) <= Math.min(aMaxY, rect.maxY);
-  };
-
-  // Determine pin exit orientation by proximity to component edges
-  const getPinOrientation = (spec: any, pinId: string): 'left' | 'right' | 'top' | 'bottom' => {
-    const pos = spec?.pinPositions?.[pinId];
-    if (!pos || typeof spec?.width !== 'number' || typeof spec?.height !== 'number') {
-      return 'right';
-    }
-    const halfW = spec.width / 2;
-    const halfH = spec.height / 2;
-    const distLeft = Math.abs(pos.x + halfW);
-    const distRight = Math.abs(halfW - pos.x);
-    const distTop = Math.abs(pos.y + halfH);
-    const distBottom = Math.abs(halfH - pos.y);
-    const min = Math.min(distLeft, distRight, distTop, distBottom);
-    if (min === distLeft) return 'left';
-    if (min === distRight) return 'right';
-    if (min === distTop) return 'top';
-    return 'bottom';
-  };
-
-  // Compute an escape point offset straight out of the component
-  const getEscapePoint = (point: {x:number, y:number}, orientation: 'left'|'right'|'top'|'bottom', distance = GRID_SIZE * 2) => {
-    switch (orientation) {
-      case 'left':
-        return { x: point.x - distance, y: point.y };
-      case 'right':
-        return { x: point.x + distance, y: point.y };
-      case 'top':
-        return { x: point.x, y: point.y - distance };
-      case 'bottom':
-      default:
-        return { x: point.x, y: point.y + distance };
-    }
-  };
-
-  // Check if two axis-aligned line segments intersect or are within spacing
-  const axisAlignedIntersect = (a: {x1:number,y1:number,x2:number,y2:number}, b: {x1:number,y1:number,x2:number,y2:number}) => {
-    const isAVert = a.x1 === a.x2;
-    const isAHoriz = a.y1 === a.y2;
-    const isBVert = b.x1 === b.x2;
-    const isBHoriz = b.y1 === b.y2;
-    if (!(isAVert || isAHoriz) || !(isBVert || isBHoriz)) return false;
-
-    const overlap = (min1: number, max1: number, min2: number, max2: number) => Math.max(min1, min2) <= Math.min(max1, max2);
-
-    if (isAHoriz && isBHoriz) {
-      if (a.y1 !== b.y1) return false;
-      const aMinX = Math.min(a.x1, a.x2), aMaxX = Math.max(a.x1, a.x2);
-      const bMinX = Math.min(b.x1, b.x2), bMaxX = Math.max(b.x1, b.x2);
-      return overlap(aMinX, aMaxX, bMinX, bMaxX);
-    }
-    if (isAVert && isBVert) {
-      if (a.x1 !== b.x1) return false;
-      const aMinY = Math.min(a.y1, a.y2), aMaxY = Math.max(a.y1, a.y2);
-      const bMinY = Math.min(b.y1, b.y2), bMaxY = Math.max(b.y1, b.y2);
-      return overlap(aMinY, aMaxY, bMinY, bMaxY);
-    }
-    // One vertical, one horizontal
-    const v = isAVert ? a : b;
-    const h = isAHoriz ? a : b;
-    const hMinX = Math.min(h.x1, h.x2), hMaxX = Math.max(h.x1, h.x2);
-    const vMinY = Math.min(v.y1, v.y2), vMaxY = Math.max(v.y1, v.y2);
-    return (v.x1 >= hMinX && v.x1 <= hMaxX) && (h.y1 >= vMinY && h.y1 <= vMaxY);
-  };
-
-  const hasWireCollision = (newSegments: Array<{x1: number, y1: number, x2: number, y2: number}>) => {
-    const WIRE_SPACING = GRID_SIZE / 2; // Minimum distance between wire segments
-    return usedWireSegments.current.some(existingSegment => {
-      return newSegments.some(newSegment => {
-        // First check exact axis-aligned intersection/overlap
-        if (axisAlignedIntersect(existingSegment, newSegment)) return true;
-        // Then check proximity by endpoint-to-segment distance as a buffer
-        return getSegmentDistance(existingSegment, newSegment) < WIRE_SPACING;
-      });
-    });
-  };
-
-  const getSegmentDistance = (seg1: {x1: number, y1: number, x2: number, y2: number}, seg2: {x1: number, y1: number, x2: number, y2: number}) => {
-    const points1 = [{x: seg1.x1, y: seg1.y1}, {x: seg1.x2, y: seg1.y2}];
-    const points2 = [{x: seg2.x1, y: seg2.y1}, {x: seg2.x2, y: seg2.y2}];
-    let minDist = Infinity;
-    points1.forEach(p1 => { minDist = Math.min(minDist, pointToSegmentDistance(p1, seg2)); });
-    points2.forEach(p2 => { minDist = Math.min(minDist, pointToSegmentDistance(p2, seg1)); });
-    return minDist;
-  };
-
-  const pointToSegmentDistance = (point: {x: number, y: number}, segment: {x1: number, y1: number, x2: number, y2: number}) => {
-    const A = point.x - segment.x1;
-    const B = point.y - segment.y1;
-    const C = segment.x2 - segment.x1;
-    const D = segment.y2 - segment.y1;
-    const dot = A * C + B * D;
-    const lenSq = C * C + D * D;
-    if (lenSq === 0) return Math.sqrt(A * A + B * B);
-    const param = Math.max(0, Math.min(1, dot / lenSq));
-    const projection = { x: segment.x1 + param * C, y: segment.y1 + param * D };
-    const dx = point.x - projection.x;
-    const dy = point.y - projection.y;
-    return Math.sqrt(dx * dx + dy * dy);
-  };
-
-  // Try to pick a free bus Y coordinate that avoids collisions
-  const findBusY = (yStart: number, xLeft: number, xRight: number, rects: Rect[]) => {
-    const base = snapGrid(yStart);
-    const MAX_TRIES = 80;
-    for (let i = 0; i < MAX_TRIES; i++) {
-      const offset = ((i % 2 === 0) ? 1 : -1) * Math.ceil(i / 2) * GRID_SIZE;
-      const y = base + offset;
-      const seg1 = { x1: xLeft, y1: y, x2: xRight, y2: y };
-      const hitsComponent = rects.some(r => segmentIntersectsRect(seg1, r));
-      if (!hasWireCollision([seg1]) && !hitsComponent) return y;
-    }
-    return base + GRID_SIZE * 5; // fallback
-  };
-
-  const findBusX = (xStart: number, yTop: number, yBottom: number, rects: Rect[]) => {
-    const base = snapGrid(xStart);
-    const MAX_TRIES = 80;
-    for (let i = 0; i < MAX_TRIES; i++) {
-      const offset = ((i % 2 === 0) ? 1 : -1) * Math.ceil(i / 2) * GRID_SIZE;
-      const x = base + offset;
-      const seg1 = { x1: x, y1: yTop, x2: x, y2: yBottom };
-      const hitsComponent = rects.some(r => segmentIntersectsRect(seg1, r));
-      if (!hasWireCollision([seg1]) && !hitsComponent) return x;
-    }
-    return base + GRID_SIZE * 5; // fallback
-  };
-
-  const buildPath = (pts: Array<{x:number,y:number}>) => {
-    const commands: string[] = [];
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i];
-      // Do NOT snap the first and last points so wires terminate exactly at pin centers
-      const useX = (i === 0 || i === pts.length - 1) ? p.x : snapGrid(p.x);
-      const useY = (i === 0 || i === pts.length - 1) ? p.y : snapGrid(p.y);
-      commands.push(`${i === 0 ? 'M' : 'L'} ${useX} ${useY}`);
-    }
-    const path = commands.join(' ');
-    usedWireSegments.current.push(...pathToSegments(path));
-    return path;
-  };
-
-  const calculateSmartPath = (startPos: {x:number, y:number}, endPos: {x:number, y:number}, allComponents: CanvasComponent[], wireIndex: number) => {
-    // Reset tracking for the first wire in this render cycle
-    if (wireIndex === 0) usedWireSegments.current = [];
-
-    // Determine orientations from specs
-    const startComp = components.find(c => c.instanceId === connections[wireIndex]?.startComponentId);
-    const endComp = components.find(c => c.instanceId === connections[wireIndex]?.endComponentId);
-    const startSpec = startComp ? getComponentSpec(startComp) : null;
-    const endSpec = endComp ? getComponentSpec(endComp) : null;
-    const startPinId = connections[wireIndex]?.startPinId as string;
-    const endPinId = connections[wireIndex]?.endPinId as string;
-    const startOri = startSpec ? getPinOrientation(startSpec, startPinId) : 'right';
-    const endOri = endSpec ? getPinOrientation(endSpec, endPinId) : 'left';
-
-    const sEscape = getEscapePoint(startPos, startOri);
-    const eEscape = getEscapePoint(endPos, endOri);
-
-    // Build component rectangles for obstacle checks
-    const rectById = new Map<string, Rect>();
-    allComponents.forEach(c => rectById.set(c.instanceId, getComponentRect(c)));
-    const allRects = Array.from(rectById.values());
-    const startRect = startComp ? rectById.get(startComp.instanceId) : undefined;
-    const endRect = endComp ? rectById.get(endComp.instanceId) : undefined;
-
-    // Helper: snap midpoints (keep endpoints exact)
-    const snapPoints = (pts: Array<{x:number,y:number}>) => pts.map((p, i) => ({
-      x: (i === 0 || i === pts.length - 1) ? p.x : snapGrid(p.x),
-      y: (i === 0 || i === pts.length - 1) ? p.y : snapGrid(p.y),
-    }));
-
-    // Helper: convert points to axis-aligned segments
-    const segmentsFromPoints = (pts: Array<{x:number,y:number}>) => {
-      const out: Array<{x1:number,y1:number,x2:number,y2:number}> = [];
-      for (let i = 1; i < pts.length; i++) {
-        out.push({ x1: pts[i-1].x, y1: pts[i-1].y, x2: pts[i].x, y2: pts[i].y });
-      }
-      return out;
-    };
-
-    // Check collisions against wires and components.
-    // Allow the very first segment to overlap the start component rect (escape stub)
-    // and the very last segment to overlap the end component rect.
-    const hasAnyCollision = (
-      segs: Array<{x1:number,y1:number,x2:number,y2:number}>
-    ) => {
-      // Wire collisions
-      if (hasWireCollision(segs)) return true;
-
-      // Component collisions
-      for (let i = 0; i < segs.length; i++) {
-        const seg = segs[i];
-        for (const [id, rect] of rectById) {
-          // Allow escape inside own component on first/last segment
-          if ((startRect && rect === startRect && i === 0) || (endRect && rect === endRect && i === segs.length - 1)) {
-            continue;
-          }
-          if (segmentIntersectsRect(seg, rect)) return true;
-        }
-      }
-      return false;
-    };
-
-    // Candidate 1: vertical-first via a free bus X
-    const xLeft = Math.min(sEscape.x, eEscape.x);
-    const xRight = Math.max(sEscape.x, eEscape.x);
-    const yTop = Math.min(sEscape.y, eEscape.y);
-    const yBottom = Math.max(sEscape.y, eEscape.y);
-
-    const busX = findBusX((sEscape.x + eEscape.x) / 2, yTop, yBottom, allRects);
-    const candidateVHPoints = [startPos, sEscape, { x: busX, y: sEscape.y }, { x: busX, y: eEscape.y }, eEscape, endPos];
-    const candVHSnapped = snapPoints(candidateVHPoints);
-    const candVHSegs = segmentsFromPoints(candVHSnapped);
-    const vhCollides = hasAnyCollision(candVHSegs);
-
-    // Candidate 2: horizontal-first via a free bus Y
-    const busY = findBusY((sEscape.y + eEscape.y) / 2, xLeft, xRight, allRects);
-    const candidateHVPoints = [startPos, sEscape, { x: sEscape.x, y: busY }, { x: eEscape.x, y: busY }, eEscape, endPos];
-    const candHVSnapped = snapPoints(candidateHVPoints);
-    const candHVSegs = segmentsFromPoints(candHVSnapped);
-    const hvCollides = hasAnyCollision(candHVSegs);
-
-    // Choose the one with fewer collisions; prefer HV if both are free
-    if (!hvCollides) return buildPath(candidateHVPoints);
-    if (!vhCollides) return buildPath(candidateVHPoints);
-
-    // As a last resort, try double-bus (X then Y) with additional spacing
-    const altBusX = findBusX(busX + GRID_SIZE * 2, yTop, yBottom, allRects);
-    const altBusY = findBusY(busY + GRID_SIZE * 2, xLeft, xRight, allRects);
-    const candidateVHVPoints = [startPos, sEscape, { x: altBusX, y: sEscape.y }, { x: altBusX, y: altBusY }, { x: eEscape.x, y: altBusY }, eEscape, endPos];
-    const candVHVS = segmentsFromPoints(snapPoints(candidateVHVPoints));
-    if (!hasAnyCollision(candVHVS)) return buildPath(candidateVHVPoints);
-
-    // Fallback: use HV even if colliding (should be rare). This ensures a path always renders.
-    return buildPath(candidateHVPoints);
-  };
-
-  const pathToSegments = (pathString: string) => {
-    // Convert SVG path to line segments for collision tracking
-    const segments: Array<{x1: number, y1: number, x2: number, y2: number}> = [];
-    const commands = pathString.match(/[ML]\s*[-\d.]+\s*[-\d.]+/g) || [];
-    
-    let currentPos = {x: 0, y: 0};
-    
-    commands.forEach((cmd, index) => {
-      const parts = cmd.trim().split(/\s+/);
-      const command = parts[0];
-      const x = parseFloat(parts[1]);
-      const y = parseFloat(parts[2]);
-      
-      if (command === 'M') {
-        currentPos = {x, y};
-      } else if (command === 'L') {
-        segments.push({x1: currentPos.x, y1: currentPos.y, x2: x, y2: y});
-        currentPos = {x, y};
-      }
-    });
-    
-    return segments;
-  };
+  // --- Wire routing (pure, memoised; no render-time side effects) -----------
+  const routing = useMemo(
+    () => routeWires(components, connections),
+    [components, connections]
+  );
 
   const zoom = viewBox.w / 1600;
+  const wireW = Math.max(2.6, 2.6 / zoom);
+  const shadowW = wireW + 1.3;
 
   return (
-    <div className="flex-1 w-full h-full bg-white touch-none" style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
+    <div className="flex-1 w-full h-full bg-[#F4F6F8] touch-none" style={{cursor: isPanning ? 'grabbing' : 'grab'}}>
       <svg
         ref={svgRef}
         id="schematic-canvas"
-        className="w-full h-full border border-gray-200 rounded-md shadow-inner"
+        className="w-full h-full border border-slate-200/70 rounded-xl shadow-sm"
+        style={{ fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" }}
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onWheel={handleWheel}
@@ -975,20 +672,34 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
         preserveAspectRatio="xMidYMid meet"
       >
+        <defs>
+          <pattern id="workspace-dots" width="20" height="20" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="1" fill="#D7DEE6" opacity="0.6" />
+          </pattern>
+        </defs>
+        {/* Workspace background + dot grid */}
+        <rect x={viewBox.x} y={viewBox.y} width={viewBox.w} height={viewBox.h} fill="#FAFAF8" />
+        <rect x={viewBox.x} y={viewBox.y} width={viewBox.w} height={viewBox.h} fill="url(#workspace-dots)" />
         <g id="connections">
           {connections.map((wire, i) => {
-            const startPos = getPinPosition(wire.startComponentId, wire.startPinId);
-            const endPos = getPinPosition(wire.endComponentId, wire.endPinId);
-
-            if (!startPos || !endPos) return null;
-
-            const path = calculateSmartPath(startPos, endPos, components, i);
-
+            const routed = routing.byWireId[wire.id];
+            if (!routed || routed.hops.length > 0) return null;
             return (
               <g key={wire.id}>
+                {/* Soft shadow under the wire for a physical jumper look */}
+                <path
+                  d={routed.pathD}
+                  stroke="rgba(15,23,42,0.18)"
+                  strokeWidth={shadowW}
+                  fill="none"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  transform="translate(0.5 1.2)"
+                  pointerEvents="none"
+                />
                 {/* Invisible wider hit area for better right-click detection */}
                 <path
-                  d={path}
+                  d={routed.pathD}
                   stroke="transparent"
                   strokeWidth={Math.max(10, 10 / zoom)}
                   fill="none"
@@ -998,26 +709,85 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                   id={`${wire.id}-hit`}
                   style={{ cursor: 'pointer' }}
                 />
-                {/* Visible wire with increased thickness */}
+                {/* Visible wire */}
                 <path
-                  d={path}
+                  d={routed.pathD}
                   stroke={wire.color}
-                  strokeWidth={Math.max(5, 5 / zoom)}
+                  strokeWidth={wireW}
                   fill="none"
                   strokeLinejoin="round"
                   strokeLinecap="round"
-                  className="animate-draw wire"
+                  className="wire"
                   id={wire.id}
-                  style={{
-                      animationDelay: `${i * 0.05}s`,
-                      strokeDasharray: 500,
-                      strokeDashoffset: 500,
-                      pointerEvents: 'none'
-                  }}
+                  style={{ pointerEvents: 'none', animationDelay: `${i * 0.03}s` }}
                 />
               </g>
             );
           })}
+          {/* Wires with hop arcs are drawn on top with a thin white halo so the
+              bridge reads clearly over the wire being crossed. */}
+          {connections.map((wire, i) => {
+            const routed = routing.byWireId[wire.id];
+            if (!routed || routed.hops.length === 0) return null;
+            return (
+              <g key={`${wire.id}-hop`}>
+                <path
+                  d={routed.pathD}
+                  stroke="rgba(15,23,42,0.18)"
+                  strokeWidth={shadowW}
+                  fill="none"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  transform="translate(0.5 1.2)"
+                  pointerEvents="none"
+                />
+                <path
+                  d={routed.pathD}
+                  stroke="#FFFFFF"
+                  strokeWidth={wireW + 2.4}
+                  fill="none"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  pointerEvents="none"
+                />
+                <path
+                  d={routed.pathD}
+                  stroke="transparent"
+                  strokeWidth={Math.max(10, 10 / zoom)}
+                  fill="none"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  className="wire-hit-area"
+                  id={`${wire.id}-hit`}
+                  style={{ cursor: 'pointer' }}
+                />
+                <path
+                  d={routed.pathD}
+                  stroke={wire.color}
+                  strokeWidth={wireW}
+                  fill="none"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                  className="wire"
+                  id={wire.id}
+                  style={{ pointerEvents: 'none', animationDelay: `${i * 0.03}s` }}
+                />
+              </g>
+            );
+          })}
+          {/* Junction dots at same-net T-junctions / trunk taps */}
+          {routing.junctions.map((j, idx) => (
+            <circle
+              key={`junction-${idx}`}
+              cx={j.x}
+              cy={j.y}
+              r={Math.max(2.6, 2.6 / zoom)}
+              fill={j.color}
+              stroke="rgba(255,255,255,0.65)"
+              strokeWidth={0.6 / zoom}
+              pointerEvents="none"
+            />
+          ))}
         </g>
         
         <g id="components">
@@ -1078,23 +848,9 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                 return null;
               }
 
-              const [category, id] = component.libraryComponentId.split('/');
-              if (!category || !id) {
-                console.warn(`Skipping component with invalid libraryComponentId: ${component.libraryComponentId}`);
-                return null;
-              }
-              let spec = componentLibrary[category as keyof typeof componentLibrary]?.[id];
-
+              const resolved = getSpecForComponent(component);
+              const spec = resolved?.spec;
               if (!spec) {
-                for (const cat of Object.keys(componentLibrary)) {
-                  if (componentLibrary[cat as keyof typeof componentLibrary]?.[id]) {
-                    spec = componentLibrary[cat as keyof typeof componentLibrary][id];
-                    break;
-                  }
-                }
-              }
-
-              if(!spec) {
                 console.warn(`Component spec not found for ${component.libraryComponentId}.`);
                 return null;
               }
@@ -1114,6 +870,7 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
               };
 
               const svgString = spec.svg(svgProps);
+              const rotation = component.rotation ?? 0;
 
               return (
                 <g
@@ -1123,31 +880,21 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                   className="component"
                   style={{ animation: `fade-in 0.3s ${index * 0.1}s ease-in-out forwards`, opacity: 0 }}
                 >
-                  <SvgWrapper
-                    svgString={svgString}
-                    width={component.width}
-                    height={component.height}
-                  />
-                    {Array.from(Object.keys(spec.pinPositions)).map(pinId => {
-                      const pinPosition = {
-                        x: component.x + spec.pinPositions[pinId].x,
-                        y: component.y + spec.pinPositions[pinId].y
-                      };
+                  <g transform={rotation ? `rotate(${rotation} ${component.x} ${component.y})` : undefined}>
+                    <SvgWrapper
+                      svgString={svgString}
+                      width={component.width}
+                      height={component.height}
+                    />
+                  </g>
+                    {Array.from(Object.keys(spec.pinDefs ?? spec.pinPositions ?? {})).map(pinId => {
+                      const pinPosition = getPinWorldPosition(component, spec, pinId);
+                      if (!pinPosition) return null;
                       const isSelected = selectedPin &&
                         selectedPin.componentId === component.instanceId &&
                         selectedPin.pinId === pinId;
                       
                       const isConnected = isPinConnected(component.instanceId, pinId);
-
-                      // Determine pin color based on connection state and pin type
-                      let pinColor;
-                      if (isSelected) {
-                        pinColor = "#FF0000"; // Red for selected
-                      } else if (isConnected) {
-                        pinColor = "#FF8C00"; // Orange for connected pins
-                      } else {
-                        pinColor = getPinColor(component, pinId, spec); // Default color for available pins
-                      }
 
                       return (
                         <g key={pinId}>
@@ -1156,45 +903,40 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
                             <circle
                               cx={pinPosition.x}
                               cy={pinPosition.y}
-                              r={8 / zoom}
+                              r={7 / zoom}
                               fill="none"
-                              stroke="#FF6B6B"
-                              strokeWidth={2 / zoom}
-                              opacity="0.5"
+                              stroke="#E03131"
+                              strokeWidth={1.8 / zoom}
+                              opacity="0.6"
                             />
                           )}
 
-                          {/* Main pin circle */}
+                          {/* Transparent hit target; the component symbol draws
+                              the physical socket/lead contact underneath.
+                              Connected pins show no extra marker so the wire
+                              terminates cleanly into the pin. */}
                           <circle
                             className="pin-connector"
                             cx={pinPosition.x}
                             cy={pinPosition.y}
-                            r={4 / zoom}
-                            fill={pinColor}
-                            stroke={isSelected ? "#FF0000" : (isConnected ? "#FF4500" : "#FFD700")}
+                            r={Math.max(4, 4 / zoom)}
+                            fill={isSelected ? "rgba(224,49,49,0.25)" : "transparent"}
+                            stroke={isSelected ? "#E03131" : isConnected ? "transparent" : "rgba(148,163,184,0.55)"}
                             strokeWidth={1 / zoom}
-                            style={{ cursor: 'crosshair' }}
+                            style={{ cursor: 'crosshair', pointerEvents: 'all' }}
                             onClick={(e) => handlePinClick(e, component.instanceId, pinId)}
                           />
 
-                      {/* Pin label for better identification */}
-                          <text
-                            x={pinPosition.x + (8 / zoom)}
-                            y={pinPosition.y + (2 / zoom)}
-                            fontSize={8 / zoom}
-                            fill="#333"
-                            textAnchor="start"
-                            style={{ pointerEvents: 'none' }}
-                          >
-                        {pinId.replace(/_\d+$/, '')}
-                          </text>
+                          {/* Pin name on hover only — labels live inside the
+                              component symbol so wires never cover the pinout. */}
+                          <title>{pinId}</title>
                         </g>
                       );
                     })}
                     {selectedComponentId === component.instanceId && (
                     <rect
-                      x={-component.width/2 - (5/zoom)}
-                      y={-component.height/2 - (5/zoom)}
+                      x={component.x - component.width/2 - (5/zoom)}
+                      y={component.y - component.height/2 - (5/zoom)}
                       width={component.width + (10/zoom)}
                       height={component.height + (10/zoom)}
                       fill="none"
@@ -1228,13 +970,13 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         }
 
         .wire:hover {
-          filter: brightness(1.2);
-          stroke-width: ${Math.max(7, 7 / zoom)}px;
+          filter: brightness(1.12);
+          stroke-width: ${Math.max(3.6, 3.6 / zoom)}px;
         }
-        
+
         .wire-hit-area:hover + .wire {
-          filter: brightness(1.2);
-          stroke-width: ${Math.max(7, 7 / zoom)}px;
+          filter: brightness(1.12);
+          stroke-width: ${Math.max(3.6, 3.6 / zoom)}px;
         }
         .component {
           cursor: move;
@@ -1246,14 +988,13 @@ const Canvas = forwardRef<SVGSVGElement, CanvasProps>(({
         }
         .pin-connector {
           cursor: crosshair;
-          transition: all 0.2s ease;
+          transition: all 0.15s ease;
         }
 
         .pin-connector:hover {
-          fill: rgba(255, 107, 107, 0.3) !important;
-          stroke: #FF6B6B !important;
-          stroke-width: 1px;
-          r: 5px;
+          fill: rgba(224, 49, 49, 0.18) !important;
+          stroke: #E03131 !important;
+          stroke-width: 1.4px;
         }
       `}</style>
     </div>
