@@ -1,5 +1,5 @@
 {
-  "name": "nextn",
+  "name": "ohmbase",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -9,7 +9,13 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "gauntlet:fixtures": "tsx gauntlet/run.ts --provider fixtures",
+    "gauntlet:live": "tsx gauntlet/run.ts --provider nexus",
+    "gauntlet:ollama": "tsx gauntlet/run.ts --provider ollama",
+    "gauntlet": "tsx gauntlet/run.ts",
+    "gauntlet:screenshots": "tsx gauntlet/screenshots.ts --url http://localhost:9012"
   },
   "dependencies": {
     "@genkit-ai/googleai": "^1.14.1",
@@ -62,6 +68,8 @@
     "genkit-cli": "^1.14.1",
     "postcss": "^8",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "tsx": "^4.23.18",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

@@ -9,6 +9,8 @@ import type { CanvasComponent, LibraryComponent, ProjectState, Wire } from '@/li
 import AiPrompt from '@/components/ai-prompt';
 import { getAiSchematic } from '@/app/actions';
 import { componentLibrary } from '@/lib/component-library';
+import { getSpecForComponent } from '@/lib/pins/registry';
+import { layoutSchematic } from '@/lib/layout';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import './mobile.css';
@@ -248,184 +250,31 @@ export default function Home() {
         }))
     } : undefined;
 
-    const { schematic, error } = await getAiSchematic(prompt, currentSchematic);
+    const { schematic, error, warnings } = await getAiSchematic(prompt, currentSchematic);
 
     if (error || !schematic) {
         showStatus(error || 'An unknown error occurred.', 'error', 5000);
         return;
     }
-    
-    const { components: positionedComponents, connections: positionedConnections } = applyLayout(schematic);
-    
-    console.log('[DEBUG] Final components after layout:', positionedComponents);
+
+    const { components: positionedComponents, connections: positionedConnections } = layoutSchematic(schematic);
+
     setComponents(positionedComponents);
     setConnections(positionedConnections);
     setSelectedComponentId(null);
-    
-    showStatus(hasComponents ? 'Schematic updated!' : 'Schematic generated!', 'success');
-  };
-  
-  const calculateSmartLayout = (componentsToLayout: CanvasComponent[]) => {
-      const CANVAS_WIDTH = 1400;
-      const CANVAS_HEIGHT = 800;
-      const MARGIN = 100;
-  
-      const groups: Record<string, CanvasComponent[]> = {
-          power: [],
-          boards: [],
-          input: [],
-          passive: [],
-          output: [],
-          other: []
-      };
-  
-      componentsToLayout.forEach(comp => {
-          if (!comp.libraryComponentId) {
-              groups.other.push(comp);
-              return;
-          }
-          const category = comp.libraryComponentId.split('/')[0] as keyof typeof componentLibrary;
-          if (groups[category]) {
-              groups[category].push(comp);
-          } else {
-              groups.other.push(comp);
-          }
-      });
-  
-      const zones = {
-          power: { x: 200, width: 200 },
-          boards: { x: 500, width: 250 },
-          input: { x: 800, width: 150 },
-          passive: { x: 800, width: 150 },
-          output: { x: 1100, width: 250 }
-      };
-  
-      const positionedComponents: CanvasComponent[] = [];
-  
-      groups.power.forEach((comp, i) => {
-          comp.x = zones.power.x;
-          comp.y = CANVAS_HEIGHT / 2 + (i - (groups.power.length -1) / 2) * 120;
-          positionedComponents.push(comp);
-      });
-  
-      groups.boards.forEach((comp, i) => {
-          comp.x = zones.boards.x;
-          comp.y = CANVAS_HEIGHT / 2 + (i - (groups.boards.length - 1) / 2) * 350;
-          positionedComponents.push(comp);
-      });
-  
-      groups.input.forEach((comp, i) => {
-          const cols = Math.ceil(Math.sqrt(groups.input.length));
-          const col = i % cols;
-          const row = Math.floor(i / cols);
-          comp.x = zones.input.x + (col * 80);
-          comp.y = 200 + (row * 100);
-          positionedComponents.push(comp);
-      });
-  
-      groups.passive.forEach((comp, i) => {
-          const spacing = Math.min(100, (CANVAS_HEIGHT - 200) / (groups.passive.length + 1));
-          comp.x = zones.passive.x;
-          comp.y = MARGIN + spacing * (i + 1);
-          positionedComponents.push(comp);
-      });
-  
-      groups.output.forEach((comp, i) => {
-          const cols = Math.ceil(groups.output.length / 4);
-          const col = Math.floor(i / 4);
-          const row = i % 4;
-          comp.x = zones.output.x + (col * 100);
-          comp.y = 200 + (row * 150);
-          positionedComponents.push(comp);
-      });
 
-      groups.other.forEach((comp, i) => {
-          comp.x = CANVAS_WIDTH - MARGIN;
-          comp.y = CANVAS_HEIGHT / 2 + (i * 100);
-          positionedComponents.push(comp);
-      });
-  
-      return positionedComponents;
-  };
-  
-  const applyLayout = (schematic: { components: any[], connections: any[] }) => {
-    const initialComponents: CanvasComponent[] = [];
-    
-    schematic.components.forEach(compData => {
-        const specData = getSpec(compData.type);
-        if (specData) {
-            const newComp = createComponentObject(compData, specData.spec, specData.type);
-            initialComponents.push(newComp);
-        } else {
-            console.error(`Component spec not found for type: ${compData.type}. Component ${compData.id} will not be rendered.`);
-        }
-    });
-
-    const positionedComponents = calculateSmartLayout(initialComponents);
-
-    const positionedConnections = schematic.connections.map(c => ({
-        id: c.id,
-        startComponentId: c.from.componentId,
-        startPinId: c.from.pin,
-        endComponentId: c.to.componentId,
-        endPinId: c.to.pin,
-        color: c.color,
-    }));
-
-    return { components: positionedComponents, connections: positionedConnections };
-  }
-
-  const getSpec = (type: string): { spec: any; type: string } | null => {
-      if (!type) return null;
-      const [category, id] = type.split('/');
-      
-      // Direct lookup with category/id
-      if (id && componentLibrary[category as keyof typeof componentLibrary]?.[id]) {
-        return { spec: componentLibrary[category as keyof typeof componentLibrary][id], type };
-      }
-      
-      // Fallback search if no category is provided
-      for (const cat of Object.keys(componentLibrary)) {
-        if (componentLibrary[cat as keyof typeof componentLibrary][type]) {
-          const fullType = `${cat}/${type}`;
-          return { spec: componentLibrary[cat as keyof typeof componentLibrary][type], type: fullType };
-        }
-      }
-      
-      console.warn(`[WARN] getSpec: Component spec not found for type: ${type}`);
-      return null;
-  }
-
-  const createComponentObject = (compData: any, spec: any, fullType: string): CanvasComponent => {
-    if (!compData) {
-      console.error("createComponentObject received undefined compData");
-      const fallbackId = `comp_${Date.now()}`;
-      return {
-          instanceId: fallbackId,
-          libraryComponentId: 'unknown/unknown',
-          x: 0, y: 0, width: 50, height: 50,
-          name: 'Unknown',
-          rotation: 0,
-      };
+    if (warnings && warnings.length > 0) {
+      console.warn('Schematic validation warnings:', warnings);
+      showStatus(
+        `${hasComponents ? 'Schematic updated' : 'Schematic generated'} with ${warnings.length} warning${warnings.length > 1 ? 's' : ''}: ${warnings[0]}`,
+        'info',
+        7000
+      );
+    } else {
+      showStatus(hasComponents ? 'Schematic updated!' : 'Schematic generated!', 'success');
     }
-      
-    const safeComponent = {
-        instanceId: compData.id || `comp_${Date.now()}`,
-        libraryComponentId: fullType || 'unknown/unknown',
-        x: compData.position?.x || 0,
-        y: compData.position?.y || 0,
-        width: spec?.width || 100,
-        height: spec?.height || 100,
-        name: spec?.name || 'Unknown',
-        rotation: compData.rotation || 0,
-        color: compData.properties?.color || spec?.defaultColor,
-        value: compData.properties?.value || spec?.defaultValue,
-    };
-    
-    console.log('[DEBUG] Created Component Object:', safeComponent);
-    return safeComponent;
-  }
-
+  };
+  
   const backupProject = React.useCallback(() => {
     try {
       const projectJson = JSON.stringify(projectState, null, 2);

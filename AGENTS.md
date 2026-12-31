@@ -40,13 +40,25 @@ OhmBase (formerly "Arduinomatic") is an Arduino schematic design application bui
 ### Component Development
 - Component library is defined in `src/lib/component-library.ts`
 - Available components: Arduino Uno, LED, Resistor, Button, Potentiometer, 9V Battery
-- Each component has defined pins, positions, and SVG rendering
-- Canvas components support rotation, color customization, and value settings
+- Each component declares its pins **once** via `pinDefs` (id, local x/y, escape side, electrical type, aliases); `pinPositions`, SVG pin markers and routing derive from it. Never add a second hand-coded pin table.
+- Canvas components support rotation (applied to SVG, pin positions and escape sides), color customization, and value settings
 
-### Testing
-- No formal test suite is currently implemented
-- Manual testing through the browser interface is recommended
-- TypeScript strict mode provides compile-time type checking
+### Pin validation, routing & simulation
+- `src/lib/pins/registry.ts` — canonical spec lookup, pin normalisation, pin types, wire colours
+- `src/lib/pins/validate.ts` — AI netlist validation/normalisation + ERC warnings/errors
+- `src/lib/geometry/transform.ts` — rotation-aware pin/escape/body geometry
+- `src/lib/layout.ts` — human-like placement: horizontal LED symbol, 30px Uno pin pitch, rows aligned to board pins, vertical pull-down shunts, rotated pot, centred composition; canvas auto-fits on load
+- `src/lib/routing/router.ts` — coordinate-compressed lattice A* router (bend/crossing/overlap penalties, pin escape stubs, goal-side rules, unified ground nets) + hop arcs and junction-dot detection
+- `src/lib/routing/checks.ts` — routing invariants used by tests and gauntlet
+- `src/lib/simulation/circuit.ts` — logic-level circuit evaluator (LED current, button states, overcurrent warnings)
+- `src/lib/ai/` — shared prompt builder, netlist-first pipeline with repair loop, provider abstraction (gemini/nexus/ollama)
+
+### Testing & Gauntlet
+- `npm test` runs Vitest unit tests plus the deterministic fixture gauntlet
+- `npm run gauntlet:fixtures` runs the reference-circuit gauntlet offline (Tinkercad/Arduino/Flux.ai-style netlists, routing invariants, simulation)
+- `npm run gauntlet:live` / `gauntlet:ollama` run the gauntlet against a live model (requires `NEXUS_API_KEY` / `OLLAMA_API_KEY`)
+- Reports: `gauntlet/latest-report.md` / `gauntlet/latest-report.json`
+- TypeScript type-checking is enforced in builds (`next.config.ts` no longer ignores build errors)
 
 ## Code Style Guidelines
 

@@ -19,7 +19,6 @@ import {
 import {
   getComponent,
   validateComponent,
-  getComponentCompatibility,
   ComponentSpec
 } from './knowledge';
 
